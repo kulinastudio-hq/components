@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Connect wallet prototype</title>
+<meta name="claude:search" content="A working prototype of a connect wallet dialog. Pick a detected browser wallet, scan a QR code with a phone wallet or continue with email, and see the connecting, declined, not installed and wrong network states. Similar to wallet connection dialogs in Uniswap, OpenSea and RainbowKit.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--accent:#fff;--on-accent:#111;--accent-h:color-mix(in oklab,var(--accent) 90%,#000);--page:#08090A;--canvas:#0D0E10;--surface:#161719;--raised:#212326;--hover:#2A2C30;--active:#33363A;--line:rgb(255 255 255/.1);--div:rgb(255 255 255/.07);--hair:1px;--mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,monospace;--ring:rgb(255 255 255/.09);--ring2:rgb(255 255 255/.16);--t1:#F4F5F7;--t2:#94979C;--t3:#85888D;--t4:#5E6065;--strong:#C4C6CA;--red:#F4858A;--redbg:#3B1C1D;--redbg2:#4A2325;--green:#44C77E;--greenbg:#152C1E;--amber:#D89F3C;--amberbg:#302413;--blue:#83ABF3;--bluebg:#19263F;--purple:#B896F3;--purplebg:#2A203B;--out:cubic-bezier(.22,1,.36,1);--pop:cubic-bezier(.24,1.34,.38,1)}
+@media (min-resolution:2dppx){:root{--hair:.5px}}
+body{margin:0;background:var(--page);color:var(--t1);font:14px/20px Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none;overflow-x:clip}
+*{box-sizing:border-box;min-width:0}
+b,strong{font-weight:500}
+button,input{font:inherit;color:inherit;letter-spacing:inherit}
+button{-webkit-tap-highlight-color:transparent}
+.num{font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid rgb(255 255 255/.55);outline-offset:2px}
+svg.i{width:16px;height:16px;flex:none;display:block;fill:none;stroke:currentColor;stroke-width:16;stroke-linecap:round;stroke-linejoin:round}
+svg.i .f{fill:currentColor;stroke:none}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-property:opacity,background-color,color,box-shadow!important;transition-delay:0s!important}}
+</style>
+<!--lib-embed--><script>{const h=location.hash,r=document.documentElement,set=(a,o)=>{r.style.setProperty('--accent',a);r.style.setProperty('--on-accent',o)};if(h.startsWith('#embed')){r.classList.add('embed');const m=h.match(/#embed-([0-9a-f]{6})-([0-9a-f]{6})/i);if(m)set('#'+m[1],'#'+m[2]);addEventListener('message',e=>{if(e.source===parent&&e.data&&e.data.libAccent)set(...e.data.libAccent)})}}</script><style>.embed main>header{display:none}.embed main{padding:24px 20px 40px!important}</style><!--/lib-embed-->
+</head>
+<body>
+
+<style>
+main{max-width:860px;margin:0 auto;padding:48px 24px 120px}
+header h1{margin:0;font-size:32px;line-height:1.1;font-weight:500;letter-spacing:-.02em}
+header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-width:68ch}
+.try{display:flex;flex-wrap:wrap;gap:8px 18px;margin:16px 0 32px;color:var(--t2)}
+.try span{display:inline-flex;align-items:center;gap:6px}
+.kbd{display:inline-block;min-width:20px;height:18px;padding:0 5px;border-radius:6px;background:var(--active);font:500 12px/18px var(--mono);color:var(--t2);text-align:center;flex:none}
+@media (pointer:coarse){.try .k{display:none}}
+.demo{display:flex;flex-direction:column;align-items:center;gap:16px}
+.ctl{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.fld{width:100%;max-width:404px;height:40px;padding:0 16px;border:0;outline:0;border-radius:999px;background:var(--raised);color:var(--t1);font:12px var(--mono);transition:box-shadow .15s ease}
+.fld::placeholder{color:var(--t2)}
+.fld:focus{box-shadow:inset 0 0 0 1px var(--t2),0 0 0 3px rgb(255 255 255/.08)}
+@media (pointer:coarse){.fld{font-size:16px}}
+.log{min-height:20px;margin:0;color:var(--t3);font-size:12px;text-align:center}
+</style>
+<style>
+.card{width:100%;max-width:404px;display:flex;flex-direction:column;gap:14px;padding:20px 4px 4px;background:var(--canvas);border-radius:28px;box-shadow:inset 0 0 0 1px var(--ring)}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:22px;padding:0 16px}
+.hd h2{margin:0;font-size:16px;line-height:20px;font-weight:500;letter-spacing:-.011em}
+.meta{display:inline-flex;align-items:center;gap:6px;color:var(--t2);font-size:12px;line-height:16px;white-space:nowrap}
+.panel{background:var(--surface);border-radius:24px;padding:4px 16px}
+.sec{padding:14px 0;border-bottom:var(--hair) solid var(--div)}
+.sec:last-child{border-bottom:0}
+.rw{display:flex;align-items:center;gap:12px}
+.gr{flex:1;display:flex;flex-direction:column;gap:3px}
+.t{font-size:16px;line-height:20px;font-weight:500;letter-spacing:-.011em}
+.s{color:var(--t2);font-size:12px;line-height:16px}
+.lb{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;line-height:16px}
+.lb b{font-weight:500}
+.lb span{color:var(--t2);text-align:right}
+.nt b{display:block;font-size:14px;line-height:18px;font-weight:500}
+.pill{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px 0 7px;border-radius:999px;background:var(--raised);color:var(--t2);font-size:12px;font-weight:500;white-space:nowrap}
+.pill .i{width:12px;height:12px}
+.pill .dt{width:6px;height:6px;border-radius:50%;background:currentColor}
+.tile{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex:none;background:var(--raised);color:var(--t2)}
+.green{background:var(--greenbg);color:var(--green)}
+.amber{background:var(--amberbg);color:var(--amber)}
+.red{background:var(--redbg);color:var(--red)}
+.blue{background:var(--bluebg);color:var(--blue)}
+.coin{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:14px;line-height:1;font-weight:500;color:#111;background:var(--c,var(--strong));overflow:hidden;outline:1px solid var(--ring);outline-offset:-1px}
+.coin svg{display:block;width:100%;height:100%}
+.coin.sm{width:16px;height:16px;font-size:10px}
+.ft{display:flex;gap:8px;padding:2px 4px 4px}
+.btn{position:relative;flex:1;height:44px;padding:0 18px;border:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out,scale .1s ease-out}
+.btn:active{scale:.97}
+.primary{background:var(--accent);color:var(--on-accent)}
+.primary:hover{background:var(--accent-h)}
+.secondary{background:var(--raised);color:var(--t1)}
+.secondary:hover{background:var(--hover)}
+.ghost{background:none;color:var(--t2)}
+.ghost:hover{background:var(--raised);color:var(--t1)}
+.danger{background:var(--redbg);color:var(--red)}
+.danger:hover{background:var(--redbg2)}
+.btn:disabled{background:var(--raised);color:var(--t4);pointer-events:none}
+.chipb{position:relative;height:32px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
+.chipb::before{content:"";position:absolute;inset:-4px 0}
+.chipb:hover,.chipb[aria-pressed=true],.chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}
+.chipb .i{width:14px;height:14px}
+.spin{animation:w3-spin .9s linear infinite}
+@keyframes w3-spin{to{rotate:360deg}}
+.x{position:relative;width:22px;height:22px;border:0;border-radius:50%;display:grid;place-items:center;background:var(--raised);color:var(--t2);cursor:pointer;flex:none;transition:background-color .15s ease-out,color .15s ease-out}
+.x::before{content:"";position:absolute;inset:-9px}
+.x:hover{background:var(--hover);color:var(--t1)}
+.x .i{width:12px;height:12px}
+.ws{display:flex;flex-direction:column;gap:2px;margin:8px -8px 0;padding:0;list-style:none}
+.w{display:flex;align-items:center;gap:12px;width:100%;padding:8px;border:0;border-radius:16px;background:none;color:inherit;text-align:left;cursor:pointer;transition:background-color .15s ease-out}
+.w:hover{background:var(--raised)}
+.w:active{scale:.99}
+.w .nm{font-size:14px;line-height:18px;font-weight:500}
+.w>.i{color:var(--t2)}
+.coin.icon{background:var(--raised);color:var(--t2)}
+.coin.icon .i{width:16px;height:16px}
+.st{display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;font-weight:500;white-space:nowrap;color:var(--t2);flex:none}
+.st .i{width:12px;height:12px}
+.st.ok{color:var(--green)}
+.note{display:flex;align-items:center;gap:12px}
+.nt{flex:1;display:flex;flex-direction:column;gap:2px}
+.center{display:flex;flex-direction:column;align-items:center;gap:6px;padding:28px 8px 24px;text-align:center}
+.center .t{margin-top:10px;text-wrap:balance}
+.center .s{max-width:32ch;text-wrap:pretty}
+.bw{position:relative;width:56px;height:56px;flex:none}
+.bw .lg{display:block;width:56px;height:56px;border-radius:18px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--ring)}
+.bw .lg svg{display:block;width:100%;height:100%}
+.bw .bd{position:absolute;right:-6px;bottom:-6px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;box-shadow:0 0 0 3px var(--surface)}
+.bw .bd .i{width:12px;height:12px}
+.bw .bd.wait{background:var(--raised);color:var(--t1)}
+.bw .bd.red{background:var(--redbg);color:var(--red)}
+.qr{position:relative;padding:12px;border-radius:20px;background:#F2F3F5}
+.qr svg.code{display:block;width:168px;height:168px}
+.qr .mk{position:absolute;left:50%;top:50%;width:36px;height:36px;margin:-18px 0 0 -18px;padding:4px;border-radius:10px;background:#F2F3F5}
+.qr .mk span{display:block;width:100%;height:100%;border-radius:7px;overflow:hidden}
+.qr .mk svg{display:block;width:100%;height:100%}
+.linkrow{display:flex;align-items:center;gap:8px;width:100%;padding:14px 0;border:0;background:none;color:var(--t2);font-size:14px;line-height:18px;text-align:left;cursor:pointer;transition:color .15s ease-out}
+.linkrow:hover{color:var(--t1)}
+.linkrow .k{flex:1}
+.kv{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;list-style:none}
+.kv li{display:flex;align-items:center;gap:8px;font-size:14px;line-height:18px}
+.kv li>.i{color:var(--t2)}
+.kv .coin.sm{width:16px;height:16px}
+.kv .k{flex:1}
+.kv b{font-weight:500}
+.av{width:34px;height:34px;border-radius:50%;object-fit:cover;flex:none;box-shadow:inset 0 0 0 1px var(--ring)}
+.efield{display:flex;flex-direction:column;gap:8px}
+.efield label{font-size:12px;line-height:16px;font-weight:500}
+.efield input{width:100%;height:44px;padding:0 16px;border:0;outline:0;border-radius:14px;background:var(--raised);color:var(--t1);font-size:14px;transition:box-shadow .15s ease}
+.efield input::placeholder{color:var(--t3)}
+.efield input:focus{box-shadow:inset 0 0 0 1px var(--t2),0 0 0 3px rgb(255 255 255/.08)}
+@media (pointer:coarse){.efield input{font-size:16px}}
+.btn[aria-busy=true]{pointer-events:none}
+.ft:empty{display:none}
+.enter{animation:cw-in .26s var(--out) both}
+@keyframes cw-in{from{opacity:0;translate:0 4px}}
+</style>
+<main>
+<header>
+  <h1>Connect wallet</h1>
+  <p>The way into a web3 app. Wallets found in the browser come first, phone and email are the other ways in, and every failure, from a declined request to the wrong network, has its own way forward. Everything below works.</p>
+  <div class="try">
+    <span>Pick MetaMask, then switch to Base</span>
+    <span>Pick Coinbase Wallet to see a declined request</span>
+    <span>Pick Phantom or WalletConnect</span>
+    <span class=k><kbd class=kbd>Esc</kbd> close</span>
+  </div>
+</header>
+<div class="demo">
+  <div class="ctl"><button class="chipb" id="restart">Restart</button></div>
+  <section class="card" id="card" role="dialog" aria-modal="false" aria-labelledby="title">
+    <div class="hd"><h2 id="title"></h2><span id="right"></span></div>
+    <div class="panel" id="panel"></div>
+    <div class="ft" id="ft"></div>
+  </section>
+  <p class="log" id="log" aria-live="polite"></p>
+</div>
+</main>
+
+<script>
+{
+/* Phosphor icons (regular) and web3icons logos (background variant, MIT), inlined so the file works offline */
+const I={"x":"<path class=\"f\" d=\"M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z\"/>","caret-right":"<path class=\"f\" d=\"M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z\"/>","qr-code":"<path class=\"f\" d=\"M104,40H56A16,16,0,0,0,40,56v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,104,40Zm0,64H56V56h48v48Zm0,32H56a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,104,136Zm0,64H56V152h48v48ZM200,40H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,200,40Zm0,64H152V56h48v48Zm-64,72V144a8,8,0,0,1,16,0v32a8,8,0,0,1-16,0Zm80-16a8,8,0,0,1-8,8H184v40a8,8,0,0,1-8,8H144a8,8,0,0,1,0-16h24V144a8,8,0,0,1,16,0v8h24A8,8,0,0,1,216,160Zm0,32v16a8,8,0,0,1-16,0V192a8,8,0,0,1,16,0Z\"/>","arrow-square-out":"<path class=\"f\" d=\"M224,104a8,8,0,0,1-16,0V59.32l-66.33,66.34a8,8,0,0,1-11.32-11.32L196.68,48H152a8,8,0,0,1,0-16h64a8,8,0,0,1,8,8Zm-40,24a8,8,0,0,0-8,8v72H48V80h72a8,8,0,0,0,0-16H48A16,16,0,0,0,32,80V208a16,16,0,0,0,16,16H176a16,16,0,0,0,16-16V136A8,8,0,0,0,184,128Z\"/>","envelope":"<path class=\"f\" d=\"M224,48H32a8,8,0,0,0-8,8V192a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A8,8,0,0,0,224,48Zm-96,85.15L52.57,64H203.43ZM98.71,128,40,181.81V74.19Zm11.84,10.85,12,11.05a8,8,0,0,0,10.82,0l12-11.05,58,53.15H52.57ZM157.29,128,216,74.18V181.82Z\"/>","shield-check":"<path class=\"f\" d=\"M208,40H48A16,16,0,0,0,32,56v56c0,52.72,25.52,84.67,46.93,102.19,23.06,18.86,46,25.26,47,25.53a8,8,0,0,0,4.2,0c1-.27,23.91-6.67,47-25.53C198.48,196.67,224,164.72,224,112V56A16,16,0,0,0,208,40Zm0,72c0,37.07-13.66,67.16-40.6,89.42A129.3,129.3,0,0,1,128,223.62a128.25,128.25,0,0,1-38.92-21.81C61.82,179.51,48,149.3,48,112l0-56,160,0ZM82.34,141.66a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32l-56,56a8,8,0,0,1-11.32,0Z\"/>","circle-notch":"<path class=\"f\" d=\"M232,128a104,104,0,0,1-208,0c0-41,23.81-78.36,60.66-95.27a8,8,0,0,1,6.68,14.54C60.15,61.59,40,93.27,40,128a88,88,0,0,0,176,0c0-34.73-20.15-66.41-51.34-80.73a8,8,0,0,1,6.68-14.54C208.19,49.64,232,87,232,128Z\"/>","x-circle":"<path class=\"f\" d=\"M165.66,101.66,139.31,128l26.35,26.34a8,8,0,0,1-11.32,11.32L128,139.31l-26.34,26.35a8,8,0,0,1-11.32-11.32L116.69,128,90.34,101.66a8,8,0,0,1,11.32-11.32L128,116.69l26.34-26.35a8,8,0,0,1,11.32,11.32ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z\"/>","eye":"<path class=\"f\" d=\"M247.31,124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57,61.26,162.88,48,128,48S61.43,61.26,36.34,86.35C17.51,105.18,9,124,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208s66.57-13.26,91.66-38.34c18.83-18.83,27.3-37.61,27.65-38.4A8,8,0,0,0,247.31,124.76ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.47,133.47,0,0,1,25,128,133.33,133.33,0,0,1,48.07,97.25C70.33,75.19,97.22,64,128,64s57.67,11.19,79.93,33.25A133.46,133.46,0,0,1,231.05,128C223.84,141.46,192.43,192,128,192Zm0-112a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Z\"/>","prohibit":"<path class=\"f\" d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm88,104a87.56,87.56,0,0,1-20.41,56.28L71.72,60.4A88,88,0,0,1,216,128ZM40,128A87.56,87.56,0,0,1,60.41,71.72L184.28,195.6A88,88,0,0,1,40,128Z\"/>","check":"<path class=\"f\" d=\"M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z\"/>","info":"<path class=\"f\" d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm16-40a8,8,0,0,1-8,8,16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176ZM112,84a12,12,0,1,1,12,12A12,12,0,0,1,112,84Z\"/>","warning":"<path class=\"f\" d=\"M236.8,188.09,149.35,36.22h0a24.76,24.76,0,0,0-42.7,0L19.2,188.09a23.51,23.51,0,0,0,0,23.72A24.35,24.35,0,0,0,40.55,224h174.9a24.35,24.35,0,0,0,21.33-12.19A23.51,23.51,0,0,0,236.8,188.09ZM222.93,203.8a8.5,8.5,0,0,1-7.48,4.2H40.55a8.5,8.5,0,0,1-7.48-4.2,7.59,7.59,0,0,1,0-7.72L120.52,44.21a8.75,8.75,0,0,1,15,0l87.45,151.87A7.59,7.59,0,0,1,222.93,203.8ZM120,144V104a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,180Z\"/>","copy":"<path class=\"f\" d=\"M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z\"/>","wallet":"<path class=\"f\" d=\"M216,64H56a8,8,0,0,1,0-16H192a8,8,0,0,0,0-16H56A24,24,0,0,0,32,56V184a24,24,0,0,0,24,24H216a16,16,0,0,0,16-16V80A16,16,0,0,0,216,64Zm0,128H56a8,8,0,0,1-8-8V78.63A23.84,23.84,0,0,0,56,80H216Zm-48-60a12,12,0,1,1,12,12A12,12,0,0,1,168,132Z\"/>"};
+const W3={"metamask":"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\"><path fill=\"#fff\" d=\"M24 0H0v24h24z\"/><path fill=\"#FF5C16\" d=\"m18.9 18.925-3.434-.993-2.59 1.504h-1.807l-2.592-1.504-3.433.993L4 15.5l1.044-3.802L4 8.484 5.044 4.5l5.365 3.114h3.127L18.9 4.5l1.045 3.984-1.045 3.214 1.045 3.802z\"/><path fill=\"#FF5C16\" d=\"m5.045 4.5 5.364 3.116-.213 2.14zm3.433 11.001 2.36 1.747-2.36.684zm2.172-2.888-.454-2.856-2.904 1.942h-.001l.009 2 1.177-1.086zM18.9 4.5l-5.364 3.116.213 2.14zm-3.433 11.001-2.36 1.747 2.36.684zm1.187-3.801v-.002h-.001l-2.904-1.941-.453 2.856h2.171l1.178 1.086z\"/><path fill=\"#E34807\" d=\"m8.477 17.932-3.433.993L4 15.501h4.477zm2.172-5.32.656 4.13-.91-2.297-3.097-.746 1.178-1.087zm4.818 5.32 3.433.993 1.045-3.424h-4.478zm-2.171-5.32-.656 4.13.909-2.297 3.097-.746-1.179-1.087z\"/><path fill=\"#FF8D5D\" d=\"m4 15.5 1.044-3.802H7.29l.008 2 3.098.747.909 2.296-.468.505-2.36-1.747zm15.945 0L18.9 11.698h-2.245l-.009 2-3.097.747-.909 2.296.467.505 2.36-1.747zm-6.409-7.886h-3.127l-.213 2.139 1.109 6.985h1.335l1.11-6.985z\"/><path fill=\"#661800\" d=\"M5.044 4.5 4 8.484l1.044 3.214H7.29l2.905-1.943zM10 13.441H8.982l-.553.528 1.967.474zM18.9 4.5l1.045 3.984-1.045 3.214h-2.245l-2.906-1.943zm-4.954 8.941h1.02l.553.529-1.97.475zm-1.071 4.632.232-.825-.467-.506h-1.336l-.467.506.232.825\"/><path fill=\"#C0C4CD\" d=\"M12.875 18.073v1.364h-1.806v-1.364z\"/><path fill=\"#E7EBF6\" d=\"m8.478 17.93 2.592 1.506v-1.363l-.232-.826zm6.99 0-2.593 1.506v-1.363l.232-.826z\"/></svg>","coinbase":"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\"><path fill=\"#0E5BFF\" d=\"M24 0H0v24h24z\"/><path fill=\"#fff\" d=\"M4 12a8 8 0 1 1 16 0 8 8 0 0 1-16 0\"/><path fill=\"#0E5BFF\" fill-rule=\"evenodd\" d=\"M12 17.667a5.667 5.667 0 1 0 0-11.334 5.667 5.667 0 0 0 0 11.334m-.667-7.334a1 1 0 0 0-1 1v1.334a1 1 0 0 0 1 1h1.334a1 1 0 0 0 1-1v-1.334a1 1 0 0 0-1-1z\" clip-rule=\"evenodd\"/></svg>","phantom":"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\"><path fill=\"#AB9FF2\" d=\"M24 0H0v24h24z\"/><path fill=\"#fff\" d=\"M5.893 18.4c2.042 0 3.576-1.706 4.492-3.054a2.5 2.5 0 0 0-.173.883c0 .787.47 1.348 1.398 1.348 1.275 0 2.636-1.074 3.341-2.23q-.075.25-.074.464c0 .55.322.895.978.895 2.066 0 4.145-3.52 4.145-6.597C20 7.711 18.738 5.6 15.57 5.6 10.002 5.6 4 12.137 4 16.36c0 1.658.928 2.04 1.893 2.04m7.759-8.553c0-.597.347-1.014.854-1.014.495 0 .841.417.841 1.014 0 .596-.346 1.026-.841 1.026-.508 0-.854-.43-.854-1.026m2.648 0c0-.597.347-1.014.854-1.014.495 0 .841.417.841 1.014 0 .596-.346 1.026-.841 1.026-.507 0-.854-.43-.854-1.026\"/></svg>","walletconnect":"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\"><path fill=\"#3B99FC\" d=\"M24 0H0v24h24z\"/><path fill=\"#fff\" d=\"M7.276 9.076c2.609-2.501 6.84-2.501 9.449 0l.313.3a.31.31 0 0 1 0 .453l-1.074 1.03a.17.17 0 0 1-.236 0l-.432-.414c-1.82-1.745-4.772-1.745-6.592 0l-.463.444a.17.17 0 0 1-.236 0l-1.074-1.03a.31.31 0 0 1 0-.453zm11.67 2.129.956.916a.31.31 0 0 1 0 .453l-4.31 4.132a.344.344 0 0 1-.473 0l-3.06-2.932a.086.086 0 0 0-.118 0l-3.06 2.932a.344.344 0 0 1-.472 0l-4.311-4.132a.31.31 0 0 1 0-.453l.956-.916a.344.344 0 0 1 .472 0l3.06 2.933a.086.086 0 0 0 .118 0l3.06-2.933a.344.344 0 0 1 .472 0l3.06 2.933a.086.086 0 0 0 .118 0l3.06-2.933a.345.345 0 0 1 .472 0\"/></svg>","ethereum":"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\"><path fill=\"#000\" d=\"M24 0H0v24h24z\"/><path fill=\"#8FFCF3\" d=\"M12 4v5.912l5 2.237z\"/><path fill=\"#CABCF8\" d=\"m12 4-5 8.148 5-2.235z\"/><path fill=\"#CBA7F5\" d=\"M12 15.98V20l5-6.92z\"/><path fill=\"#74A0F3\" d=\"M12 20v-4.02l-5-2.9z\"/><path fill=\"#CBA7F5\" d=\"m12 15.049 5-2.9-5-2.236z\"/><path fill=\"#74A0F3\" d=\"m7 12.149 5 2.9V9.913z\"/><path fill=\"#202699\" fill-rule=\"evenodd\" d=\"m12 15.048-5-2.9L12 4l5 8.148zm-4.67-3.136 4.588-7.475v5.435zm-.068.204 4.656-2.068v4.768zm4.816-2.068v4.768l4.653-2.7zm0-.176 4.588 2.04-4.588-7.475z\" clip-rule=\"evenodd\"/><path fill=\"#202699\" fill-rule=\"evenodd\" d=\"m12 15.917-5-2.84L12 20l5-6.924zm-4.44-2.341 4.36 2.48v3.56zm4.519 2.48v3.56l4.36-6.04z\" clip-rule=\"evenodd\"/></svg>","base":"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\"><path fill=\"#00F\" d=\"M24 0H0v24h24z\"/><path fill=\"#fff\" d=\"M4 5.517c0-.52 0-.78.098-.98a.96.96 0 0 1 .44-.44C4.738 4 4.998 4 5.517 4h12.966c.52 0 .78 0 .98.098a.97.97 0 0 1 .439.44c.098.2.098.46.098.979v12.966c0 .52 0 .78-.098.98a.96.96 0 0 1-.44.439c-.2.098-.46.098-.979.098H5.517c-.52 0-.78 0-.98-.098a.96.96 0 0 1-.439-.44C4 19.263 4 19.002 4 18.484z\"/></svg>"};
+const AV="data:image/webp;base64,UklGRvgDAABXRUJQVlA4IOwDAACwFQCdASpQAFAAPpE4lkeloyIhMLdt+LASCUAX5fE6PClhRYCIwvp38xzEUVBpuAKwvnRaoPM3YXoEjBnwF/zQnAgK9HqJOvaJ6iFix+B8FeoBdZkeKz9+Q1z7JzUcL8Sr0J5ctmJ97U9twaeK4vBGQU9cXT6lZP5+Jbiuq5GHxYdN94ti30xKaSaEmUgyOlx+y9LwZYskudj+ummsz0dVQy9PdXjRtEwOCuYUAFerh4CQVW6iQAD+/JEZuXWyDzIsLaZ38wm7XkWJ2LmEfTGd0c0CanLMLtwuWtp2s2hMjGKr2E55KCe3xZpmH7HAY0nnpWecvMAbgYjiQeLmNGWO2MjpZ6Is/qf6qB5oug8BOVN2zK3gzQWbRtd4Y2mCaGneWG17LwTkgMQOGxN1mOfx+CzaVlkNn5QOa+UaNzawFv+bQuZrFPUiGl9MKx3CmV9J0bGDOfSCYne3oisU5Bvt9CacvTaOQOE/uwxSJUTtcCaT5cl63YH5sQuZ0r6lgaThU0R7rTYJ5XOhn5BPp5d7oREkDQswBMLpvH+HOFvqzQpyD3+30AHBcNu20LcCuZjkT82H3DoL1iTisrhgkf/VnOnfU6m4PLHdwf7W0Khfcu+IanLg/TSHJSed14/2UByHAbzAM1+UrQpUl2z9MIHv2C09CtCZVyfAOs4k7GEA/6MWbQLJXlJY2qoFGFcywEwOoM/D99AT3Nbadpc4l+TJOfFAeHSCH3iJjT8keyNUfX0XlxP5vqrUONo8YWHY0ncILjstlq+an0U1pM1HaUNZx8sCUWM48YNlhwsBZppALuHQ3iZbi0FsoAbgIqinSsKgjW+Jp3N+9nYu0of9R1lnNzUcBb2zes0ZvVCc6d8Mb4t9jLpI7zpbu1PXcbxFaqvibxyQ3S266fQsrDPippUyRutNRNFtRExTc1TAGWlqKlPUEaka6e/biPX+VaaLDr2MEAw6WHWMMnpeFki2gHEPfVYX0BG6tKXOqWgDwdim1aZelMvnMvdAe8adYFW4J0i5oVShrc/SGbt8Mo8geUSenEuoqRyvLqGZRJa1fuORLeViIJzczbm2qoyvnubbWcU9FMxXo8EnWo+0Dw/kaqw/evDqxBbP1x0j9mefOWEfBNDpc9w0utJaJoirvbJZyjCXlImRfoKsi6U71JGn9/A+8Sm7U5r2NEwFKFvhrX2rlpHNbFagn8mhME9FbkRU3KDNYoLyZNGed3nRm1puiejgOjP1PPYJ7VOESRa1R78qwHAWr4YI8i9dSctk9yl+wvlDty4WnKSnLi7eAytCbT4NXtMYKnxsthpt0x1ZCkOZ39kxM/mTc/Fk4egAAA==";
+const ic=(n,c='i')=>`<svg class="${c}" viewBox="0 0 256 256" aria-hidden="true">${I[n]}</svg>`;
+const $=s=>document.querySelector(s);
+
+/* ---------- sample data: swap for your connectors ---------- */
+const WALLETS={
+ metamask:{name:'MetaMask',logo:W3.metamask,installed:true,last:true,sub:'0x8f3C…1b20',result:'ok'},
+ coinbase:{name:'Coinbase Wallet',logo:W3.coinbase,installed:true,sub:'Extension',result:'decline'},
+ walletconnect:{name:'WalletConnect',logo:W3.walletconnect,sub:'Scan with a phone wallet'},
+ phantom:{name:'Phantom',logo:W3.phantom,installed:false,sub:'Not installed',url:'https://phantom.com/download'}
+};
+const APP_CHAIN={name:'Base',logo:W3.base};
+
+/* a placeholder QR pattern: use a QR library with the real WalletConnect URI */
+function qr(seed){let s=seed,d='';const r=()=>{s=(s*16807)%2147483647;return s/2147483647;},N=29;
+  const inF=(y,x,a,b)=>y-a>=0&&y-a<8&&x-b>=0&&x-b<8,skip=(y,x)=>inF(y,x,0,0)||inF(y,x,0,N-8)||inF(y,x,N-8,0)||(Math.abs(y-14)<4&&Math.abs(x-14)<4);
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(!skip(y,x)&&r()<.5)d+=`M${x} ${y}h1v1h-1z`;
+  const f=(x,y)=>`M${x} ${y}h7v7h-7zM${x+1} ${y+1}v5h5v-5zM${x+2} ${y+2}h3v3h-3z`;
+  return `<svg class="code" viewBox="0 0 ${N} ${N}" aria-label="QR code" role="img" shape-rendering="crispEdges"><path fill="#111213" fill-rule="evenodd" d="${d}${f(0,0)}${f(N-7,0)}${f(0,N-7)}"/></svg>`;}
+
+let view='choose',wid=null,tries=0,email='',sent=false,timer=0,busy=false;
+const say=t=>{$('#log').textContent=t;};
+const btn=(cls,label,attrs='')=>`<button class="btn ${cls}" ${attrs}>${label}</button>`;
+const xBtn=`<button class="x" id="close" aria-label="Close">${ic('x')}</button>`;
+const pill=(t,c,i)=>`<span class="pill ${c}">${ic(i)}${t}</span>`;
+const wrow=(id,right)=>{const w=WALLETS[id];return `<li><button class="w" data-w="${id}"><span class="coin">${w.logo}</span><span class="gr"><span class="nm">${w.name}</span><span class="s">${w.sub}</span></span>${right}</button></li>`;};
+const big=(logo,badge)=>`<span class="bw"><span class="lg">${logo}</span>${badge||''}</span>`;
+const center=(logo,badge,t,s)=>`<div class="sec center">${big(logo,badge)}<span class="t">${t}</span><span class="s">${s}</span></div>`;
+const who=()=>`<div class="sec rw"><img class="av" src="${AV}" alt=""><div class="gr"><span class="t">priya.eth</span><span class="s">${WALLETS[wid].name} · 0x8f3C…1b20</span></div><span class="st ok">${ic('check')}Connected</span></div>`;
+
+function render(){
+  const w=wid&&WALLETS[wid];let t='Connect a wallet',r=xBtn,p='',f='';
+  if(view==='choose'){
+    p=`<div class="sec"><div class="lb"><b>On this browser</b><span>2 found</span></div><ul class="ws">${wrow('metamask',`<span class="pill">Last used</span>`)}${wrow('coinbase',ic('caret-right'))}</ul></div>
+    <div class="sec"><div class="lb"><b>Other ways</b></div><ul class="ws">${wrow('walletconnect',ic('qr-code'))}${wrow('phantom',`<span class="st">${ic('arrow-square-out')}Get</span>`)}
+      <li><button class="w" data-w="email"><span class="coin icon">${ic('envelope')}</span><span class="gr"><span class="nm">Continue with email</span><span class="s">We’ll set up a wallet for you</span></span>${ic('caret-right')}</button></li></ul></div>
+    <div class="sec note"><span class="tile green">${ic('shield-check')}</span><div class="nt"><b>Connecting only shares your address</b><span class="s">It can’t move funds or sign anything without asking you first.</span></div></div>`;
+  }
+  if(view==='connecting'){
+    p=center(w.logo,`<span class="bd wait">${ic('circle-notch','i spin')}</span>`,`Open ${w.name}`,'Approve the request in the extension. Nothing is shared until you do.')+
+    `<div class="sec"><ul class="kv"><li>${ic('eye')}<span class="k">This site will see</span><b>Your address</b></li><li>${ic('prohibit')}<span class="k">It can’t</span><b>Move funds</b></li></ul></div>`;
+    f=btn('secondary','Back','id="back"')+btn('primary',`${ic('circle-notch','i spin')}Waiting for ${w.name.split(' ')[0]}`,'aria-busy="true"');
+  }
+  if(view==='declined'){
+    r=pill('Declined','red','x-circle');
+    p=center(w.logo,`<span class="bd red">${ic('x')}</span>`,'Request declined',`You closed the ${w.name} window, so nothing was shared.`);
+    f=btn('secondary','Other wallets','id="back"')+btn('primary','Try again','id="retry"');
+  }
+  if(view==='missing'){
+    p=center(w.logo,'',`${w.name} isn’t installed`,`Add the browser extension, then come back. Or scan with the ${w.name} app on your phone.`);
+    f=btn('secondary','Scan with phone','id="toqr"')+`<a class="btn primary" href="${w.url}" target="_blank" rel="noopener">Get ${w.name}${ic('arrow-square-out')}</a>`;
+  }
+  if(view==='qr'){
+    t='Scan with your phone';
+    p=`<div class="sec center"><div class="qr">${qr(2026)}<span class="mk"><span>${W3.walletconnect}</span></span></div><span class="t">Open any WalletConnect wallet and scan</span><span class="s">The code refreshes every 5 minutes.</span></div>
+    <div class="sec" style="padding:0"><button class="linkrow" id="copylink">${ic('copy')}<span class="k">Copy connection link</span>${ic('caret-right')}</button></div>`;
+    f=btn('secondary','Back','id="back"');
+  }
+  if(view==='email'){
+    t='Continue with email';
+    p=sent?`<div class="sec note"><span class="tile green">${ic('envelope')}</span><div class="nt"><b>Check your inbox</b><span class="s">We sent a 6-digit code to ${email.replace(/[<>&"]/g,'')}. It works for 10 minutes.</span></div></div>`
+      :`<div class="sec efield"><label for="em">Email</label><input id="em" type="email" autocomplete="email" placeholder="you@example.com" value="${email.replace(/"/g,'')}"><span class="s">We’ll email you a code. A wallet is set up for you the first time you sign in.</span></div>`;
+    f=sent?btn('secondary','Back','id="back"')+btn('primary','Resend code','id="resend"'):btn('secondary','Back','id="back"')+btn('primary','Send code',`id="send" ${/^\S+@\S+\.\S+$/.test(email)?'':'disabled'}`);
+  }
+  if(view==='wrong'||view==='switching'){
+    t='Wallet connected';r=pill('Wrong network','amber','warning');
+    p=who()+`<div class="sec"><ul class="kv"><li><span class="coin sm">${W3.ethereum}</span><span class="k">Your wallet is on</span><b>Ethereum</b></li><li><span class="coin sm">${APP_CHAIN.logo}</span><span class="k">This app runs on</span><b>${APP_CHAIN.name}</b></li></ul></div>
+    <div class="sec note"><span class="tile amber">${ic('info')}</span><div class="nt"><b>Switch to ${APP_CHAIN.name} to keep going</b><span class="s">Your funds stay where they are. Switching only changes the network your wallet uses.</span></div></div>`;
+    f=view==='switching'?btn('secondary','Disconnect','disabled')+btn('primary',`${ic('circle-notch','i spin')}Switching`,'aria-busy="true"'):btn('secondary','Disconnect','id="disconnect"')+btn('primary',`Switch to ${APP_CHAIN.name}`,'id="switch"');
+  }
+  if(view==='connected'){
+    t='Wallet connected';r=pill('Connected','green','check');
+    p=who().replace(/<span class="st ok">.*?<\/span><\/div>$/,'</div>')+`<div class="sec"><ul class="kv"><li><span class="coin sm">${APP_CHAIN.logo}</span><span class="k">Network</span><b>${APP_CHAIN.name}</b></li><li>${ic('wallet')}<span class="k">Balance</span><b class="num">$1,240.18</b></li></ul></div>`;
+    f=btn('secondary','Disconnect','id="disconnect"')+btn('primary','Done','id="done"');
+  }
+  $('#title').textContent=t;$('#right').innerHTML=r;$('#panel').innerHTML=p;$('#ft').innerHTML=f;
+  $('#panel').querySelectorAll('.sec').forEach((el,i)=>{el.classList.add('enter');el.style.animationDelay=i*30+'ms';});
+}
+function go(v){clearTimeout(timer);view=v;render();}
+
+function pick(id){
+  if(id==='email'){email='';sent=false;go('email');$('#em').focus();say('');return;}
+  wid=id;const w=WALLETS[id];
+  if(id==='walletconnect'){go('qr');say('Scan the code with a phone wallet.');return;}
+  if(!w.installed){go('missing');say(`${w.name} isn’t installed in this browser.`);return;}
+  go('connecting');say(`Waiting for ${w.name}…`);
+  timer=setTimeout(()=>{
+    if(w.result==='decline'&&tries===0){tries++;go('declined');say('The request was declined.');$('#retry').focus();}
+    else if(id==='metamask'){go('wrong');say('Connected, but on Ethereum.');$('#switch').focus();}
+    else{go('connected');say(`Connected with ${w.name}.`);}
+  },1800);
+}
+
+$('#card').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.w)pick(b.dataset.w);
+  if(b.id==='close'){go('choose');say('Closed. Nothing was shared.');}
+  if(b.id==='back'){go('choose');say('');}
+  if(b.id==='retry')pick(wid);
+  if(b.id==='toqr'){wid='walletconnect';go('qr');}
+  if(b.id==='copylink'){navigator.clipboard?.writeText('wc:7f6e5d4c@2?relay-protocol=irn&symKey=…').catch(()=>{});b.querySelector('.k').textContent='Link copied';say('Connection link copied.');}
+  if(b.id==='switch'){go('switching');say('Confirm the switch in your wallet…');timer=setTimeout(()=>{go('connected');say(`Switched to ${APP_CHAIN.name}.`);$('#done').focus();},1300);}
+  if(b.id==='disconnect'){tries=0;go('choose');say('Disconnected.');}
+  if(b.id==='done')say('All set.');
+  if(b.id==='send'||b.id==='resend'){sent=true;render();say(`Code sent to ${email}.`);}
+});
+$('#card').addEventListener('input',e=>{if(e.target.id==='em'){email=e.target.value;$('#send').disabled=!/^\S+@\S+\.\S+$/.test(email);}});
+$('#card').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='em'&&!$('#send').disabled){sent=true;render();say(`Code sent to ${email}.`);}});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&view!=='choose'){go('choose');say('Closed. Nothing was shared.');}});
+$('#restart').onclick=()=>{tries=0;wid=null;go('choose');say('');};
+go('choose');
+}
+</script>
+</body>
+</html>

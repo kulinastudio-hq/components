@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Receive prototype</title>
+<meta name="claude:search" content="A working prototype of a crypto receive card. Show your wallet address as a QR code and in grouped characters, copy or share it, request a set amount, and switch networks to see which address and warning apply. Similar to receive screens in Phantom, Family and Coinbase Wallet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--accent:#fff;--on-accent:#111;--accent-h:color-mix(in oklab,var(--accent) 90%,#000);--page:#08090A;--canvas:#0D0E10;--surface:#161719;--raised:#212326;--hover:#2A2C30;--active:#33363A;--line:rgb(255 255 255/.1);--div:rgb(255 255 255/.07);--hair:1px;--mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,monospace;--ring:rgb(255 255 255/.09);--ring2:rgb(255 255 255/.16);--t1:#F4F5F7;--t2:#94979C;--t3:#85888D;--t4:#5E6065;--strong:#C4C6CA;--red:#F4858A;--redbg:#3B1C1D;--redbg2:#4A2325;--green:#44C77E;--greenbg:#152C1E;--amber:#D89F3C;--amberbg:#302413;--blue:#83ABF3;--bluebg:#19263F;--purple:#B896F3;--purplebg:#2A203B;--out:cubic-bezier(.22,1,.36,1);--pop:cubic-bezier(.24,1.34,.38,1)}
+@media (min-resolution:2dppx){:root{--hair:.5px}}
+body{margin:0;background:var(--page);color:var(--t1);font:14px/20px Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none;overflow-x:clip}
+*{box-sizing:border-box;min-width:0}
+b,strong{font-weight:500}
+button,input{font:inherit;color:inherit;letter-spacing:inherit}
+button{-webkit-tap-highlight-color:transparent}
+.num{font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid rgb(255 255 255/.55);outline-offset:2px}
+svg.i{width:16px;height:16px;flex:none;display:block;fill:none;stroke:currentColor;stroke-width:16;stroke-linecap:round;stroke-linejoin:round}
+svg.i .f{fill:currentColor;stroke:none}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-property:opacity,background-color,color,box-shadow!important;transition-delay:0s!important}}
+</style>
+<!--lib-embed--><script>{const h=location.hash,r=document.documentElement,set=(a,o)=>{r.style.setProperty('--accent',a);r.style.setProperty('--on-accent',o)};if(h.startsWith('#embed')){r.classList.add('embed');const m=h.match(/#embed-([0-9a-f]{6})-([0-9a-f]{6})/i);if(m)set('#'+m[1],'#'+m[2]);addEventListener('message',e=>{if(e.source===parent&&e.data&&e.data.libAccent)set(...e.data.libAccent)})}}</script><style>.embed main>header{display:none}.embed main{padding:24px 20px 40px!important}</style><!--/lib-embed-->
+</head>
+<body>
+
+<style>
+main{max-width:860px;margin:0 auto;padding:48px 24px 120px}
+header h1{margin:0;font-size:32px;line-height:1.1;font-weight:500;letter-spacing:-.02em}
+header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-width:68ch}
+.try{display:flex;flex-wrap:wrap;gap:8px 18px;margin:16px 0 32px;color:var(--t2)}
+.try span{display:inline-flex;align-items:center;gap:6px}
+.kbd{display:inline-block;min-width:20px;height:18px;padding:0 5px;border-radius:6px;background:var(--active);font:500 12px/18px var(--mono);color:var(--t2);text-align:center;flex:none}
+@media (pointer:coarse){.try .k{display:none}}
+.demo{display:flex;flex-direction:column;align-items:center;gap:16px}
+.ctl{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.fld{width:100%;max-width:404px;height:40px;padding:0 16px;border:0;outline:0;border-radius:999px;background:var(--raised);color:var(--t1);font:12px var(--mono);transition:box-shadow .15s ease}
+.fld::placeholder{color:var(--t2)}
+.fld:focus{box-shadow:inset 0 0 0 1px var(--t2),0 0 0 3px rgb(255 255 255/.08)}
+@media (pointer:coarse){.fld{font-size:16px}}
+.log{min-height:20px;margin:0;color:var(--t3);font-size:12px;text-align:center}
+</style>
+<style>
+.card{width:100%;max-width:404px;display:flex;flex-direction:column;gap:14px;padding:20px 4px 4px;background:var(--canvas);border-radius:28px;box-shadow:inset 0 0 0 1px var(--ring)}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:22px;padding:0 16px}
+.hd h2{margin:0;font-size:16px;line-height:20px;font-weight:500;letter-spacing:-.011em}
+.meta{display:inline-flex;align-items:center;gap:6px;color:var(--t2);font-size:12px;line-height:16px;white-space:nowrap}
+.panel{background:var(--surface);border-radius:24px;padding:4px 16px}
+.sec{padding:14px 0;border-bottom:var(--hair) solid var(--div)}
+.sec:last-child{border-bottom:0}
+.rw{display:flex;align-items:center;gap:12px}
+.gr{flex:1;display:flex;flex-direction:column;gap:3px}
+.t{font-size:16px;line-height:20px;font-weight:500;letter-spacing:-.011em}
+.s{color:var(--t2);font-size:12px;line-height:16px}
+.lb{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;line-height:16px}
+.lb b{font-weight:500}
+.lb span{color:var(--t2);text-align:right}
+.nt b{display:block;font-size:14px;line-height:18px;font-weight:500}
+.pill{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px 0 7px;border-radius:999px;background:var(--raised);color:var(--t2);font-size:12px;font-weight:500;white-space:nowrap}
+.pill .i{width:12px;height:12px}
+.pill .dt{width:6px;height:6px;border-radius:50%;background:currentColor}
+.tile{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex:none;background:var(--raised);color:var(--t2)}
+.green{background:var(--greenbg);color:var(--green)}
+.amber{background:var(--amberbg);color:var(--amber)}
+.red{background:var(--redbg);color:var(--red)}
+.blue{background:var(--bluebg);color:var(--blue)}
+.coin{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:14px;line-height:1;font-weight:500;color:#111;background:var(--c,var(--strong));overflow:hidden;outline:1px solid var(--ring);outline-offset:-1px}
+.coin svg{display:block;width:100%;height:100%}
+.coin.sm{width:16px;height:16px;font-size:10px}
+.ft{display:flex;gap:8px;padding:2px 4px 4px}
+.btn{position:relative;flex:1;height:44px;padding:0 18px;border:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out,scale .1s ease-out}
+.btn:active{scale:.97}
+.primary{background:var(--accent);color:var(--on-accent)}
+.primary:hover{background:var(--accent-h)}
+.secondary{background:var(--raised);color:var(--t1)}
+.secondary:hover{background:var(--hover)}
+.ghost{background:none;color:var(--t2)}
+.ghost:hover{background:var(--raised);color:var(--t1)}
+.danger{background:var(--redbg);color:var(--red)}
+.danger:hover{background:var(--redbg2)}
+.btn:disabled{background:var(--raised);color:var(--t4);pointer-events:none}
+.chipb{position:relative;height:32px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
+.chipb::before{content:"";position:absolute;inset:-4px 0}
+.chipb:hover,.chipb[aria-pressed=true],.chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}
+.chipb .i{width:14px;height:14px}
+.spin{animation:w3-spin .9s linear infinite}
+@keyframes w3-spin{to{rotate:360deg}}
+.hd{position:relative}
+.netb{position:relative;display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 8px 0 4px;border:0;border-radius:999px;background:var(--raised);color:var(--t1);font-size:12px;line-height:16px;font-weight:500;cursor:pointer;transition:background-color .15s ease-out}
+.netb::before{content:"";position:absolute;inset:-10px -4px}
+.netb:hover,.netb[aria-expanded=true]{background:var(--hover)}
+.netb .coin.sm{width:16px;height:16px}
+.netb .car{width:12px;height:12px;color:var(--t2);transition:rotate .2s var(--out)}
+.netb[aria-expanded=true] .car{rotate:180deg}
+.menu{position:absolute;z-index:5;top:30px;right:12px;width:236px;margin:0;padding:4px;border-radius:20px;background:var(--raised);box-shadow:inset 0 0 0 1px var(--ring),0 16px 40px -12px rgb(0 0 0/.7);list-style:none;transform-origin:top right;animation:rv-pop .18s var(--out)}
+@keyframes rv-pop{from{opacity:0;scale:.96}}
+.menu button{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border:0;border-radius:14px;background:none;color:var(--t1);text-align:left;cursor:pointer}
+.menu button:hover,.menu button:focus-visible{background:var(--hover);outline:0}
+.menu .coin{width:24px;height:24px}
+.menu .gr{gap:0}
+.menu .nm{font-size:14px;line-height:18px;font-weight:500}
+.menu .ck{width:16px;height:16px;color:var(--t1);visibility:hidden}
+.menu [aria-checked=true] .ck{visibility:visible}
+.code{display:flex;flex-direction:column;align-items:center;gap:12px;padding:18px 8px 16px}
+.qr{position:relative;padding:12px;border-radius:20px;background:#F2F3F5}
+.qr svg.q{display:block;width:168px;height:168px;transition:opacity .2s ease-out}
+.qr .mk{position:absolute;left:50%;top:50%;width:36px;height:36px;margin:-18px 0 0 -18px;padding:4px;border-radius:10px;background:#F2F3F5}
+.qr .mk span{display:block;width:100%;height:100%;border-radius:50%;overflow:hidden}
+.qr .mk svg{display:block;width:100%;height:100%}
+.who{display:flex;align-items:center;gap:8px}
+.who img{width:24px;height:24px;border-radius:50%;object-fit:cover;box-shadow:inset 0 0 0 1px var(--ring)}
+.groups{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:10px}
+.groups span{height:30px;border-radius:10px;background:var(--raised);display:grid;place-items:center;font:400 14px/18px var(--mono);color:var(--t2);transition:background-color .2s ease-out,color .2s ease-out}
+.groups .e{color:var(--t1);font-weight:500}
+.groups.ok span{background:var(--greenbg);color:var(--green)}
+.links{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.links .chipb{height:28px}
+.cp{display:inline-flex;align-items:center;gap:4px;color:var(--green)}
+.cp .i{width:12px;height:12px}
+.amtf{display:flex;align-items:center;gap:10px;margin-top:8px;padding:10px 14px 10px 12px;border-radius:16px;background:var(--raised);box-shadow:inset 0 0 0 1px var(--ring);transition:box-shadow .15s ease}
+.amtf:focus-within{box-shadow:inset 0 0 0 1px var(--t2),0 0 0 3px rgb(255 255 255/.08)}
+.amtf .coin{width:24px;height:24px}
+.amtf input{width:0;flex:1;border:0;outline:0;background:none;color:var(--t1);font-size:24px;line-height:32px;font-weight:500;letter-spacing:-.02em}
+.amtf input::placeholder{color:var(--t4)}
+.amtf .u{color:var(--t2);font-size:16px;line-height:20px}
+.amtf .usd{color:var(--t2);font-size:12px;line-height:16px;min-width:56px;text-align:right}
+.note{display:flex;align-items:center;gap:12px}
+.nt{flex:1;display:flex;flex-direction:column;gap:2px}
+.enter{animation:rv-in .26s var(--out) both}
+@keyframes rv-in{from{opacity:0;translate:0 4px}}
+</style>
+<main>
+<header>
+  <h1>Receive</h1>
+  <p>Your address as a code to scan and in readable groups, with the network it works on written right beside it. You can ask for a set amount, and switching to Solana shows a different address with its own warning. Everything below works.</p>
+  <div class="try">
+    <span>Press Copy address</span>
+    <span>Press Request amount and type a number</span>
+    <span>Open the network menu and pick Solana</span>
+  </div>
+</header>
+<div class="demo">
+  <section class="card" id="card" aria-label="Receive">
+    <div class="hd"><h2>Receive</h2><span id="net"></span></div>
+    <div class="panel" id="panel"></div>
+    <div class="ft" id="ft"></div>
+  </section>
+  <p class="log" id="log" aria-live="polite"></p>
+</div>
+</main>
+
+<script>
+{
+/* Phosphor icons (regular) and web3icons logos (background variant, MIT), inlined so the file works offline */
+const I={"caret-down":"<path class=\"f\" d=\"M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z\"/>","check":"<path class=\"f\" d=\"M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z\"/>","plus":"<path class=\"f\" d=\"M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z\"/>","x":"<path class=\"f\" d=\"M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z\"/>","arrow-square-out":"<path class=\"f\" d=\"M224,104a8,8,0,0,1-16,0V59.32l-66.33,66.34a8,8,0,0,1-11.32-11.32L196.68,48H152a8,8,0,0,1,0-16h64a8,8,0,0,1,8,8Zm-40,24a8,8,0,0,0-8,8v72H48V80h72a8,8,0,0,0,0-16H48A16,16,0,0,0,32,80V208a16,16,0,0,0,16,16H176a16,16,0,0,0,16-16V136A8,8,0,0,0,184,128Z\"/>","info":"<path class=\"f\" d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm16-40a8,8,0,0,1-8,8,16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176ZM112,84a12,12,0,1,1,12,12A12,12,0,0,1,112,84Z\"/>","warning-circle":"<path class=\"f\" d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm-8-80V80a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,172Z\"/>"};
+const W3={"base":"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\"><path fill=\"#00F\" d=\"M24 0H0v24h24z\"/><path fill=\"#fff\" d=\"M4 5.517c0-.52 0-.78.098-.98a.96.96 0 0 1 .44-.44C4.738 4 4.998 4 5.517 4h12.966c.52 0 .78 0 .98.098a.97.97 0 0 1 .439.44c.098.2.098.46.098.979v12.966c0 .52 0 .78-.098.98a.96.96 0 0 1-.44.439c-.2.098-.46.098-.979.098H5.517c-.52 0-.78 0-.98-.098a.96.96 0 0 1-.439-.44C4 19.263 4 19.002 4 18.484z\"/></svg>","ethereum":"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\"><path fill=\"#000\" d=\"M24 0H0v24h24z\"/><path fill=\"#8FFCF3\" d=\"M12 4v5.912l5 2.237z\"/><path fill=\"#CABCF8\" d=\"m12 4-5 8.148 5-2.235z\"/><path fill=\"#CBA7F5\" d=\"M12 15.98V20l5-6.92z\"/><path fill=\"#74A0F3\" d=\"M12 20v-4.02l-5-2.9z\"/><path fill=\"#CBA7F5\" d=\"m12 15.049 5-2.9-5-2.236z\"/><path fill=\"#74A0F3\" d=\"m7 12.149 5 2.9V9.913z\"/><path fill=\"#202699\" fill-rule=\"evenodd\" d=\"m12 15.048-5-2.9L12 4l5 8.148zm-4.67-3.136 4.588-7.475v5.435zm-.068.204 4.656-2.068v4.768zm4.816-2.068v4.768l4.653-2.7zm0-.176 4.588 2.04-4.588-7.475z\" clip-rule=\"evenodd\"/><path fill=\"#202699\" fill-rule=\"evenodd\" d=\"m12 15.917-5-2.84L12 20l5-6.924zm-4.44-2.341 4.36 2.48v3.56zm4.519 2.48v3.56l4.36-6.04z\" clip-rule=\"evenodd\"/></svg>","arbitrum":"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\"><path fill=\"#213147\" d=\"M24 0H0v24h24z\"/><path fill=\"#fff\" d=\"m13.203 13.216-.787 2.124a.27.27 0 0 0 0 .183l1.354 3.655 1.565-.89-1.879-5.072c-.042-.117-.21-.117-.253 0m1.577-3.573a.135.135 0 0 0-.253 0l-.787 2.124a.27.27 0 0 0 0 .183l2.217 5.985 1.565-.89z\"/><path fill=\"#fff\" d=\"M11.999 4.991a.24.24 0 0 1 .111.03l5.969 3.393a.22.22 0 0 1 .112.19v6.787a.22.22 0 0 1-.112.19l-5.969 3.395a.2.2 0 0 1-.111.029.24.24 0 0 1-.113-.03l-5.968-3.39a.22.22 0 0 1-.112-.19v-6.79a.22.22 0 0 1 .112-.19l5.969-3.393a.23.23 0 0 1 .111-.03m0-.991c-.213 0-.426.054-.616.163L5.416 7.556a1.21 1.21 0 0 0-.616 1.05v6.787c0 .433.234.834.616 1.05l5.968 3.394a1.25 1.25 0 0 0 1.232 0l5.968-3.394a1.21 1.21 0 0 0 .616-1.05V8.606a1.21 1.21 0 0 0-.616-1.05l-5.97-3.393A1.24 1.24 0 0 0 11.998 4\"/><path fill=\"#fff\" d=\"m8.052 17.943.55-1.482 1.105.905-1.034.93zm3.445-9.823H9.984a.27.27 0 0 0-.254.175l-3.243 8.757 1.565.89L11.623 8.3a.132.132 0 0 0-.127-.179\"/><path fill=\"#fff\" d=\"M14.144 8.12h-1.513a.27.27 0 0 0-.253.175l-3.704 10 1.565.89 4.032-10.886a.133.133 0 0 0-.127-.179\"/></svg>","solana":"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\"><path fill=\"url(#solana__b)\" d=\"M24 0H0v24h24z\"/><path fill=\"#fff\" d=\"M17.7 8.358a.55.55 0 0 1-.365.145H4.515c-.455 0-.684-.52-.37-.825l2.106-2.03a.54.54 0 0 1 .364-.15h12.87c.46 0 .685.524.365.83zm0 10.005c-.1.09-.23.14-.365.14H4.515c-.455 0-.684-.516-.37-.82l2.106-2.036a.53.53 0 0 1 .364-.145h12.87c.46 0 .685.52.365.825zm0-7.72a.55.55 0 0 0-.365-.14H4.515c-.455 0-.684.515-.37.82l2.106 2.035c.1.091.23.143.364.144h12.87c.46 0 .685-.52.365-.824z\"/><defs><linearGradient id=\"solana__b\" x1=\"4.001\" x2=\"20.408\" y1=\"50.258\" y2=\"50.108\" gradientUnits=\"userSpaceOnUse\"><stop stop-color=\"#599DB0\"/><stop offset=\"1\" stop-color=\"#47F8C3\"/></linearGradient></defs></svg>","usdc":"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\"><path fill=\"#0B53BF\" d=\"M24 0H0v24h24z\"/><path fill=\"#fff\" fill-rule=\"evenodd\" d=\"M12 20c4.435 0 8-3.565 8-8s-3.565-8-8-8-8 3.565-8 8 3.565 8 8 8m2.2-6.735c0-1.165-.7-1.565-2.1-1.73-1-.135-1.2-.4-1.2-.87 0-.465.335-.765 1-.765.6 0 .935.2 1.1.7.035.1.135.165.235.165h.53c.135 0 .235-.1.235-.23v-.036c-.135-.734-.735-1.434-1.5-1.5v-.734c0-.135-.1-.235-.265-.265h-.44c-.135 0-.26.1-.295.265V9c-1 .135-1.665.9-1.665 1.735 0 1.1.665 1.53 2.065 1.7.935.165 1.235.365 1.235.9 0 .53-.47.9-1.1.9-.87 0-1.17-.37-1.27-.87-.03-.13-.13-.2-.23-.2h-.57c-.13 0-.23.1-.23.235v.035c.13.83.665 1.4 1.765 1.565v.74c0 .135.1.224.265.26h.48c.13 0 .22-.09.255-.26V15c1-.165 1.7-.835 1.7-1.735m-5.566 2.49c.483.443 1.05.786 1.666 1.01.1.07.2.2.2.3v.47c0 .064 0 .1-.035.13-.03.134-.165.2-.3.134a6 6 0 0 1 0-11.435c.035-.03.1-.03.135-.03.135.03.2.13.2.265v.465c0 .17-.065.27-.2.335a4.93 4.93 0 0 0-2.965 2.965 4.965 4.965 0 0 0 1.299 5.391M13.535 6.5c.03-.135.165-.2.3-.135a6.05 6.05 0 0 1 3.9 3.935c1 3.165-.735 6.535-3.9 7.535-.035.03-.1.03-.135.03-.135-.03-.2-.13-.2-.265v-.465c0-.17.065-.27.2-.335a4.93 4.93 0 0 0 2.965-2.965 4.967 4.967 0 0 0-2.965-6.4c-.1-.07-.2-.2-.2-.335v-.465c0-.07 0-.1.035-.135\" clip-rule=\"evenodd\"/></svg>"};
+const AV="data:image/webp;base64,UklGRvgDAABXRUJQVlA4IOwDAACwFQCdASpQAFAAPpE4lkeloyIhMLdt+LASCUAX5fE6PClhRYCIwvp38xzEUVBpuAKwvnRaoPM3YXoEjBnwF/zQnAgK9HqJOvaJ6iFix+B8FeoBdZkeKz9+Q1z7JzUcL8Sr0J5ctmJ97U9twaeK4vBGQU9cXT6lZP5+Jbiuq5GHxYdN94ti30xKaSaEmUgyOlx+y9LwZYskudj+ummsz0dVQy9PdXjRtEwOCuYUAFerh4CQVW6iQAD+/JEZuXWyDzIsLaZ38wm7XkWJ2LmEfTGd0c0CanLMLtwuWtp2s2hMjGKr2E55KCe3xZpmH7HAY0nnpWecvMAbgYjiQeLmNGWO2MjpZ6Is/qf6qB5oug8BOVN2zK3gzQWbRtd4Y2mCaGneWG17LwTkgMQOGxN1mOfx+CzaVlkNn5QOa+UaNzawFv+bQuZrFPUiGl9MKx3CmV9J0bGDOfSCYne3oisU5Bvt9CacvTaOQOE/uwxSJUTtcCaT5cl63YH5sQuZ0r6lgaThU0R7rTYJ5XOhn5BPp5d7oREkDQswBMLpvH+HOFvqzQpyD3+30AHBcNu20LcCuZjkT82H3DoL1iTisrhgkf/VnOnfU6m4PLHdwf7W0Khfcu+IanLg/TSHJSed14/2UByHAbzAM1+UrQpUl2z9MIHv2C09CtCZVyfAOs4k7GEA/6MWbQLJXlJY2qoFGFcywEwOoM/D99AT3Nbadpc4l+TJOfFAeHSCH3iJjT8keyNUfX0XlxP5vqrUONo8YWHY0ncILjstlq+an0U1pM1HaUNZx8sCUWM48YNlhwsBZppALuHQ3iZbi0FsoAbgIqinSsKgjW+Jp3N+9nYu0of9R1lnNzUcBb2zes0ZvVCc6d8Mb4t9jLpI7zpbu1PXcbxFaqvibxyQ3S266fQsrDPippUyRutNRNFtRExTc1TAGWlqKlPUEaka6e/biPX+VaaLDr2MEAw6WHWMMnpeFki2gHEPfVYX0BG6tKXOqWgDwdim1aZelMvnMvdAe8adYFW4J0i5oVShrc/SGbt8Mo8geUSenEuoqRyvLqGZRJa1fuORLeViIJzczbm2qoyvnubbWcU9FMxXo8EnWo+0Dw/kaqw/evDqxBbP1x0j9mefOWEfBNDpc9w0utJaJoirvbJZyjCXlImRfoKsi6U71JGn9/A+8Sm7U5r2NEwFKFvhrX2rlpHNbFagn8mhME9FbkRU3KDNYoLyZNGed3nRm1puiejgOjP1PPYJ7VOESRa1R78qwHAWr4YI8i9dSctk9yl+wvlDty4WnKSnLi7eAytCbT4NXtMYKnxsthpt0x1ZCkOZ39kxM/mTc/Fk4egAAA==";
+const ic=(n,c='i')=>`<svg class="${c}" viewBox="0 0 256 256" aria-hidden="true">${I[n]}</svg>`;
+const $=s=>document.querySelector(s);
+
+/* ---------- sample data: swap for the connected account ---------- */
+const NAME='priya.eth';
+const ADDR={evm:'0x8f3C9a1E77b0c2D45e180b6A3fF291cD4a7E1b20',solana:'G6cfhz8QnV2kLw4mT9xaPq7RsJ3eYb5uDk1Nsiqj'};
+const NETS=[
+ {id:'base',name:'Base',logo:W3.base,fam:'evm',scan:['Basescan','https://basescan.org/address/']},
+ {id:'ethereum',name:'Ethereum',logo:W3.ethereum,fam:'evm',scan:['Etherscan','https://etherscan.io/address/']},
+ {id:'arbitrum',name:'Arbitrum',logo:W3.arbitrum,fam:'evm',scan:['Arbiscan','https://arbiscan.io/address/']},
+ {id:'solana',name:'Solana',logo:W3.solana,fam:'solana',scan:['Solscan','https://solscan.io/account/']}
+];
+
+let net=NETS[0],menu=false,copied=false,ask=false,amount='',timer=0;
+const say=t=>{$('#log').textContent=t;};
+const addr=()=>ADDR[net.fam];
+const groups=a=>{if(a.startsWith('0x'))return[a.slice(0,6),...a.slice(6).match(/.{4}/g)];return a.match(/.{4}/g);};
+function hash(s){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return (h>>>0)%2147483646+1;}
+/* a placeholder QR pattern seeded by what it would encode: use a QR library for a scannable code */
+function qr(value){let s=hash(value),d='';const r=()=>{s=(s*16807)%2147483647;return s/2147483647;},N=29;
+  const inF=(y,x,a,b)=>y-a>=0&&y-a<8&&x-b>=0&&x-b<8,skip=(y,x)=>inF(y,x,0,0)||inF(y,x,0,N-8)||inF(y,x,N-8,0)||(Math.abs(y-14)<4&&Math.abs(x-14)<4);
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(!skip(y,x)&&r()<.5)d+=`M${x} ${y}h1v1h-1z`;
+  const f=(x,y)=>`M${x} ${y}h7v7h-7zM${x+1} ${y+1}v5h5v-5zM${x+2} ${y+2}h3v3h-3z`;
+  return `<svg class="q" viewBox="0 0 ${N} ${N}" role="img" aria-label="QR code for your ${net.name} address" shape-rendering="crispEdges"><path fill="#111213" fill-rule="evenodd" d="${d}${f(0,0)}${f(N-7,0)}${f(0,N-7)}"/></svg>`;}
+const uri=()=>{const n=parseFloat(amount);return net.fam==='solana'?`solana:${addr()}${n?`?amount=${n}&spl-token=USDC`:''}`:`ethereum:${addr()}@${net.id}${n?`?value=${n}&token=USDC`:''}`;};
+
+function head(){
+  $('#net').innerHTML=`<button class="netb" id="netb" aria-haspopup="menu" aria-expanded="${menu}"><span class="coin sm">${net.logo}</span>${net.name}${ic('caret-down','i car')}</button>`+
+  (menu?`<ul class="menu" role="menu">${NETS.map(n=>`<li><button role="menuitemradio" aria-checked="${n===net}" data-n="${n.id}"><span class="coin">${n.logo}</span><span class="gr"><span class="nm">${n.name}</span><span class="s">${n.fam===net.fam?'Same address':'Different address'}</span></span>${ic('check','i ck')}</button></li>`).join('')}</ul>`:'');
+}
+function render(anim){
+  head();
+  const n=parseFloat(amount)||0,sol=net.fam==='solana';
+  let h='';
+  if(ask)h+=`<div class="sec"><div class="lb"><b>Ask for an amount</b><span>Optional</span></div><label class="amtf"><span class="coin">${W3.usdc}</span><input id="amt" inputmode="decimal" autocomplete="off" placeholder="0" value="${amount}" aria-label="Amount in USDC"><span class="u">USDC</span><span class="usd num" id="usd">${n?'≈ $'+n.toFixed(2):''}</span></label></div>`;
+  h+=`<div class="sec code"><div class="qr" id="qr">${qr(uri())}<span class="mk"><span>${net.logo}</span></span></div><div class="who"><img src="${AV}" alt=""><span class="t">${sol?'Main wallet':NAME}</span></div></div>`;
+  h+=`<div class="sec"><div class="lb"><b>Your ${sol?'Solana ':''}address</b>${copied?`<span class="cp">${ic('check')}Copied</span>`:`<span>${sol?'Solana only':net.name+' · EVM'}</span>`}</div>
+    <div class="groups${copied?' ok':''}" aria-label="${addr()}">${groups(addr()).map((g,i,a)=>`<span class="${i===0||i===a.length-1?'e':''}">${g}</span>`).join('')}</div>
+    <div class="links">${ask?`<button class="chipb" id="clear">${ic('x')}Clear amount</button>`:`<button class="chipb" id="ask">${ic('plus')}Request amount</button>`}<a class="chipb" href="${net.scan[1]+addr()}" target="_blank" rel="noopener">${net.scan[0]}${ic('arrow-square-out')}</a></div></div>`;
+  h+=`<div class="sec note" id="note">${noteHtml()}</div>`;
+  $('#panel').innerHTML=h;
+  if(anim)$('#panel').querySelectorAll('.sec').forEach((el,i)=>{el.classList.add('enter');el.style.animationDelay=i*30+'ms';});
+  $('#ft').innerHTML=`<button class="btn secondary" id="share">Share</button><button class="btn primary" id="copy">${copied?'Copied':ask?'Copy request link':'Copy address'}</button>`;
+}
+function noteHtml(){
+  const n=parseFloat(amount)||0,sol=net.fam==='solana';
+  if(ask&&n)return `<span class="tile blue">${ic('info')}</span><div class="nt"><b>The code asks for ${n.toLocaleString('en-US')} USDC on ${net.name}</b><span class="s">Their wallet fills in the amount. They can still change it before sending.</span></div>`;
+  if(sol)return `<span class="tile red">${ic('warning-circle')}</span><div class="nt"><b>Only send Solana tokens here</b><span class="s">This isn’t your Ethereum address. If an exchange asks for a network, pick Solana.</span></div>`;
+  const others=NETS.filter(x=>x.fam==='evm'&&x!==net).map(x=>x.name).join(' and ');
+  return `<span class="tile amber">${ic('info')}</span><div class="nt"><b>Send on ${net.name} only</b><span class="s">Tokens sent on another network arrive there, not on ${net.name}. Your address is the same on ${others}.</span></div>`;
+}
+/* typing only redraws the code, the dollar hint and the note, so the field keeps focus */
+function softUpdate(){
+  const n=parseFloat(amount)||0;
+  $('#qr').firstElementChild.outerHTML=qr(uri());
+  $('#usd').textContent=n?'≈ $'+n.toFixed(2):'';
+  $('#note').innerHTML=noteHtml();
+}
+
+function copy(){
+  const text=ask&&parseFloat(amount)?uri():addr();
+  navigator.clipboard?.writeText(text).catch(()=>{});
+  copied=true;render();say(ask&&parseFloat(amount)?'Request link copied.':'Address copied.');
+  clearTimeout(timer);timer=setTimeout(()=>{copied=false;render();},1600);
+}
+function setNet(id){net=NETS.find(n=>n.id===id);menu=false;copied=false;render(true);$('#netb').focus();say(`Showing your ${net.name} address.`);}
+
+$('#card').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b){if(menu&&!e.target.closest('.menu')){menu=false;head();}return;}
+  if(b.id==='netb'){menu=!menu;head();if(menu)$('.menu [aria-checked=true]').focus();return;}
+  if(b.dataset.n){setNet(b.dataset.n);return;}
+  if(menu){menu=false;head();}
+  if(b.id==='copy')copy();
+  if(b.id==='share'){const text=ask&&parseFloat(amount)?uri():addr();if(navigator.share)navigator.share({title:'My address',text}).catch(()=>{});else{navigator.clipboard?.writeText(text).catch(()=>{});say('Sharing isn’t available here, so it was copied instead.');}}
+  if(b.id==='ask'){ask=true;render();$('#amt').focus();}
+  if(b.id==='clear'){ask=false;amount='';render();$('#ask').focus();say('Amount cleared.');}
+});
+$('#card').addEventListener('input',e=>{if(e.target.id==='amt'){e.target.value=e.target.value.replace(/[^\d.]/g,'').replace(/(\..*)\./g,'$1');amount=e.target.value;softUpdate();}});
+$('#card').addEventListener('keydown',e=>{
+  if(!menu)return;
+  const items=[...document.querySelectorAll('.menu button')],i=items.indexOf(document.activeElement);
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();items[(i+(e.key==='ArrowDown'?1:-1)+items.length)%items.length].focus();}
+  if(e.key==='Escape'){menu=false;head();$('#netb').focus();}
+});
+render(true);
+}
+</script>
+</body>
+</html>

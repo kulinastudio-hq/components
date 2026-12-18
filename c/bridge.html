@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bridge prototype</title>
+<meta name="claude:search" content="A working prototype of a crypto bridge card. Enter an amount, compare bridge routes by the amount received, time and fee, pick one with the keyboard, then follow the transfer from Ethereum to Base until it arrives. Similar to bridge screens in Jumper, Relay and Across.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--accent:#fff;--on-accent:#111;--accent-h:color-mix(in oklab,var(--accent) 90%,#000);--page:#08090A;--canvas:#0D0E10;--surface:#161719;--raised:#212326;--hover:#2A2C30;--active:#33363A;--line:rgb(255 255 255/.1);--div:rgb(255 255 255/.07);--hair:1px;--mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,monospace;--ring:rgb(255 255 255/.09);--ring2:rgb(255 255 255/.16);--t1:#F4F5F7;--t2:#94979C;--t3:#85888D;--t4:#5E6065;--strong:#C4C6CA;--red:#F4858A;--redbg:#3B1C1D;--redbg2:#4A2325;--green:#44C77E;--greenbg:#152C1E;--amber:#D89F3C;--amberbg:#302413;--blue:#83ABF3;--bluebg:#19263F;--purple:#B896F3;--purplebg:#2A203B;--out:cubic-bezier(.22,1,.36,1);--pop:cubic-bezier(.24,1.34,.38,1)}
+@media (min-resolution:2dppx){:root{--hair:.5px}}
+body{margin:0;background:var(--page);color:var(--t1);font:14px/20px Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none;overflow-x:clip}
+*{box-sizing:border-box;min-width:0}
+b,strong{font-weight:500}
+button,input{font:inherit;color:inherit;letter-spacing:inherit}
+button{-webkit-tap-highlight-color:transparent}
+.num{font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid rgb(255 255 255/.55);outline-offset:2px}
+svg.i{width:16px;height:16px;flex:none;display:block;fill:none;stroke:currentColor;stroke-width:16;stroke-linecap:round;stroke-linejoin:round}
+svg.i .f{fill:currentColor;stroke:none}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-property:opacity,background-color,color,box-shadow!important;transition-delay:0s!important}}
+</style>
+<!--lib-embed--><script>{const h=location.hash,r=document.documentElement,set=(a,o)=>{r.style.setProperty('--accent',a);r.style.setProperty('--on-accent',o)};if(h.startsWith('#embed')){r.classList.add('embed');const m=h.match(/#embed-([0-9a-f]{6})-([0-9a-f]{6})/i);if(m)set('#'+m[1],'#'+m[2]);addEventListener('message',e=>{if(e.source===parent&&e.data&&e.data.libAccent)set(...e.data.libAccent)})}}</script><style>.embed main>header{display:none}.embed main{padding:24px 20px 40px!important}</style><!--/lib-embed-->
+</head>
+<body>
+
+<style>
+main{max-width:860px;margin:0 auto;padding:48px 24px 120px}
+header h1{margin:0;font-size:32px;line-height:1.1;font-weight:500;letter-spacing:-.02em}
+header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-width:68ch}
+.try{display:flex;flex-wrap:wrap;gap:8px 18px;margin:16px 0 32px;color:var(--t2)}
+.try span{display:inline-flex;align-items:center;gap:6px}
+.kbd{display:inline-block;min-width:20px;height:18px;padding:0 5px;border-radius:6px;background:var(--active);font:500 12px/18px var(--mono);color:var(--t2);text-align:center;flex:none}
+@media (pointer:coarse){.try .k{display:none}}
+.demo{display:flex;flex-direction:column;align-items:center;gap:16px}
+.ctl{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.fld{width:100%;max-width:404px;height:40px;padding:0 16px;border:0;outline:0;border-radius:999px;background:var(--raised);color:var(--t1);font:12px var(--mono);transition:box-shadow .15s ease}
+.fld::placeholder{color:var(--t2)}
+.fld:focus{box-shadow:inset 0 0 0 1px var(--t2),0 0 0 3px rgb(255 255 255/.08)}
+@media (pointer:coarse){.fld{font-size:16px}}
+.log{min-height:20px;margin:0;color:var(--t3);font-size:12px;text-align:center}
+</style>
+<style>
+.card{width:100%;max-width:404px;display:flex;flex-direction:column;gap:14px;padding:20px 4px 4px;background:var(--canvas);border-radius:28px;box-shadow:inset 0 0 0 1px var(--ring)}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:22px;padding:0 16px}
+.hd h2{margin:0;font-size:16px;line-height:20px;font-weight:500;letter-spacing:-.011em}
+.meta{display:inline-flex;align-items:center;gap:6px;color:var(--t2);font-size:12px;line-height:16px;white-space:nowrap}
+.panel{background:var(--surface);border-radius:24px;padding:4px 16px}
+.sec{padding:14px 0;border-bottom:var(--hair) solid var(--div)}
+.sec:last-child{border-bottom:0}
+.rw{display:flex;align-items:center;gap:12px}
+.gr{flex:1;display:flex;flex-direction:column;gap:3px}
+.t{font-size:16px;line-height:20px;font-weight:500;letter-spacing:-.011em}
+.s{color:var(--t2);font-size:12px;line-height:16px}
+.lb{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;line-height:16px}
+.lb b{font-weight:500}
+.lb span{color:var(--t2);text-align:right}
+.nt b{display:block;font-size:14px;line-height:18px;font-weight:500}
+.pill{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px 0 7px;border-radius:999px;background:var(--raised);color:var(--t2);font-size:12px;font-weight:500;white-space:nowrap}
+.pill .i{width:12px;height:12px}
+.pill .dt{width:6px;height:6px;border-radius:50%;background:currentColor}
+.tile{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex:none;background:var(--raised);color:var(--t2)}
+.green{background:var(--greenbg);color:var(--green)}
+.amber{background:var(--amberbg);color:var(--amber)}
+.red{background:var(--redbg);color:var(--red)}
+.blue{background:var(--bluebg);color:var(--blue)}
+.coin{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:14px;line-height:1;font-weight:500;color:#111;background:var(--c,var(--strong));overflow:hidden;outline:1px solid var(--ring);outline-offset:-1px}
+.coin svg{display:block;width:100%;height:100%}
+.coin.sm{width:16px;height:16px;font-size:10px}
+.ft{display:flex;gap:8px;padding:2px 4px 4px}
+.btn{position:relative;flex:1;height:44px;padding:0 18px;border:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out,scale .1s ease-out}
+.btn:active{scale:.97}
+.primary{background:var(--accent);color:var(--on-accent)}
+.primary:hover{background:var(--accent-h)}
+.secondary{background:var(--raised);color:var(--t1)}
+.secondary:hover{background:var(--hover)}
+.ghost{background:none;color:var(--t2)}
+.ghost:hover{background:var(--raised);color:var(--t1)}
+.danger{background:var(--redbg);color:var(--red)}
+.danger:hover{background:var(--redbg2)}
+.btn:disabled{background:var(--raised);color:var(--t4);pointer-events:none}
+.chipb{position:relative;height:32px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
+.chipb::before{content:"";position:absolute;inset:-4px 0}
+.chipb:hover,.chipb[aria-pressed=true],.chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}
+.chipb .i{width:14px;height:14px}
+.spin{animation:w3-spin .9s linear infinite}
+@keyframes w3-spin{to{rotate:360deg}}
+.legs{display:flex;flex-direction:column;gap:12px}
+.leg{display:flex;align-items:center;gap:12px}
+.leg .nm{font-size:14px;line-height:18px;font-weight:500}
+.val{display:flex;flex-direction:column;align-items:flex-end;gap:2px;text-align:right}
+.val .v{font-size:16px;line-height:20px;font-weight:500;white-space:nowrap}
+.val .v.g{color:var(--green)}
+.val .v.mut{color:var(--t2)}
+.af{display:flex;align-items:baseline;gap:4px;padding:0 4px 0 0;border-radius:8px;transition:box-shadow .15s ease}
+.af:focus-within{box-shadow:0 0 0 3px rgb(255 255 255/.08),inset 0 0 0 1px var(--t2)}
+.af input{width:7ch;padding:0 0 0 6px;border:0;outline:0;background:none;color:var(--t1);font-size:16px;line-height:20px;font-weight:500;text-align:right}
+@media (pointer:coarse){.af input{font-size:16px}}
+.af span{font-size:16px;line-height:20px;font-weight:500}
+.sk{display:block;height:10px;border-radius:5px;background:var(--raised);animation:br-pulse 1.2s ease-in-out infinite}
+@keyframes br-pulse{50%{opacity:.5}}
+.routes{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.route{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px 10px 10px;border:0;border-radius:16px;background:none;color:inherit;text-align:left;cursor:pointer;box-shadow:inset 0 0 0 1px transparent;transition:background-color .15s ease-out,box-shadow .15s ease-out}
+.route:hover{background:var(--raised)}
+.route[aria-checked=true]{background:var(--raised);box-shadow:inset 0 0 0 1px var(--ring2)}
+.route .coin{width:32px;height:32px}
+.route .top{display:flex;align-items:center;gap:6px}
+.route .nm{font-size:14px;line-height:18px;font-weight:500}
+.route .v{font-size:14px;line-height:18px;font-weight:500}
+.route.sk-row{cursor:default;pointer-events:none}
+.route .dot32{width:32px;height:32px;border-radius:50%;background:var(--raised);flex:none;animation:br-pulse 1.2s ease-in-out infinite}
+.track{height:6px;border-radius:3px;background:var(--raised);overflow:hidden;margin-top:10px}
+.track i{display:block;height:100%;border-radius:3px;background:var(--amber);transform-origin:left;transition:background-color .3s ease-out}
+.track.done i{background:var(--green)}
+.steps{display:flex;flex-direction:column;gap:10px;margin:12px 0 0;padding:0;list-style:none}
+.steps li{display:flex;align-items:center;gap:8px;font-size:14px;line-height:18px}
+.steps span{flex:1}
+.steps time{font:400 12px/16px var(--mono);color:var(--t2)}
+.steps .done .i{color:var(--green)}
+.steps .now{font-weight:500}
+.steps .now .i{color:var(--amber)}
+.steps .todo{color:var(--t2)}
+.steps .dot,.dot{width:14px;height:14px;margin:1px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1.5px var(--line)}
+.kv{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;list-style:none}
+.kv li{display:flex;align-items:center;gap:8px;font-size:14px;line-height:18px}
+.kv li>.i{color:var(--t2)}
+.kv .k{flex:1}
+.kv b{font-weight:500}
+.note{display:flex;align-items:center;gap:12px}
+.nt{flex:1;display:flex;flex-direction:column;gap:2px}
+.btn[aria-busy=true]{pointer-events:none}
+.enter{animation:br-in .26s var(--out) both}
+@keyframes br-in{from{opacity:0;translate:0 4px}}
+@media (prefers-reduced-motion:reduce){.sk,.route .dot32{animation:none}}
+</style>
+<main>
+<header>
+  <h1>Bridge</h1>
+  <p>Moves money between chains. Routes are compared by what you actually get, how long it takes and the fee, and once sent, the transfer is followed across both chains until it lands. Everything below works.</p>
+  <div class="try">
+    <span>Change the amount and watch the routes update</span>
+    <span>Type 2 to see the no-route state</span>
+    <span class=k><kbd class=kbd>↑↓</kbd> pick a route</span>
+    <span>Press Continue to follow the transfer</span>
+  </div>
+</header>
+<div class="demo">
+  <div class="ctl"><button class="chipb" id="restart">Restart</button></div>
+  <section class="card" id="card" aria-label="Bridge">
+    <div class="hd"><h2>Bridge</h2><span id="pill"></span></div>
+    <div class="panel">
+      <div class="sec legs">
+        <div class="leg"><span class="coin" id="fromLogo"></span><div class="gr"><span class="nm">Ethereum</span><span class="s">You send</span></div>
+          <div class="val"><label class="af" id="af"><input id="amt" inputmode="decimal" autocomplete="off" value="250" aria-label="Amount to bridge in USDC"><span>USDC</span></label><span class="s num" id="usdIn">$250.00</span></div></div>
+        <div class="leg"><span class="coin" id="toLogo"></span><div class="gr"><span class="nm">Base</span><span class="s">You get</span></div>
+          <div class="val" id="out"></div></div>
+      </div>
+      <div id="body"></div>
+    </div>
+    <div class="ft" id="ft"></div>
+  </section>
+  <p class="log" id="log" aria-live="polite"></p>
+</div>
+</main>
+
+<script>
+{
+/* Phosphor icons (regular) and web3icons logos (background variant, MIT), inlined so the file works offline */
+const I={"circle-notch":"<path class=\"f\" d=\"M232,128a104,104,0,0,1-208,0c0-41,23.81-78.36,60.66-95.27a8,8,0,0,1,6.68,14.54C60.15,61.59,40,93.27,40,128a88,88,0,0,0,176,0c0-34.73-20.15-66.41-51.34-80.73a8,8,0,0,1,6.68-14.54C208.19,49.64,232,87,232,128Z\"/>","check":"<path class=\"f\" d=\"M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z\"/>","check-circle":"<path class=\"f\" d=\"M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z\"/>","warning":"<path class=\"f\" d=\"M236.8,188.09,149.35,36.22h0a24.76,24.76,0,0,0-42.7,0L19.2,188.09a23.51,23.51,0,0,0,0,23.72A24.35,24.35,0,0,0,40.55,224h174.9a24.35,24.35,0,0,0,21.33-12.19A23.51,23.51,0,0,0,236.8,188.09ZM222.93,203.8a8.5,8.5,0,0,1-7.48,4.2H40.55a8.5,8.5,0,0,1-7.48-4.2,7.59,7.59,0,0,1,0-7.72L120.52,44.21a8.75,8.75,0,0,1,15,0l87.45,151.87A7.59,7.59,0,0,1,222.93,203.8ZM120,144V104a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,180Z\"/>","warning-circle":"<path class=\"f\" d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm-8-80V80a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,172Z\"/>","info":"<path class=\"f\" d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm16-40a8,8,0,0,1-8,8,16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176ZM112,84a12,12,0,1,1,12,12A12,12,0,0,1,112,84Z\"/>","gas-pump":"<path class=\"f\" d=\"M241,69.66,221.66,50.34a8,8,0,0,0-11.32,11.32L229.66,81A8,8,0,0,1,232,86.63V168a8,8,0,0,1-16,0V128a24,24,0,0,0-24-24H176V56a24,24,0,0,0-24-24H72A24,24,0,0,0,48,56V208H32a8,8,0,0,0,0,16H192a8,8,0,0,0,0-16H176V120h16a8,8,0,0,1,8,8v40a24,24,0,0,0,48,0V86.63A23.85,23.85,0,0,0,241,69.66ZM64,208V56a8,8,0,0,1,8-8h80a8,8,0,0,1,8,8V208Zm80-96a8,8,0,0,1-8,8H88a8,8,0,0,1,0-16h48A8,8,0,0,1,144,112Z\"/>","arrows-left-right":"<path class=\"f\" d=\"M213.66,181.66l-32,32a8,8,0,0,1-11.32-11.32L188.69,184H48a8,8,0,0,1,0-16H188.69l-18.35-18.34a8,8,0,0,1,11.32-11.32l32,32A8,8,0,0,1,213.66,181.66Zm-139.32-64a8,8,0,0,0,11.32-11.32L67.31,88H208a8,8,0,0,0,0-16H67.31L85.66,53.66A8,8,0,0,0,74.34,42.34l-32,32a8,8,0,0,0,0,11.32Z\"/>","clock":"<path class=\"f\" d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm64-88a8,8,0,0,1-8,8H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48A8,8,0,0,1,192,128Z\"/>","arrow-square-out":"<path class=\"f\" d=\"M224,104a8,8,0,0,1-16,0V59.32l-66.33,66.34a8,8,0,0,1-11.32-11.32L196.68,48H152a8,8,0,0,1,0-16h64a8,8,0,0,1,8,8Zm-40,24a8,8,0,0,0-8,8v72H48V80h72a8,8,0,0,0,0-16H48A16,16,0,0,0,32,80V208a16,16,0,0,0,16,16H176a16,16,0,0,0,16-16V136A8,8,0,0,0,184,128Z\"/>"};
+const W3={"ethereum":"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\"><path fill=\"#000\" d=\"M24 0H0v24h24z\"/><path fill=\"#8FFCF3\" d=\"M12 4v5.912l5 2.237z\"/><path fill=\"#CABCF8\" d=\"m12 4-5 8.148 5-2.235z\"/><path fill=\"#CBA7F5\" d=\"M12 15.98V20l5-6.92z\"/><path fill=\"#74A0F3\" d=\"M12 20v-4.02l-5-2.9z\"/><path fill=\"#CBA7F5\" d=\"m12 15.049 5-2.9-5-2.236z\"/><path fill=\"#74A0F3\" d=\"m7 12.149 5 2.9V9.913z\"/><path fill=\"#202699\" fill-rule=\"evenodd\" d=\"m12 15.048-5-2.9L12 4l5 8.148zm-4.67-3.136 4.588-7.475v5.435zm-.068.204 4.656-2.068v4.768zm4.816-2.068v4.768l4.653-2.7zm0-.176 4.588 2.04-4.588-7.475z\" clip-rule=\"evenodd\"/><path fill=\"#202699\" fill-rule=\"evenodd\" d=\"m12 15.917-5-2.84L12 20l5-6.924zm-4.44-2.341 4.36 2.48v3.56zm4.519 2.48v3.56l4.36-6.04z\" clip-rule=\"evenodd\"/></svg>","base":"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\"><path fill=\"#00F\" d=\"M24 0H0v24h24z\"/><path fill=\"#fff\" d=\"M4 5.517c0-.52 0-.78.098-.98a.96.96 0 0 1 .44-.44C4.738 4 4.998 4 5.517 4h12.966c.52 0 .78 0 .98.098a.97.97 0 0 1 .439.44c.098.2.098.46.098.979v12.966c0 .52 0 .78-.098.98a.96.96 0 0 1-.44.439c-.2.098-.46.098-.979.098H5.517c-.52 0-.78 0-.98-.098a.96.96 0 0 1-.439-.44C4 19.263 4 19.002 4 18.484z\"/></svg>","across":"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\"><path fill=\"#000\" d=\"M24 0H0v24h24z\"/><path fill=\"#6CF9D7\" d=\"M9.92 11.525 4 5.605 5.605 4l5.92 5.92a2.13 2.13 0 0 0-1.605 1.605m2.555-1.605a2.13 2.13 0 0 1 1.605 1.605L20 5.605 18.395 4zm1.605 2.555a2.13 2.13 0 0 1-1.605 1.605l5.92 5.92L20 18.395zm-2.555 1.605L5.605 20 4 18.395l5.92-5.92a2.13 2.13 0 0 0 1.605 1.605\"/></svg>","stargate":"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\"><path fill=\"#8E8E8E\" d=\"M24 0H0v24h24z\"/><path fill=\"#fff\" d=\"M4.055 10.78c.24-.332.589-.57.985-.675 1.07-.27 2.675-1.345 3.21-1.88.535-.54 1.605-2.69 1.875-3.23l.03-.06c.09-.2.29-.63.71-.935a8.05 8.05 0 0 0-6.81 6.78M4 12.725A8.05 8.05 0 0 0 11.035 20c-.27-.235-.43-.565-.565-.855l-.08-.165-.12-.265c-.315-.73-1.105-2.54-2.02-3.23-1.07-.805-2.14-1.615-2.945-1.885-.5-.165-1-.435-1.305-.875m9.07 7.26a8.05 8.05 0 0 0 6.93-7.35 2.1 2.1 0 0 1-1.045.7c-.8.265-2.675 1.61-3.21 2.15a15.3 15.3 0 0 0-2.145 3.5 2.3 2.3 0 0 1-.53 1m6.875-9.14A8.05 8.05 0 0 0 13.125 4c.315.245.561.567.715.935l.03.06.195.44c.31.725.82 1.93 1.68 2.79.85.86 2.05 1.375 2.775 1.685.18.08.33.14.435.2.31.15.71.4.99.735M12.574 7.89a.55.55 0 0 0-1.045-.01 5.43 5.43 0 0 1-3.64 3.55.55.55 0 0 0-.01 1.04 5.43 5.43 0 0 1 3.55 3.64.55.55 0 0 0 1.04.01 5.43 5.43 0 0 1 3.64-3.55.55.55 0 0 0 .01-1.04 5.43 5.43 0 0 1-3.55-3.64z\"/></svg>"};
+const ic=(n,c='i')=>`<svg class="${c}" viewBox="0 0 256 256" aria-hidden="true">${I[n]}</svg>`;
+const $=s=>document.querySelector(s);
+const f2=n=>n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+
+/* ---------- sample data: swap for your bridge aggregator's quotes ---------- */
+const ROUTES=[
+ {id:'across',name:'Across',logo:W3.across,fee:.38,mins:2,label:'~2 min'},
+ {id:'stargate',name:'Stargate',logo:W3.stargate,fee:.45,mins:4,label:'~4 min'},
+ {id:'base',name:'Base Bridge',logo:W3.base,fee:.9,mins:20,label:'~20 min'}
+];
+const MIN=5;
+$('#fromLogo').innerHTML=W3.ethereum;$('#toLogo').innerHTML=W3.base;
+
+let phase='loading',amt=250,routes=[],sel=null,t=0,raf=0,prog=0,times={};
+const say=t=>{$('#log').textContent=t;};
+const clock=d=>d.toLocaleTimeString('en-GB');
+const best=()=>routes[0];
+const pick=()=>routes.find(r=>r.id===sel)||best();
+
+function quote(){
+  clearTimeout(t);phase='loading';render();
+  t=setTimeout(()=>{
+    if(!(amt>=MIN)){phase='none';routes=[];render(true);say(`No route for ${amt||0} USDC.`);return;}
+    routes=ROUTES.map(r=>({...r,get:amt-r.fee})).sort((a,b)=>b.get-a.get||a.mins-b.mins);
+    if(!routes.some(r=>r.id===sel))sel=routes[0].id;
+    phase='routes';render(true);say(`${routes.length} routes found. ${routes[0].name} gets you the most.`);
+  },650);
+}
+
+function render(anim){
+  const pills={loading:['Finding routes','','circle-notch'],routes:[`${routes.length} routes`,''],none:['No route','amber','warning'],transit:['In transit','','circle-notch'],arrived:['Arrived','green','check']};
+  const p=pills[phase];
+  $('#pill').innerHTML=`<span class="pill ${p[1]}">${p[2]?ic(p[2],'i'+(p[2]==='circle-notch'?' spin':'')):''}${p[0]}</span>`;
+  $('#amt').disabled=phase==='transit'||phase==='arrived';
+  $('#usdIn').textContent='$'+f2(amt||0);
+  const r=pick();
+  $('#out').innerHTML=phase==='loading'?`<span class="sk" style="width:96px;height:12px"></span><span class="sk" style="width:56px;height:8px"></span>`
+    :phase==='none'?`<span class="v mut">—</span><span class="s">No route</span>`
+    :`<span class="v num${phase==='arrived'?' g':''}">${f2(r.get)} USDC</span><span class="s">${phase==='arrived'?'Arrived · $'+f2(r.get):phase==='transit'?'Arriving in '+r.label:'on Base in '+r.label}</span>`;
+  let h='',f='';
+  if(phase==='loading'){
+    h=`<div class="sec"><div class="lb"><b>Routes</b><span>Checking 6 bridges</span></div><div class="routes">${[120,96,140].map(w=>`<div class="route sk-row"><span class="dot32"></span><span class="gr" style="gap:6px"><span class="sk" style="width:${w}px"></span><span class="sk" style="width:${w-40}px;height:8px"></span></span><span class="sk" style="width:48px"></span></div>`).join('')}</div></div>`;
+    f=`<button class="btn primary" disabled>Continue</button>`;
+  }
+  if(phase==='routes'){
+    h=`<div class="sec"><div class="lb"><b>Routes</b><span>Most you get first</span></div><div class="routes" role="radiogroup" aria-label="Bridge route">${routes.map((x,i)=>`<button class="route" role="radio" aria-checked="${x.id===sel}" tabindex="${x.id===sel?0:-1}" data-id="${x.id}"><span class="coin">${x.logo}</span><span class="gr"><span class="top"><span class="nm">${x.name}</span>${i===0?'<span class="pill green">Best</span>':''}</span><span class="s">${x.label} · fee $${f2(x.fee)}</span></span><span class="val"><span class="v num">${f2(x.get)}</span><span class="s">USDC</span></span></button>`).join('')}</div></div>`;
+    f=`<button class="btn primary" id="go">Continue with ${r.name}</button>`;
+  }
+  if(phase==='none'){
+    h=`<div class="sec note"><span class="tile amber">${ic('warning-circle')}</span><div class="nt"><b>No route for ${amt||0} USDC</b><span class="s">Fees would cost more than you send. Bridges from Ethereum to Base need at least ${MIN} USDC.</span></div></div>`;
+    f=`<button class="btn secondary" id="edit">Change amount</button><button class="btn primary" id="min">Use ${MIN} USDC</button>`;
+  }
+  if(phase==='transit'||phase==='arrived'){
+    const done=phase==='arrived',left=Math.max(1,Math.ceil((1-prog)*7));
+    const step=(cls,icon,label,time)=>`<li class="${cls}">${icon}<span>${label}</span><time>${time}</time></li>`;
+    const crossing=prog<.86;
+    h=`<div class="sec"><div class="lb"><b>${done?'Bridged':'Bridging'} via ${r.name}</b><span class="num" id="left">${done?times.took:`~${left} s left`}</span></div>
+      <div class="track${done?' done':''}" role="progressbar" aria-label="Bridge progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(prog*100)}"><i id="bar" style="scale:${prog} 1"></i></div>
+      <ol class="steps">${step('done',ic('check-circle'),'Sent from Ethereum',times.sent)}${crossing&&!done?step('now',ic('circle-notch','i spin'),'Crossing to Base','~'+left+' s'):step('done',ic('check-circle'),'Crossing to Base',times.crossed||'')}${done?step('done',ic('check-circle'),'Arrives on Base',times.arrived):step(crossing?'todo':'now',crossing?'<span class="dot"></span>':ic('circle-notch','i spin'),'Arrives on Base','—')}</ol></div>`;
+    if(done){h+=`<div class="sec"><ul class="kv"><li>${ic('gas-pump')}<span class="k">Fee</span><b class="num">$${f2(r.fee)}</b></li><li>${ic('arrows-left-right')}<span class="k">Route</span><b>Ethereum → Base</b></li></ul></div>`;
+      f=`<a class="btn secondary" href="https://basescan.org/" target="_blank" rel="noopener">View on Basescan</a><button class="btn primary" id="done">Done</button>`;}
+    else{h+=`<div class="sec note"><span class="tile blue">${ic('info')}</span><div class="nt"><b>Safe to close this window</b><span class="s">We’ll let you know when it lands. If it can’t arrive, ${r.name} returns it on Ethereum.</span></div></div>`;
+      f=`<a class="btn secondary" href="https://across.to/" target="_blank" rel="noopener">Track on ${r.name}</a>`;}
+  }
+  $('#body').innerHTML=h;$('#ft').innerHTML=f;
+  if(anim)$('#body').querySelectorAll('.sec').forEach((el,i)=>{el.classList.add('enter');el.style.animationDelay=i*30+'ms';});
+}
+
+/* a pretend transfer: about 7 seconds standing in for a couple of minutes */
+function send(){
+  phase='transit';prog=0;const t0=performance.now(),now=new Date();times={sent:clock(now)};render(true);say(`Sent. Bridging via ${pick().name}…`);
+  let crossedSet=false;
+  const tick=tm=>{
+    prog=Math.min(1,(tm-t0)/7000);
+    if(prog>=.86&&!crossedSet){crossedSet=true;times.crossed=clock(new Date(+now+60500));render();}
+    else{const b=$('#bar');if(b)b.style.scale=prog+' 1';const l=$('#left');if(l)l.textContent=`~${Math.max(1,Math.ceil((1-prog)*7))} s left`;}
+    if(prog<1)raf=requestAnimationFrame(tick);
+    else{times.arrived=clock(new Date(+now+108000));times.took='1 min 48 s';phase='arrived';render(true);say(`${f2(pick().get)} USDC arrived on Base.`);$('#done').focus();}
+  };
+  raf=requestAnimationFrame(tick);
+}
+
+$('#amt').addEventListener('input',e=>{e.target.value=e.target.value.replace(/[^\d.]/g,'').replace(/(\..*)\./g,'$1');amt=parseFloat(e.target.value)||0;quote();});
+$('#card').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.id){sel=b.dataset.id;render();document.querySelector(`.route[data-id="${sel}"]`).focus();say(`${pick().name} selected.`);}
+  if(b.id==='go')send();
+  if(b.id==='edit'){$('#amt').focus();$('#amt').select();}
+  if(b.id==='min'){$('#amt').value=MIN;amt=MIN;quote();}
+  if(b.id==='done')restart();
+});
+$('#card').addEventListener('keydown',e=>{
+  const cur=e.target.closest('.route');if(!cur||!['ArrowDown','ArrowUp','ArrowRight','ArrowLeft'].includes(e.key))return;
+  e.preventDefault();const i=routes.findIndex(r=>r.id===sel),d=e.key==='ArrowDown'||e.key==='ArrowRight'?1:-1;
+  sel=routes[(i+d+routes.length)%routes.length].id;render();document.querySelector(`.route[data-id="${sel}"]`).focus();
+});
+function restart(){cancelAnimationFrame(raf);$('#amt').value=250;amt=250;sel=null;quote();say('');}
+$('#restart').onclick=restart;
+quote();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,249 @@
+import { useState, type CSSProperties, type ReactNode } from 'react';
+import './connect-wallet.css';
+
+/* ---------------------------------------------------------------------------
+   Connect wallet
+   The way into a web3 app. Wallets found in the browser come first, phone
+   and email are the other ways in, and every failure (a declined request,
+   a missing extension, the wrong network) has its own way forward.
+
+   <ConnectWallet wallets={…} appChain={…} connect={id => …} switchChain={…} />
+   connect resolves with the account, or rejects when the user declines.
+   Wire it to wagmi, viem or your own connectors. Icons are Phosphor, inlined.
+--------------------------------------------------------------------------- */
+
+const I = {"x":"<path class=\"f\" d=\"M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z\"/>","caret-right":"<path class=\"f\" d=\"M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z\"/>","qr-code":"<path class=\"f\" d=\"M104,40H56A16,16,0,0,0,40,56v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,104,40Zm0,64H56V56h48v48Zm0,32H56a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,104,136Zm0,64H56V152h48v48ZM200,40H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,200,40Zm0,64H152V56h48v48Zm-64,72V144a8,8,0,0,1,16,0v32a8,8,0,0,1-16,0Zm80-16a8,8,0,0,1-8,8H184v40a8,8,0,0,1-8,8H144a8,8,0,0,1,0-16h24V144a8,8,0,0,1,16,0v8h24A8,8,0,0,1,216,160Zm0,32v16a8,8,0,0,1-16,0V192a8,8,0,0,1,16,0Z\"/>","arrow-square-out":"<path class=\"f\" d=\"M224,104a8,8,0,0,1-16,0V59.32l-66.33,66.34a8,8,0,0,1-11.32-11.32L196.68,48H152a8,8,0,0,1,0-16h64a8,8,0,0,1,8,8Zm-40,24a8,8,0,0,0-8,8v72H48V80h72a8,8,0,0,0,0-16H48A16,16,0,0,0,32,80V208a16,16,0,0,0,16,16H176a16,16,0,0,0,16-16V136A8,8,0,0,0,184,128Z\"/>","envelope":"<path class=\"f\" d=\"M224,48H32a8,8,0,0,0-8,8V192a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A8,8,0,0,0,224,48Zm-96,85.15L52.57,64H203.43ZM98.71,128,40,181.81V74.19Zm11.84,10.85,12,11.05a8,8,0,0,0,10.82,0l12-11.05,58,53.15H52.57ZM157.29,128,216,74.18V181.82Z\"/>","shield-check":"<path class=\"f\" d=\"M208,40H48A16,16,0,0,0,32,56v56c0,52.72,25.52,84.67,46.93,102.19,23.06,18.86,46,25.26,47,25.53a8,8,0,0,0,4.2,0c1-.27,23.91-6.67,47-25.53C198.48,196.67,224,164.72,224,112V56A16,16,0,0,0,208,40Zm0,72c0,37.07-13.66,67.16-40.6,89.42A129.3,129.3,0,0,1,128,223.62a128.25,128.25,0,0,1-38.92-21.81C61.82,179.51,48,149.3,48,112l0-56,160,0ZM82.34,141.66a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32l-56,56a8,8,0,0,1-11.32,0Z\"/>","circle-notch":"<path class=\"f\" d=\"M232,128a104,104,0,0,1-208,0c0-41,23.81-78.36,60.66-95.27a8,8,0,0,1,6.68,14.54C60.15,61.59,40,93.27,40,128a88,88,0,0,0,176,0c0-34.73-20.15-66.41-51.34-80.73a8,8,0,0,1,6.68-14.54C208.19,49.64,232,87,232,128Z\"/>","x-circle":"<path class=\"f\" d=\"M165.66,101.66,139.31,128l26.35,26.34a8,8,0,0,1-11.32,11.32L128,139.31l-26.34,26.35a8,8,0,0,1-11.32-11.32L116.69,128,90.34,101.66a8,8,0,0,1,11.32-11.32L128,116.69l26.34-26.35a8,8,0,0,1,11.32,11.32ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z\"/>","eye":"<path class=\"f\" d=\"M247.31,124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57,61.26,162.88,48,128,48S61.43,61.26,36.34,86.35C17.51,105.18,9,124,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208s66.57-13.26,91.66-38.34c18.83-18.83,27.3-37.61,27.65-38.4A8,8,0,0,0,247.31,124.76ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.47,133.47,0,0,1,25,128,133.33,133.33,0,0,1,48.07,97.25C70.33,75.19,97.22,64,128,64s57.67,11.19,79.93,33.25A133.46,133.46,0,0,1,231.05,128C223.84,141.46,192.43,192,128,192Zm0-112a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Z\"/>","prohibit":"<path class=\"f\" d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm88,104a87.56,87.56,0,0,1-20.41,56.28L71.72,60.4A88,88,0,0,1,216,128ZM40,128A87.56,87.56,0,0,1,60.41,71.72L184.28,195.6A88,88,0,0,1,40,128Z\"/>","check":"<path class=\"f\" d=\"M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z\"/>","info":"<path class=\"f\" d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm16-40a8,8,0,0,1-8,8,16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176ZM112,84a12,12,0,1,1,12,12A12,12,0,0,1,112,84Z\"/>","warning":"<path class=\"f\" d=\"M236.8,188.09,149.35,36.22h0a24.76,24.76,0,0,0-42.7,0L19.2,188.09a23.51,23.51,0,0,0,0,23.72A24.35,24.35,0,0,0,40.55,224h174.9a24.35,24.35,0,0,0,21.33-12.19A23.51,23.51,0,0,0,236.8,188.09ZM222.93,203.8a8.5,8.5,0,0,1-7.48,4.2H40.55a8.5,8.5,0,0,1-7.48-4.2,7.59,7.59,0,0,1,0-7.72L120.52,44.21a8.75,8.75,0,0,1,15,0l87.45,151.87A7.59,7.59,0,0,1,222.93,203.8ZM120,144V104a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,180Z\"/>","copy":"<path class=\"f\" d=\"M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z\"/>"} as const;
+const Icon = ({ n, cls = 'i' }: { n: keyof typeof I; cls?: string }) => (
+  <svg className={cls} viewBox="0 0 256 256" aria-hidden="true" dangerouslySetInnerHTML={{ __html: I[n] }} />
+);
+
+export type WalletOption = {
+  id: string;
+  name: string;
+  /** e.g. a web3icons SVG */
+  icon: ReactNode;
+  installed?: boolean;
+  lastUsed?: boolean;
+  /** shown under the name, e.g. the last address used */
+  hint?: string;
+  installUrl?: string;
+  /** WalletConnect-style: show a code instead of calling connect */
+  qr?: boolean;
+};
+export type Chain = { id: number; name: string; icon?: ReactNode };
+export type Account = { address: string; name?: string; avatar?: string; chain: Chain };
+export type ConnectWalletProps = {
+  wallets: WalletOption[];
+  appChain: Chain;
+  connect: (walletId: string) => Promise<Account>;
+  switchChain: () => Promise<unknown>;
+  /** a rendered QR code for the WalletConnect URI, and the URI to copy */
+  walletConnect?: { qr: ReactNode; uri: string };
+  onEmail?: (email: string) => Promise<unknown>;
+  onDisconnect?: () => void;
+  onClose?: () => void;
+  onDone?: (account: Account) => void;
+  accent?: string;
+  onAccent?: string;
+};
+
+type View = 'choose' | 'connecting' | 'declined' | 'missing' | 'qr' | 'email' | 'connected';
+const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
+const validEmail = (e: string) => /^\S+@\S+\.\S+$/.test(e);
+
+export function ConnectWallet({
+  wallets, appChain, connect, switchChain, walletConnect, onEmail, onDisconnect, onClose, onDone, accent, onAccent,
+}: ConnectWalletProps) {
+  const [view, setView] = useState<View>('choose');
+  const [wid, setWid] = useState<string | null>(null);
+  const [account, setAccount] = useState<Account | null>(null);
+  const [switching, setSwitching] = useState(false);
+  const [email, setEmail] = useState('');
+  const [sent, setSent] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const w = wallets.find(x => x.id === wid);
+  const detected = wallets.filter(x => x.installed);
+  const other = wallets.filter(x => !x.installed);
+  const wrong = account && account.chain.id !== appChain.id;
+
+  const pick = async (x: WalletOption) => {
+    setWid(x.id);
+    if (x.qr) return setView('qr');
+    if (!x.installed) return setView('missing');
+    setView('connecting');
+    try { const a = await connect(x.id); setAccount(a); setView('connected'); }
+    catch { setView('declined'); }
+  };
+  const doSwitch = async () => {
+    setSwitching(true);
+    try { await switchChain(); setAccount(a => (a ? { ...a, chain: appChain } : a)); }
+    finally { setSwitching(false); }
+  };
+  const sendCode = async () => { if (!validEmail(email)) return; await onEmail?.(email); setSent(true); };
+  const close = () => { setView('choose'); onClose?.(); };
+  const style = accent ? ({ '--accent': accent, '--on-accent': onAccent ?? '#111' } as CSSProperties) : undefined;
+
+  const big = (icon: ReactNode, badge?: ReactNode) => <span className="bw"><span className="lg">{icon}</span>{badge}</span>;
+  const row = (x: WalletOption, right: ReactNode) => (
+    <li key={x.id}><button className="w" onClick={() => pick(x)}>
+      <span className="coin">{x.icon}</span>
+      <span className="gr"><span className="nm">{x.name}</span><span className="s">{x.hint ?? (x.qr ? 'Scan with a phone wallet' : x.installed ? 'Extension' : 'Not installed')}</span></span>
+      {right}
+    </button></li>
+  );
+
+  const title = view === 'qr' ? 'Scan with your phone' : view === 'email' ? 'Continue with email' : view === 'connected' ? 'Wallet connected' : 'Connect a wallet';
+
+  return (
+    <div className="ucw">
+      <section className="card" role="dialog" aria-label={title} style={style}
+        onKeyDown={e => { if (e.key === 'Escape') close(); }}>
+        <div className="hd">
+          <h2>{title}</h2>
+          {view === 'declined' ? <span className="pill red"><Icon n="x-circle" />Declined</span>
+            : view === 'connected' ? (wrong ? <span className="pill amber"><Icon n="warning" />Wrong network</span> : <span className="pill green"><Icon n="check" />Connected</span>)
+            : <button className="x" aria-label="Close" onClick={close}><Icon n="x" /></button>}
+        </div>
+
+        <div className="panel">
+          {view === 'choose' && (
+            <>
+              {detected.length > 0 && (
+                <div className="sec">
+                  <div className="lb"><b>On this browser</b><span>{detected.length} found</span></div>
+                  <ul className="ws">{detected.map(x => row(x, x.lastUsed ? <span className="pill">Last used</span> : <Icon n="caret-right" />))}</ul>
+                </div>
+              )}
+              <div className="sec">
+                <div className="lb"><b>Other ways</b></div>
+                <ul className="ws">
+                  {other.map(x => row(x, x.qr ? <Icon n="qr-code" /> : <span className="st"><Icon n="arrow-square-out" />Get</span>))}
+                  {onEmail && (
+                    <li><button className="w" onClick={() => { setSent(false); setView('email'); }}>
+                      <span className="coin icon"><Icon n="envelope" /></span>
+                      <span className="gr"><span className="nm">Continue with email</span><span className="s">We’ll set up a wallet for you</span></span>
+                      <Icon n="caret-right" />
+                    </button></li>
+                  )}
+                </ul>
+              </div>
+              <div className="sec note">
+                <span className="tile green"><Icon n="shield-check" /></span>
+                <div className="nt"><b>Connecting only shares your address</b><span className="s">It can’t move funds or sign anything without asking you first.</span></div>
+              </div>
+            </>
+          )}
+
+          {view === 'connecting' && w && (
+            <>
+              <div className="sec center">
+                {big(w.icon, <span className="bd wait"><Icon n="circle-notch" cls="i spin" /></span>)}
+                <span className="t">Open {w.name}</span>
+                <span className="s">Approve the request in the extension. Nothing is shared until you do.</span>
+              </div>
+              <div className="sec"><ul className="kv">
+                <li><Icon n="eye" /><span className="k">This site will see</span><b>Your address</b></li>
+                <li><Icon n="prohibit" /><span className="k">It can’t</span><b>Move funds</b></li>
+              </ul></div>
+            </>
+          )}
+
+          {view === 'declined' && w && (
+            <div className="sec center">
+              {big(w.icon, <span className="bd red"><Icon n="x" /></span>)}
+              <span className="t">Request declined</span>
+              <span className="s">You closed the {w.name} window, so nothing was shared.</span>
+            </div>
+          )}
+
+          {view === 'missing' && w && (
+            <div className="sec center">
+              {big(w.icon)}
+              <span className="t">{w.name} isn’t installed</span>
+              <span className="s">Add the browser extension, then come back. Or scan with the {w.name} app on your phone.</span>
+            </div>
+          )}
+
+          {view === 'qr' && (
+            <>
+              <div className="sec center">
+                <div className="qr">{walletConnect?.qr}</div>
+                <span className="t">Open any WalletConnect wallet and scan</span>
+                <span className="s">The code refreshes every 5 minutes.</span>
+              </div>
+              {walletConnect && (
+                <div className="sec" style={{ padding: 0 }}>
+                  <button className="linkrow" onClick={() => { navigator.clipboard?.writeText(walletConnect.uri); setCopied(true); }}>
+                    <Icon n="copy" /><span className="k">{copied ? 'Link copied' : 'Copy connection link'}</span><Icon n="caret-right" />
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+
+          {view === 'email' && (sent ? (
+            <div className="sec note">
+              <span className="tile green"><Icon n="envelope" /></span>
+              <div className="nt"><b>Check your inbox</b><span className="s">We sent a 6-digit code to {email}. It works for 10 minutes.</span></div>
+            </div>
+          ) : (
+            <div className="sec efield">
+              <label htmlFor="ucw-email">Email</label>
+              <input id="ucw-email" type="email" autoComplete="email" placeholder="you@example.com" value={email}
+                onChange={e => setEmail(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') sendCode(); }} />
+              <span className="s">We’ll email you a code. A wallet is set up for you the first time you sign in.</span>
+            </div>
+          ))}
+
+          {view === 'connected' && account && (
+            <>
+              <div className="sec rw">
+                {account.avatar ? <img className="av" src={account.avatar} alt="" /> : <span className="coin icon"><Icon n="check" /></span>}
+                <div className="gr"><span className="t">{account.name ?? short(account.address)}</span><span className="s">{w?.name} · {short(account.address)}</span></div>
+                {wrong && <span className="st ok"><Icon n="check" />Connected</span>}
+              </div>
+              <div className="sec"><ul className="kv">
+                {wrong && <li>{account.chain.icon && <span className="coin sm">{account.chain.icon}</span>}<span className="k">Your wallet is on</span><b>{account.chain.name}</b></li>}
+                <li>{appChain.icon && <span className="coin sm">{appChain.icon}</span>}<span className="k">{wrong ? 'This app runs on' : 'Network'}</span><b>{appChain.name}</b></li>
+              </ul></div>
+              {wrong && (
+                <div className="sec note">
+                  <span className="tile amber"><Icon n="info" /></span>
+                  <div className="nt"><b>Switch to {appChain.name} to keep going</b><span className="s">Your funds stay where they are. Switching only changes the network your wallet uses.</span></div>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+
+        {view !== 'choose' && (
+          <div className="ft">
+            {view === 'connecting' && w && <>
+              <button className="btn secondary" onClick={() => setView('choose')}>Back</button>
+              <button className="btn primary" aria-busy="true"><Icon n="circle-notch" cls="i spin" />Waiting for {w.name.split(' ')[0]}</button>
+            </>}
+            {view === 'declined' && w && <>
+              <button className="btn secondary" onClick={() => setView('choose')}>Other wallets</button>
+              <button className="btn primary" onClick={() => pick(w)} autoFocus>Try again</button>
+            </>}
+            {view === 'missing' && w && <>
+              {walletConnect && <button className="btn secondary" onClick={() => setView('qr')}>Scan with phone</button>}
+              <a className="btn primary" href={w.installUrl} target="_blank" rel="noopener">Get {w.name}<Icon n="arrow-square-out" /></a>
+            </>}
+            {view === 'qr' && <button className="btn secondary" onClick={() => setView('choose')}>Back</button>}
+            {view === 'email' && <>
+              <button className="btn secondary" onClick={() => setView('choose')}>Back</button>
+              <button className="btn primary" onClick={sendCode} disabled={!sent && !validEmail(email)}>{sent ? 'Resend code' : 'Send code'}</button>
+            </>}
+            {view === 'connected' && account && <>
+              <button className="btn secondary" disabled={switching} onClick={() => { setAccount(null); setView('choose'); onDisconnect?.(); }}>Disconnect</button>
+              {wrong
+                ? <button className="btn primary" aria-busy={switching} onClick={doSwitch}>{switching ? <><Icon n="circle-notch" cls="i spin" />Switching</> : `Switch to ${appChain.name}`}</button>
+                : <button className="btn primary" onClick={() => onDone?.(account)}>Done</button>}
+            </>}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

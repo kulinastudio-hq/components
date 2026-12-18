@@ -1,0 +1,160 @@
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import './receive.css';
+
+/* ---------------------------------------------------------------------------
+   Receive
+   Your address as a code to scan and in readable groups, with the network it
+   works on written right beside it. Request amount puts a set amount in the
+   code, and a network with a different address (e.g. Solana) gets its own
+   warning.
+
+   <Receive networks={…} addresses={…} renderQr={value => …} />
+   Pass a QR renderer (e.g. qrcode.react) so the code is scannable.
+   No dependencies besides React. Icons are Phosphor, inlined.
+--------------------------------------------------------------------------- */
+
+const I = {"caret-down":"<path class=\"f\" d=\"M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z\"/>","check":"<path class=\"f\" d=\"M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z\"/>","plus":"<path class=\"f\" d=\"M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z\"/>","x":"<path class=\"f\" d=\"M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z\"/>","arrow-square-out":"<path class=\"f\" d=\"M224,104a8,8,0,0,1-16,0V59.32l-66.33,66.34a8,8,0,0,1-11.32-11.32L196.68,48H152a8,8,0,0,1,0-16h64a8,8,0,0,1,8,8Zm-40,24a8,8,0,0,0-8,8v72H48V80h72a8,8,0,0,0,0-16H48A16,16,0,0,0,32,80V208a16,16,0,0,0,16,16H176a16,16,0,0,0,16-16V136A8,8,0,0,0,184,128Z\"/>","info":"<path class=\"f\" d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm16-40a8,8,0,0,1-8,8,16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176ZM112,84a12,12,0,1,1,12,12A12,12,0,0,1,112,84Z\"/>","warning-circle":"<path class=\"f\" d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm-8-80V80a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,172Z\"/>"} as const;
+const Icon = ({ n, cls = 'i' }: { n: keyof typeof I; cls?: string }) => (
+  <svg className={cls} viewBox="0 0 256 256" aria-hidden="true" dangerouslySetInnerHTML={{ __html: I[n] }} />
+);
+
+export type ReceiveNetwork = {
+  id: string;
+  name: string;
+  /** e.g. a web3icons SVG */
+  icon: ReactNode;
+  /** networks of one family share an address */
+  family: 'evm' | 'solana';
+  explorer: { name: string; url: (address: string) => string };
+};
+export type ReceiveProps = {
+  networks: ReceiveNetwork[];
+  addresses: { evm: string; solana?: string };
+  name?: string;
+  avatar?: string;
+  defaultNetwork?: string;
+  /** token used for Request amount */
+  token?: { symbol: string; icon?: ReactNode };
+  renderQr: (value: string) => ReactNode;
+  onCopy?: (text: string) => void;
+  accent?: string;
+  onAccent?: string;
+};
+
+const groups = (a: string) => (a.startsWith('0x') ? [a.slice(0, 6), ...(a.slice(6).match(/.{1,4}/g) ?? [])] : a.match(/.{1,4}/g) ?? []);
+
+export function Receive({
+  networks, addresses, name, avatar, defaultNetwork, token = { symbol: 'USDC' }, renderQr, onCopy, accent, onAccent,
+}: ReceiveProps) {
+  const usable = networks.filter(n => n.family === 'evm' || addresses.solana);
+  const [netId, setNetId] = useState(defaultNetwork ?? usable[0]?.id);
+  const [menu, setMenu] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [ask, setAsk] = useState(false);
+  const [amount, setAmount] = useState('');
+  const menuRef = useRef<HTMLUListElement>(null);
+  const net = usable.find(n => n.id === netId) ?? usable[0];
+  const sol = net.family === 'solana';
+  const address = sol ? addresses.solana! : addresses.evm;
+  const n = parseFloat(amount) || 0;
+  const value = sol
+    ? `solana:${address}${n ? `?amount=${n}&spl-token=${token.symbol}` : ''}`
+    : `ethereum:${address}@${net.id}${n ? `?value=${n}&token=${token.symbol}` : ''}`;
+  const others = usable.filter(x => x.family === 'evm' && x.id !== net.id).map(x => x.name).join(' and ');
+
+  useEffect(() => { if (!copied) return; const t = setTimeout(() => setCopied(false), 1600); return () => clearTimeout(t); }, [copied]);
+  useEffect(() => { if (menu) menuRef.current?.querySelector<HTMLButtonElement>('[aria-checked=true]')?.focus(); }, [menu]);
+
+  const copy = () => {
+    const text = ask && n ? value : address;
+    navigator.clipboard?.writeText(text);
+    setCopied(true);
+    onCopy?.(text);
+  };
+  const share = () => {
+    const text = ask && n ? value : address;
+    if (navigator.share) navigator.share({ title: 'My address', text }).catch(() => {}); else copy();
+  };
+  const menuKeys = (e: KeyboardEvent) => {
+    const items = [...(menuRef.current?.querySelectorAll('button') ?? [])];
+    const i = items.indexOf(document.activeElement as HTMLButtonElement);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus(); }
+    if (e.key === 'Escape') setMenu(false);
+  };
+  const style = accent ? ({ '--accent': accent, '--on-accent': onAccent ?? '#111' } as CSSProperties) : undefined;
+
+  return (
+    <div className="urv">
+      <section className="card" aria-label="Receive" style={style}>
+        <div className="hd">
+          <h2>Receive</h2>
+          <button className="netb" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(m => !m)}>
+            <span className="coin sm">{net.icon}</span>{net.name}<Icon n="caret-down" cls="i car" />
+          </button>
+          {menu && (
+            <ul className="menu" role="menu" ref={menuRef} onKeyDown={menuKeys}>
+              {usable.map(x => (
+                <li key={x.id}><button role="menuitemradio" aria-checked={x.id === net.id} onClick={() => { setNetId(x.id); setMenu(false); setCopied(false); }}>
+                  <span className="coin">{x.icon}</span>
+                  <span className="gr"><span className="nm">{x.name}</span><span className="s">{x.family === net.family ? 'Same address' : 'Different address'}</span></span>
+                  <Icon n="check" cls="i ck" />
+                </button></li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <div className="panel">
+          {ask && (
+            <div className="sec">
+              <div className="lb"><b>Ask for an amount</b><span>Optional</span></div>
+              <label className="amtf">
+                {token.icon && <span className="coin">{token.icon}</span>}
+                <input inputMode="decimal" autoComplete="off" placeholder="0" value={amount} autoFocus aria-label={`Amount in ${token.symbol}`}
+                  onChange={e => setAmount(e.target.value.replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1'))} />
+                <span className="u">{token.symbol}</span>
+                <span className="usd num">{n ? `≈ $${n.toFixed(2)}` : ''}</span>
+              </label>
+            </div>
+          )}
+          <div className="sec code">
+            <div className="qr">{renderQr(value)}<span className="mk"><span>{net.icon}</span></span></div>
+            <div className="who">{avatar && <img src={avatar} alt="" />}<span className="t">{sol ? 'Main wallet' : name ?? 'Your wallet'}</span></div>
+          </div>
+          <div className="sec">
+            <div className="lb">
+              <b>Your {sol ? 'Solana ' : ''}address</b>
+              {copied ? <span className="cp"><Icon n="check" />Copied</span> : <span>{sol ? 'Solana only' : `${net.name} · EVM`}</span>}
+            </div>
+            <div className={`groups${copied ? ' ok' : ''}`} aria-label={address}>
+              {groups(address).map((g, i, a) => <span key={i} className={i === 0 || i === a.length - 1 ? 'e' : ''}>{g}</span>)}
+            </div>
+            <div className="links">
+              {ask
+                ? <button className="chipb" onClick={() => { setAsk(false); setAmount(''); }}><Icon n="x" />Clear amount</button>
+                : <button className="chipb" onClick={() => setAsk(true)}><Icon n="plus" />Request amount</button>}
+              <a className="chipb" href={net.explorer.url(address)} target="_blank" rel="noopener">{net.explorer.name}<Icon n="arrow-square-out" /></a>
+            </div>
+          </div>
+          <div className="sec note">
+            {ask && n ? <>
+              <span className="tile blue"><Icon n="info" /></span>
+              <div className="nt"><b>The code asks for {n.toLocaleString('en-US')} {token.symbol} on {net.name}</b><span className="s">Their wallet fills in the amount. They can still change it before sending.</span></div>
+            </> : sol ? <>
+              <span className="tile red"><Icon n="warning-circle" /></span>
+              <div className="nt"><b>Only send Solana tokens here</b><span className="s">This isn’t your Ethereum address. If an exchange asks for a network, pick Solana.</span></div>
+            </> : <>
+              <span className="tile amber"><Icon n="info" /></span>
+              <div className="nt"><b>Send on {net.name} only</b><span className="s">Tokens sent on another network arrive there, not on {net.name}.{others && ` Your address is the same on ${others}.`}</span></div>
+            </>}
+          </div>
+        </div>
+
+        <div className="ft">
+          <button className="btn secondary" onClick={share}>Share</button>
+          <button className="btn primary" onClick={copy}>{copied ? 'Copied' : ask && n ? 'Copy request link' : 'Copy address'}</button>
+        </div>
+      </section>
+    </div>
+  );
+}

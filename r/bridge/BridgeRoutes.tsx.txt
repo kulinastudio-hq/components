@@ -1,0 +1,189 @@
+import { type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import './bridge.css';
+
+/* ---------------------------------------------------------------------------
+   Bridge
+   Moves money between chains. Routes are compared by what you actually get,
+   how long it takes and the fee, and once sent, the transfer is followed
+   across both chains until it lands.
+
+   <BridgeRoutes amount={…} routes={…} selected={…} transfer={…} … />
+   It draws what you pass in: fetch quotes from your aggregator (Li.Fi,
+   Relay, Across…), pass null while loading, and feed transfer progress from
+   its status API. No dependencies besides React. Icons are Phosphor, inlined.
+--------------------------------------------------------------------------- */
+
+const I = {"circle-notch":"<path class=\"f\" d=\"M232,128a104,104,0,0,1-208,0c0-41,23.81-78.36,60.66-95.27a8,8,0,0,1,6.68,14.54C60.15,61.59,40,93.27,40,128a88,88,0,0,0,176,0c0-34.73-20.15-66.41-51.34-80.73a8,8,0,0,1,6.68-14.54C208.19,49.64,232,87,232,128Z\"/>","check":"<path class=\"f\" d=\"M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z\"/>","check-circle":"<path class=\"f\" d=\"M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z\"/>","warning":"<path class=\"f\" d=\"M236.8,188.09,149.35,36.22h0a24.76,24.76,0,0,0-42.7,0L19.2,188.09a23.51,23.51,0,0,0,0,23.72A24.35,24.35,0,0,0,40.55,224h174.9a24.35,24.35,0,0,0,21.33-12.19A23.51,23.51,0,0,0,236.8,188.09ZM222.93,203.8a8.5,8.5,0,0,1-7.48,4.2H40.55a8.5,8.5,0,0,1-7.48-4.2,7.59,7.59,0,0,1,0-7.72L120.52,44.21a8.75,8.75,0,0,1,15,0l87.45,151.87A7.59,7.59,0,0,1,222.93,203.8ZM120,144V104a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,180Z\"/>","warning-circle":"<path class=\"f\" d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm-8-80V80a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,172Z\"/>","info":"<path class=\"f\" d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm16-40a8,8,0,0,1-8,8,16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176ZM112,84a12,12,0,1,1,12,12A12,12,0,0,1,112,84Z\"/>","gas-pump":"<path class=\"f\" d=\"M241,69.66,221.66,50.34a8,8,0,0,0-11.32,11.32L229.66,81A8,8,0,0,1,232,86.63V168a8,8,0,0,1-16,0V128a24,24,0,0,0-24-24H176V56a24,24,0,0,0-24-24H72A24,24,0,0,0,48,56V208H32a8,8,0,0,0,0,16H192a8,8,0,0,0,0-16H176V120h16a8,8,0,0,1,8,8v40a24,24,0,0,0,48,0V86.63A23.85,23.85,0,0,0,241,69.66ZM64,208V56a8,8,0,0,1,8-8h80a8,8,0,0,1,8,8V208Zm80-96a8,8,0,0,1-8,8H88a8,8,0,0,1,0-16h48A8,8,0,0,1,144,112Z\"/>","arrows-left-right":"<path class=\"f\" d=\"M213.66,181.66l-32,32a8,8,0,0,1-11.32-11.32L188.69,184H48a8,8,0,0,1,0-16H188.69l-18.35-18.34a8,8,0,0,1,11.32-11.32l32,32A8,8,0,0,1,213.66,181.66Zm-139.32-64a8,8,0,0,0,11.32-11.32L67.31,88H208a8,8,0,0,0,0-16H67.31L85.66,53.66A8,8,0,0,0,74.34,42.34l-32,32a8,8,0,0,0,0,11.32Z\"/>"} as const;
+const Icon = ({ n, cls = 'i' }: { n: keyof typeof I; cls?: string }) => (
+  <svg className={cls} viewBox="0 0 256 256" aria-hidden="true" dangerouslySetInnerHTML={{ __html: I[n] }} />
+);
+
+export type Chain = { name: string; icon?: ReactNode };
+export type BridgeRoute = { id: string; name: string; icon?: ReactNode; fee: number; receive: number; time: string };
+export type BridgeTransfer = {
+  routeId: string;
+  /** 0 to 1 */
+  progress: number;
+  sentAt: string;
+  crossedAt?: string;
+  arrivedAt?: string;
+  /** e.g. '~40 s left' or '1 min 48 s' */
+  eta: string;
+  explorerUrl?: string;
+  trackUrl?: string;
+};
+export type BridgeRoutesProps = {
+  from: Chain;
+  to: Chain;
+  token: string;
+  amount: string;
+  onAmountChange: (value: string) => void;
+  /** null while quotes load; [] when there is no route */
+  routes: BridgeRoute[] | null;
+  minAmount?: number;
+  selected?: string;
+  onSelect: (id: string) => void;
+  onContinue: (route: BridgeRoute) => void;
+  transfer?: BridgeTransfer;
+  onDone?: () => void;
+  accent?: string;
+  onAccent?: string;
+};
+
+const f2 = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+export function BridgeRoutes({
+  from, to, token, amount, onAmountChange, routes, minAmount = 5, selected, onSelect, onContinue, transfer, onDone, accent, onAccent,
+}: BridgeRoutesProps) {
+  const n = parseFloat(amount) || 0;
+  const sorted = routes ? [...routes].sort((a, b) => b.receive - a.receive) : null;
+  const route = sorted?.find(r => r.id === (transfer?.routeId ?? selected)) ?? sorted?.[0];
+  const loading = routes === null && !transfer;
+  const none = !!routes && routes.length === 0 && !transfer;
+  const done = !!transfer && transfer.progress >= 1;
+  const crossing = !!transfer && !transfer.crossedAt;
+  const pill: [string, string, keyof typeof I | null] =
+    done ? ['Arrived', 'green', 'check'] : transfer ? ['In transit', '', 'circle-notch'] :
+    loading ? ['Finding routes', '', 'circle-notch'] : none ? ['No route', 'amber', 'warning'] : [`${routes?.length ?? 0} routes`, '', null];
+  const style = accent ? ({ '--accent': accent, '--on-accent': onAccent ?? '#111' } as CSSProperties) : undefined;
+
+  const keys = (e: KeyboardEvent) => {
+    if (!sorted || !['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft'].includes(e.key)) return;
+    e.preventDefault();
+    const el = e.currentTarget as HTMLElement;
+    const i = sorted.findIndex(r => r.id === route?.id);
+    const next = sorted[(i + (e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1) + sorted.length) % sorted.length];
+    onSelect(next.id);
+    requestAnimationFrame(() => el.querySelector<HTMLButtonElement>(`[data-id="${next.id}"]`)?.focus());
+  };
+
+  return (
+    <div className="ubr">
+      <section className="card" aria-label="Bridge" style={style}>
+        <div className="hd">
+          <h2>Bridge</h2>
+          <span className={`pill ${pill[1]}`}>{pill[2] && <Icon n={pill[2]} cls={pill[2] === 'circle-notch' ? 'i spin' : 'i'} />}{pill[0]}</span>
+        </div>
+        <div className="panel">
+          <div className="sec legs">
+            <div className="leg">
+              <span className="coin">{from.icon}</span>
+              <div className="gr"><span className="nm">{from.name}</span><span className="s">You send</span></div>
+              <div className="val">
+                <label className="af"><input inputMode="decimal" autoComplete="off" value={amount} disabled={!!transfer} aria-label={`Amount to bridge in ${token}`}
+                  onChange={e => onAmountChange(e.target.value.replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1'))} /><span>{token}</span></label>
+                <span className="s num">${f2(n)}</span>
+              </div>
+            </div>
+            <div className="leg">
+              <span className="coin">{to.icon}</span>
+              <div className="gr"><span className="nm">{to.name}</span><span className="s">You get</span></div>
+              <div className="val">
+                {loading ? <><span className="sk" style={{ width: 96, height: 12 }} /><span className="sk" style={{ width: 56, height: 8 }} /></>
+                  : none || !route ? <><span className="v mut">—</span><span className="s">No route</span></>
+                  : <><span className={`v num${done ? ' g' : ''}`}>{f2(route.receive)} {token}</span>
+                      <span className="s">{done ? `Arrived · $${f2(route.receive)}` : transfer ? `Arriving in ${route.time}` : `on ${to.name} in ${route.time}`}</span></>}
+              </div>
+            </div>
+          </div>
+
+          {loading && (
+            <div className="sec">
+              <div className="lb"><b>Routes</b><span>Checking bridges</span></div>
+              <div className="routes">{[120, 96, 140].map(w => (
+                <div key={w} className="route sk-row"><span className="dot32" /><span className="gr" style={{ gap: 6 }}><span className="sk" style={{ width: w }} /><span className="sk" style={{ width: w - 40, height: 8 }} /></span><span className="sk" style={{ width: 48 }} /></div>
+              ))}</div>
+            </div>
+          )}
+
+          {!transfer && sorted && sorted.length > 0 && (
+            <div className="sec">
+              <div className="lb"><b>Routes</b><span>Most you get first</span></div>
+              <div className="routes" role="radiogroup" aria-label="Bridge route" onKeyDown={keys}>
+                {sorted.map((r, i) => (
+                  <button key={r.id} data-id={r.id} className="route" role="radio" aria-checked={r.id === route?.id} tabIndex={r.id === route?.id ? 0 : -1} onClick={() => onSelect(r.id)}>
+                    <span className="coin">{r.icon}</span>
+                    <span className="gr"><span className="top"><span className="nm">{r.name}</span>{i === 0 && <span className="pill green">Best</span>}</span><span className="s">{r.time} · fee ${f2(r.fee)}</span></span>
+                    <span className="val"><span className="v num">{f2(r.receive)}</span><span className="s">{token}</span></span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {none && (
+            <div className="sec note">
+              <span className="tile amber"><Icon n="warning-circle" /></span>
+              <div className="nt"><b>No route for {n} {token}</b><span className="s">Fees would cost more than you send. Bridges from {from.name} to {to.name} need at least {minAmount} {token}.</span></div>
+            </div>
+          )}
+
+          {transfer && route && (
+            <>
+              <div className="sec">
+                <div className="lb"><b>{done ? 'Bridged' : 'Bridging'} via {route.name}</b><span className="num">{transfer.eta}</span></div>
+                <div className={`track${done ? ' done' : ''}`} role="progressbar" aria-label="Bridge progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(transfer.progress * 100)}>
+                  <i style={{ scale: `${transfer.progress} 1` }} />
+                </div>
+                <ol className="steps">
+                  <li className="done"><Icon n="check-circle" /><span>Sent from {from.name}</span><time>{transfer.sentAt}</time></li>
+                  {crossing
+                    ? <li className="now"><Icon n="circle-notch" cls="i spin" /><span>Crossing to {to.name}</span><time>{transfer.eta.replace(' left', '')}</time></li>
+                    : <li className="done"><Icon n="check-circle" /><span>Crossing to {to.name}</span><time>{transfer.crossedAt}</time></li>}
+                  {done
+                    ? <li className="done"><Icon n="check-circle" /><span>Arrives on {to.name}</span><time>{transfer.arrivedAt}</time></li>
+                    : crossing ? <li className="todo"><span className="dot" /><span>Arrives on {to.name}</span><time>—</time></li>
+                    : <li className="now"><Icon n="circle-notch" cls="i spin" /><span>Arrives on {to.name}</span><time>—</time></li>}
+                </ol>
+              </div>
+              {done ? (
+                <div className="sec"><ul className="kv">
+                  <li><Icon n="gas-pump" /><span className="k">Fee</span><b className="num">${f2(route.fee)}</b></li>
+                  <li><Icon n="arrows-left-right" /><span className="k">Route</span><b>{from.name} → {to.name}</b></li>
+                </ul></div>
+              ) : (
+                <div className="sec note">
+                  <span className="tile blue"><Icon n="info" /></span>
+                  <div className="nt"><b>Safe to close this window</b><span className="s">We’ll let you know when it lands. If it can’t arrive, {route.name} returns it on {from.name}.</span></div>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+
+        <div className="ft">
+          {done ? <>
+            {transfer?.explorerUrl && <a className="btn secondary" href={transfer.explorerUrl} target="_blank" rel="noopener">View on explorer</a>}
+            <button className="btn primary" onClick={onDone}>Done</button>
+          </> : transfer ? (
+            transfer.trackUrl ? <a className="btn secondary" href={transfer.trackUrl} target="_blank" rel="noopener">Track on {route?.name}</a> : null
+          ) : none ? <>
+            <button className="btn primary" onClick={() => onAmountChange(String(minAmount))}>Use {minAmount} {token}</button>
+          </> : (
+            <button className="btn primary" disabled={!route} onClick={() => route && onContinue(route)}>{route ? `Continue with ${route.name}` : 'Continue'}</button>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
