@@ -1,0 +1,30 @@
+import { useState } from 'react';
+import { ClarifyingQuestions, type Question, type Answer } from './ClarifyingQuestions';
+
+/* Questions your agent wrote before starting. `guess` is what it would pick on its own. */
+const QUESTIONS: Question[] = [
+  { id: 'month', short: 'Month', question: 'Which month should the update cover?', why: 'So the numbers match what investors saw last time.', type: 'one', guess: 0,
+    options: [{ label: 'December 2026', hint: 'Closed yesterday' }, { label: 'Q4 2026', hint: 'October to December' }, { label: 'Last 30 days' }, { label: 'Something else…', other: true }] },
+  { id: 'numbers', short: 'Numbers', question: 'Which numbers should it include?', why: 'Pick any. It pulls each one from Stripe or the finance sheet.', type: 'many', guess: [0, 1],
+    options: [{ label: 'MRR and growth' }, { label: 'Burn and runway' }, { label: 'Headcount' }, { label: 'New customers' }] },
+  { id: 'skip', short: 'Leave out', question: 'Anything to leave out?', why: 'Optional. It won’t mention these anywhere in the update.', type: 'text', max: 280, guess: '', placeholder: 'e.g. Don’t mention the Bluefin pilot yet' },
+];
+
+export default function Example() {
+  const [started, setStarted] = useState<Record<string, Answer> | null>(null);
+  return (
+    <div style={{ display: 'grid', justifyItems: 'center', gap: 16, padding: 24 }}>
+      <ClarifyingQuestions
+        key={started ? 'done' : 'ask'}
+        agent="Research agent"
+        task="Investor update"
+        questions={QUESTIONS}
+        reviewNote={{ title: 'It starts as soon as you confirm', body: 'It will still ask before sending anything to investors.' }}
+        guessNote={{ title: 'Picked from your last update', body: 'Change anything that looks wrong now, or tell it during the run.' }}
+        // accent="#cbbcff"  ← re-theme the primary colour
+        onStart={a => setStarted(a)}
+      />
+      {started && <code style={{ fontSize: 12, color: '#8a8a8a' }}>{JSON.stringify(started)}</code>}
+    </div>
+  );
+}

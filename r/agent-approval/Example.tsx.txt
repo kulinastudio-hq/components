@@ -1,0 +1,85 @@
+import { useState } from 'react';
+import { ActionApproval, type AgentAction } from './ActionApproval';
+
+/* App logos from Simple Icons (CC0), pasted as SVG so there is nothing to install. */
+const LOGO: Record<string, string>={"gmail":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path fill=\"#EA4335\" d=\"M24 5.457v13.909c0 .904-.732 1.636-1.636 1.636h-3.819V11.73L12 16.64l-6.545-4.91v9.273H1.636A1.636 1.636 0 0 1 0 19.366V5.457c0-2.023 2.309-3.178 3.927-1.964L5.455 4.64 12 9.548l6.545-4.91 1.528-1.145C21.69 2.28 24 3.434 24 5.457z\"/></svg>","sheets":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path fill=\"#34A853\" d=\"M11.318 12.545H7.91v-1.909h3.41v1.91zM14.728 0v6h6l-6-6zm1.363 10.636h-3.41v1.91h3.41v-1.91zm0 3.273h-3.41v1.91h3.41v-1.91zM20.727 6.5v15.864c0 .904-.732 1.636-1.636 1.636H4.909a1.636 1.636 0 0 1-1.636-1.636V1.636C3.273.732 4.005 0 4.909 0h9.318v6.5h6.5zm-3.273 2.773H6.545v7.909h10.91v-7.91zm-6.136 4.636H7.91v1.91h3.41v-1.91z\"/></svg>","drive":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path fill=\"#4285F4\" d=\"M12.01 1.485c-2.082 0-3.754.02-3.743.047.01.02 1.708 3.001 3.774 6.62l3.76 6.574h3.76c2.081 0 3.753-.02 3.742-.047-.005-.02-1.708-3.001-3.775-6.62l-3.76-6.574zm-4.76 1.73a789.828 789.861 0 0 0-3.63 6.319L0 15.868l1.89 3.298 1.885 3.297 3.62-6.335 3.618-6.33-1.88-3.287C8.1 4.704 7.255 3.22 7.25 3.214zm2.259 12.653-.203.348c-.114.198-.96 1.672-1.88 3.287a423.93 423.948 0 0 1-1.698 2.97c-.01.026 3.24.042 7.222.042h7.244l1.796-3.157c.992-1.734 1.85-3.23 1.906-3.323l.104-.167h-7.249z\"/></svg>"};
+const Logo = ({ k }: { k: string }) => <span style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: LOGO[k] }} />;
+/* Sample avatars: 80px WebP data URIs. Use your own image URLs. */
+const AV: Record<string, string>={"omar":"data:image/webp;base64,UklGRjwDAABXRUJQVlA4IDADAAAQEgCdASpQAFAAPpFAm0ilo6KhKlQMOLASCWUA0XiNvr0Yotn+HvEXOKCgUvXHeOMGxKUyDlr4lv7Rvm08w//QpwHP8kDSw8FADR6MeCGi9+66o1T1FmpgqJehmwboUKmVvnTaqDiqdiTcj8CEgiYvaV5RdmDqFgPJbE3rxDB4m3IDzyzYQ0CFmSL8LFJig4FuOBF/wDeqoAAA/v1QyJz5nuRC/9cgT0+JwBPufpyOGJaZmwKmmzeDm+TXXtqD5pn9+xUSLj9vZv2bv9G/SIdPe35CI4D9nRIb8ZmeBWIftKUKeZNgfBO+weYcMUHaw69KB35vvhSxxjwghxkaIwPveNnVQvnGH8RdU1i5NXzf4Y5Z5PW7unJlvfKV/9aXXJA6zOGVEc9VLbi7Y4gKx+zYv90Xp83uEMTscYdYIjQNw1LV+XYfqJCt36PcrlV2lE9sIm8WHtMm9oKh9J0mAAtdJ+YT/xaXOhRx93LIDTxjfu8d0iOnidB7UWoCvvkmsSOLXyy6Tt0mq8CUIWsm8vfHVsOumioOsfmjxkNL3ZZhh0rFMdh4K1I2bqAT6qxjCaAYVJ5pJHhZ/BD4mdpmYxDCu/EXc5ykmvM6pMNlmM4aT+fuinPIUZt/XIHfXTyInTwC25XUjAQl6X2HeJ4f5fk84Rp3pe+nuyFBkQzUPThqxiovLC1Y89GpDtgkKaWk9P2cdIneHN/nkadqPPMatP9N4haPp8t4kSYzbBqW9lCT96qO5l4bMaDwoCbxeO3f6MjCz/eUOdrL5epl7kae0o2HdVn5jfusblHFsuNKkAk5PGVLi5YNxw8QNB9fKW88Fx+Y+v4LdibuQNciBixz2OS7TnMtOjEn1tRorzX0JsYTRyEXtg5OiARIwMN57lcn/GlNwy//7BjF7CmRMDunF0hSZHl4iiAuhndDLbW/SmQLu0NnIPz4cx2WJD7gdGA+GJceViLSHzTRDyQ+hr6WiHefXeL/6vjqorUfIFt5/ht0mmz3skV2r6sIyNwUbETOnKo+ee+vX4Zp3UFE5WjwXDaFbCfMratD+ZRHkYdn6jE8h6OQsKpT713Ml4sRUud0AAA=","priya":"data:image/webp;base64,UklGRvgDAABXRUJQVlA4IOwDAACwFQCdASpQAFAAPpE4lkeloyIhMLdt+LASCUAX5fE6PClhRYCIwvp38xzEUVBpuAKwvnRaoPM3YXoEjBnwF/zQnAgK9HqJOvaJ6iFix+B8FeoBdZkeKz9+Q1z7JzUcL8Sr0J5ctmJ97U9twaeK4vBGQU9cXT6lZP5+Jbiuq5GHxYdN94ti30xKaSaEmUgyOlx+y9LwZYskudj+ummsz0dVQy9PdXjRtEwOCuYUAFerh4CQVW6iQAD+/JEZuXWyDzIsLaZ38wm7XkWJ2LmEfTGd0c0CanLMLtwuWtp2s2hMjGKr2E55KCe3xZpmH7HAY0nnpWecvMAbgYjiQeLmNGWO2MjpZ6Is/qf6qB5oug8BOVN2zK3gzQWbRtd4Y2mCaGneWG17LwTkgMQOGxN1mOfx+CzaVlkNn5QOa+UaNzawFv+bQuZrFPUiGl9MKx3CmV9J0bGDOfSCYne3oisU5Bvt9CacvTaOQOE/uwxSJUTtcCaT5cl63YH5sQuZ0r6lgaThU0R7rTYJ5XOhn5BPp5d7oREkDQswBMLpvH+HOFvqzQpyD3+30AHBcNu20LcCuZjkT82H3DoL1iTisrhgkf/VnOnfU6m4PLHdwf7W0Khfcu+IanLg/TSHJSed14/2UByHAbzAM1+UrQpUl2z9MIHv2C09CtCZVyfAOs4k7GEA/6MWbQLJXlJY2qoFGFcywEwOoM/D99AT3Nbadpc4l+TJOfFAeHSCH3iJjT8keyNUfX0XlxP5vqrUONo8YWHY0ncILjstlq+an0U1pM1HaUNZx8sCUWM48YNlhwsBZppALuHQ3iZbi0FsoAbgIqinSsKgjW+Jp3N+9nYu0of9R1lnNzUcBb2zes0ZvVCc6d8Mb4t9jLpI7zpbu1PXcbxFaqvibxyQ3S266fQsrDPippUyRutNRNFtRExTc1TAGWlqKlPUEaka6e/biPX+VaaLDr2MEAw6WHWMMnpeFki2gHEPfVYX0BG6tKXOqWgDwdim1aZelMvnMvdAe8adYFW4J0i5oVShrc/SGbt8Mo8geUSenEuoqRyvLqGZRJa1fuORLeViIJzczbm2qoyvnubbWcU9FMxXo8EnWo+0Dw/kaqw/evDqxBbP1x0j9mefOWEfBNDpc9w0utJaJoirvbJZyjCXlImRfoKsi6U71JGn9/A+8Sm7U5r2NEwFKFvhrX2rlpHNbFagn8mhME9FbkRU3KDNYoLyZNGed3nRm1puiejgOjP1PPYJ7VOESRa1R78qwHAWr4YI8i9dSctk9yl+wvlDty4WnKSnLi7eAytCbT4NXtMYKnxsthpt0x1ZCkOZ39kxM/mTc/Fk4egAAA==","aisha":"data:image/webp;base64,UklGRoAEAABXRUJQVlA4IHQEAADQFgCdASpQAFAAPpE+mkmloyIhKlQLwLASCUAYVneyStfBCoqtXgZKhaNjV32A1/wEMWeRN8WE7/S5NGkaYOyn7cVy0nCN51qTiMO0W74rlwjpP5oMhcb1lhOi3IxYCcbzV6xJ4+tdkDKtqvQxhv7kGb5ejLe3/78RbbaPoz2o2vjNeFJurSpGpSbW0C/F9MYioTrcw7KZXpqIM68oJv8mHrairrdcw6k/7x54RS3vxOy61TU5TxlUHdkhYQu1qAD+959c6MhGnBRXjwDiwYokmIDfahdWXGOH/VujDXY29PtQqlQMcbAK8WUJkr8CIsL0Op9bo2gFc5Af++P/d3DuXWww6rnXZ1j6mLiauu59OeH5TL1KQ/Lv+962LcHZ2WM4GWfAULx9q0JPxMqu53plnZMycRA4QH30IlQoCdIPRuT7SiRS4xvf8QzVMG61gLHsu28UI1akD6g8fbxVsu1f8CRQ5SQrIihvBEYPt6bO05FaWlFLzfcNATfdn9kJrE3wf9Z0yWuhu6elOJXUT1Ia9jQ3K44LAEVWKILZNbYj32hxWouBzSlUpyYzVWZpNKXRcXLMnpJW+ZQc7HO/cXmjBGDWQu9NeWZ8i7fJn9oipOGE0cQxNkV9FXJytM151scu0EqmKBmbqdyujGyrjdQWVY7ZNyj7hhdBiWien2D0oT6580DdFCZv52b+6f3O4DInNmoZ752MF8NWKi6ue+61i9rWMhtnE41WsUJqr3bRcFfH/D4rIGYZrix/Bpf9GIp6LVy8a6yEw7MEtqqLRu+C/CXqFk5PqXRN5a+b+fhyElGxkWhzve0ER3jTWco5AEiaE2yG0Xzh6kpBcyumNKUnPbvLAZxBXQf23rGCUr5xlkJxPefngvCNUNa4jxpAO1h6Cm1B+GsT0D0n383dSI1m8Umn8axny2oIA2MDADSz+8IrR1ei5WHIX7Ji0QaYGKR4F6+YtcZ8FobqhO4z/gHLAQllI2erlwKRl2WYXfhP+6rbH+2DC3iYc49g2DHRl3vfdEKhBHgHWGPXlZgfwPYJzle7VxtLnTMLflS/rxeVnNLMxjm9Vlo5BNQs2grLg6dB59CqwY1BqRtgLa7zPrTYXnpHBU0FUUrnM1GgPb0iiHiHQDGQ3UNHMJuO1Uwt7YINiZ+l00WOKm8Ki1W8KE0XiS+VBP0Sb9XnO1aAgS3nTFsvxXn+i0rJ1toaNRjiGFxXrWMzcyxFRWoxrBRklgx5nB8Fk4xMdU1qtNmVTGl+60AVSYDeAwB0+FL00DGd67JCCRTnBsuBDIMEBgyZ5tXh2QPe9BDeKo+TKNVerD7c/PQU7dFXYt3//8dt9Sb92yTZ09OduNC6yqyWuIleGlMUx9U8S5Lwq2KeZZ+TpkDliTGN8RwjuRe0dGcnFwiEnzgM8+prW8pUnb7otgANjccCK34lyeNDbVCHz4edT39FyAVL7W82KmrzIGRNoFkZDhBEHt9+4xBVvTYSp0CGAxb6HIaeyf0zquo8jQSXaeV2xyd+AAA="};
+
+const People = () => (
+  <span className="stack">
+    <span>{['omar', 'priya', 'aisha'].map(k => <img key={k} src={AV[k]} alt="" />)}</span>3 investors
+  </span>
+);
+
+/* Sample tool calls. Build these from the call your agent wants to make. */
+const ACTIONS: Record<string, AgentAction> = {
+  email: {
+    agent: { name: 'Research agent', step: 'Step 4 of 6 · Investor update' },
+    app: { name: 'Gmail', icon: <Logo k="gmail" /> },
+    risk: 'cant-undo',
+    details: [
+      { icon: 'paper-plane-tilt', label: 'Send email to', value: <People /> },
+      { icon: 'envelope-simple', label: 'Subject', value: 'December update' },
+      { icon: 'paperclip', label: 'Attachment', value: 'Dec-metrics.pdf' },
+    ],
+    preview: {
+      lead: <p>Hi all, December closed at $84.2k MRR, up 12% on November.</p>,
+      rest: <><p>Two enterprise pilots converted, and runway is now 26 months at the current burn.</p><p>Maya</p></>,
+    },
+    rememberLabel: 'Allow sending email for the rest of this run',
+    approveLabel: 'Send email', busyLabel: 'Sending', verb: 'sent',
+    done: { pill: 'Sent', title: 'Sent to 3 investors', body: 'The agent moved on to step 5 of 6.', viewLabel: 'View email' },
+  },
+  delete: {
+    agent: { name: 'Cleanup agent', step: 'Step 2 of 3 · Tidy CRM' },
+    app: { name: 'Google Sheets', icon: <Logo k="sheets" /> },
+    risk: 'destructive',
+    details: [
+      { icon: 'trash', label: 'Delete rows', value: '128', tone: 'bad' },
+      { icon: 'table', label: 'From sheet', value: 'Customers' },
+      { icon: 'arrow-clockwise', label: 'Undo', value: 'Version history only' },
+    ],
+    preview: { lead: <><span className="gone">Acme Corp · churned 2023</span><br /><span className="gone">Bluefin Ltd · churned 2023</span><br /><span className="sm">+126 more rows</span></> },
+    approveLabel: 'Delete 128 rows', busyLabel: 'Deleting', verb: 'deleted',
+    done: { pill: 'Deleted', title: 'Deleted 128 rows', body: 'Restore them from the sheet’s version history if you need them back.', viewLabel: 'Open sheet' },
+  },
+  read: {
+    agent: { name: 'Research agent', step: 'Step 2 of 6 · Investor update' },
+    app: { name: 'Google Drive', icon: <Logo k="drive" /> },
+    risk: 'read-only',
+    details: [
+      { icon: 'eye', label: 'Read', value: '4 files' },
+      { icon: 'folder-simple', label: 'In folder', value: 'Board updates' },
+      { icon: 'pencil-simple', label: 'Changes anything', value: 'No' },
+    ],
+    rememberLabel: 'Allow reading this folder for the rest of this run', rememberByDefault: true,
+    approveLabel: 'Allow', busyLabel: 'Allowing', verb: 'read',
+    done: { pill: 'Allowed', title: 'Read 4 files in Board updates', body: 'The agent moved on to step 3 of 6.' },
+  },
+};
+const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
+
+export default function Example() {
+  const [kind, setKind] = useState('email');
+  const [round, setRound] = useState(0);
+  const [last, setLast] = useState('');
+  return (
+    <div style={{ display: 'grid', justifyItems: 'center', gap: 16, padding: 24 }}>
+      <div className="uap" style={{ display: 'flex', gap: 6 }}>
+        {Object.keys(ACTIONS).map(k => <button key={k} className="chipb" aria-pressed={kind === k} onClick={() => { setKind(k); setRound(r => r + 1); setLast(''); }}>{k}</button>)}
+      </div>
+      <ActionApproval
+        key={kind + round}
+        action={ACTIONS[kind]}
+        // accent="#cbbcff"  ← re-theme the primary colour
+        onApprove={async ({ rememberForRun }) => { await wait(1200); setLast(`Done${rememberForRun ? ', and it won’t ask again this run' : ''}.`); }}
+        onDeny={note => setLast(note ? `Sent to the agent: “${note}”` : 'Skipped. Nothing happened.')}
+        onView={() => setLast('Open it in the app here.')}
+        onDone={() => setRound(r => r + 1)}
+      />
+      <p style={{ color: '#85888D', fontSize: 12, margin: 0, minHeight: 20 }}>{last}</p>
+    </div>
+  );
+}

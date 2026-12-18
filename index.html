@@ -430,6 +430,67 @@ svg.i{width:16px;height:16px;fill:currentColor;flex:none;display:block}
 .mcwl .c{width:14px;height:14px;border-radius:50%;overflow:hidden;flex:none}
 .mcwl .c svg{display:block;width:100%;height:100%}
 .mcwl .lu{margin-left:auto;height:14px;padding:0 6px;border-radius:999px;background:var(--raised);color:var(--t2);font-size:8px;line-height:14px}
+/* ai set */
+.mai{width:204px;padding:10px}
+.mai .h{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;color:var(--t1);font-weight:500}
+.mai .pl{height:14px;padding:0 6px;border-radius:999px;background:var(--raised);color:var(--t2);font-size:8px;line-height:14px;white-space:nowrap}
+.mai .rl{display:inline-block;height:14px;overflow:hidden;vertical-align:top}
+.mai .rl span{display:block;animation-name:sgroll}
+.mai .f{display:flex;justify-content:flex-end;gap:5px;margin-top:8px}
+.mai .gb{height:20px;padding:0 9px;border-radius:999px;background:var(--raised);color:var(--t1);line-height:20px;font-weight:500}
+.mai .gh{height:20px;padding:0 4px;color:var(--t2);line-height:20px;margin-right:auto}
+.mai .kr{display:flex;align-items:center;gap:6px;height:17px}
+.mai .kr b{margin-left:auto;color:var(--t1);font-weight:500}
+.mapr .pl{background:var(--amberbg);color:var(--amber);animation-name:aiok}
+@keyframes aiok{0%,58%{background:var(--amberbg);color:var(--amber)}64%,92%{background:var(--greenbg);color:var(--green)}98%,100%{background:var(--amberbg);color:var(--amber)}}
+.mapr .rl span{animation-name:airoll}
+@keyframes airoll{0%,58%{translate:0 0}64%,92%{translate:0 -14px}98%,100%{translate:0 0}}
+.mapr .kr i{width:8px;height:8px;border-radius:2px;background:var(--active);flex:none}
+.mapr .pz{display:grid;gap:4px;margin-top:6px;padding:7px;border-radius:8px;background:var(--raised)}
+.mapr .pz .sk{height:4px;background:var(--hover)}
+.mapr .pb{animation-name:aipress}
+@keyframes aipress{0%,52%,60%,100%{scale:1}56%{scale:.9}}
+.mrun .pl{background:var(--amberbg);color:var(--amber)}
+.mrun .sg{display:flex;gap:2px;margin-bottom:8px}
+.mrun .sg i,.mrun .st i{animation-name:aistep;animation-delay:calc(var(--n)*.6s)}
+.mrun .sg i{flex:1;height:5px;border-radius:3px;background:var(--raised)}
+.mrun .st{display:flex;align-items:center;gap:6px;height:16px}
+.mrun .st i{width:8px;height:8px;border-radius:50%;background:var(--raised);flex:none}
+.mrun .st .sk{flex:1}
+.mrun .st em{font:normal 8px "Geist Mono",ui-monospace,monospace;color:var(--t3)}
+@keyframes aistep{0%,6%{background:var(--raised)}10%,84%{background:var(--green)}90%,100%{background:var(--raised)}}
+.mqs .sg{display:flex;gap:2px;margin-bottom:8px}
+.mqs .sg i{flex:1;height:5px;border-radius:3px;background:var(--raised)}
+.mqs .sg i:first-child{background:var(--t1)}
+.mqs .q{color:var(--t1);font-weight:500;margin-bottom:4px}
+.mqs .o{display:flex;align-items:center;gap:6px;height:16px}
+.mqs .o i{width:8px;height:8px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--t3);flex:none}
+.mqs .o.on{animation-name:rtxt}
+.mqs .o.on i{animation-name:rsel}
+.mqs .o em{margin-left:auto;font:normal 8px "Geist Mono",ui-monospace,monospace;color:var(--t3)}
+.mcx .h{justify-content:flex-start;gap:7px}
+.mcx .lg{width:18px;height:18px;border-radius:5px;background:#fff;display:grid;place-items:center;flex:none}
+.mcx .lg svg{width:11px;height:11px}
+.mcx .g{margin:4px 0 2px;font-size:8px;color:var(--t3)}
+.mcx .p{display:flex;align-items:center;gap:6px;height:16px}
+.mcx .p i{width:8px;height:8px;border-radius:2px;background:var(--t1);flex:none}
+.mcx .p.off i{background:none;box-shadow:inset 0 0 0 1px var(--t3);animation-name:aired}
+.mcx .p .sk{flex:1}
+@keyframes aired{0%,34%{background:transparent;box-shadow:inset 0 0 0 1px var(--t3)}42%,88%{background:var(--red);box-shadow:none}96%,100%{background:transparent;box-shadow:inset 0 0 0 1px var(--t3)}}
+.mcx .pb{animation-name:aidng}
+@keyframes aidng{0%,34%{background:var(--accent);color:var(--on-accent)}42%,88%{background:var(--redbg);color:var(--red)}96%,100%{background:var(--accent);color:var(--on-accent)}}
+.mcx .rl span{color:inherit}
+.mkey .pl{background:var(--amberbg);color:var(--amber)}
+.mkey .ky{display:flex;align-items:center;gap:6px;height:24px;padding:0 3px 0 8px;border-radius:8px;background:var(--raised);font:8px "Geist Mono",ui-monospace,monospace;color:var(--t1)}
+.mkey .cp{margin-left:auto;height:18px;padding:0 6px;border-radius:6px;background:var(--surface);font:500 8px/18px Inter,sans-serif;color:var(--t1);animation-name:aicp}
+@keyframes aicp{0%,30%{color:var(--t1)}36%,88%{color:var(--green)}96%,100%{color:var(--t1)}}
+.mkey .cp .rl{height:18px}.mkey .cp .rl span{line-height:18px;animation-name:aicr}
+@keyframes aicr{0%,30%{translate:0 0}36%,88%{translate:0 -18px}96%,100%{translate:0 0}}
+.mkey .ck{display:flex;align-items:center;gap:6px;height:16px;margin-top:7px}
+.mkey .ck i{width:8px;height:8px;border-radius:2px;box-shadow:inset 0 0 0 1px var(--t3);flex:none;animation-name:aitick}
+@keyframes aitick{0%,46%{background:transparent;box-shadow:inset 0 0 0 1px var(--t3)}52%,88%{background:var(--t1);box-shadow:none}96%,100%{background:transparent;box-shadow:inset 0 0 0 1px var(--t3)}}
+.mkey .pb{opacity:.4;animation-name:aion}
+@keyframes aion{0%,46%{opacity:.4}52%,88%{opacity:1}96%,100%{opacity:.4}}
 .mcwl .ok{display:flex;align-items:center;gap:5px;height:20px;margin-top:6px;padding:0 7px;border-radius:999px;background:var(--greenbg);color:var(--green);font-size:8px;font-weight:500;animation-name:pop}
 .mcwl .ok i{width:5px;height:5px;border-radius:50%;background:currentColor}
 .mcwl .ok span{margin-left:auto;color:var(--t2);font:8px "Geist Mono",ui-monospace,monospace}
@@ -654,6 +715,7 @@ metamask:'<svg aria-hidden="true" viewBox="0 0 24 24"><path fill="#fff" d="M24 0
 coinbase:'<svg aria-hidden="true" viewBox="0 0 24 24"><path fill="#0E5BFF" d="M24 0H0v24h24z"/><path fill="#fff" d="M4 12a8 8 0 1 1 16 0 8 8 0 0 1-16 0"/><path fill="#0E5BFF" fill-rule="evenodd" d="M12 17.667a5.667 5.667 0 1 0 0-11.334 5.667 5.667 0 0 0 0 11.334m-.667-7.334a1 1 0 0 0-1 1v1.334a1 1 0 0 0 1 1h1.334a1 1 0 0 0 1-1v-1.334a1 1 0 0 0-1-1z" clip-rule="evenodd"/></svg>',
 walletconnect:'<svg aria-hidden="true" viewBox="0 0 24 24"><path fill="#3B99FC" d="M24 0H0v24h24z"/><path fill="#fff" d="M7.276 9.076c2.609-2.501 6.84-2.501 9.449 0l.313.3a.31.31 0 0 1 0 .453l-1.074 1.03a.17.17 0 0 1-.236 0l-.432-.414c-1.82-1.745-4.772-1.745-6.592 0l-.463.444a.17.17 0 0 1-.236 0l-1.074-1.03a.31.31 0 0 1 0-.453zm11.67 2.129.956.916a.31.31 0 0 1 0 .453l-4.31 4.132a.344.344 0 0 1-.473 0l-3.06-2.932a.086.086 0 0 0-.118 0l-3.06 2.932a.344.344 0 0 1-.472 0l-4.311-4.132a.31.31 0 0 1 0-.453l.956-.916a.344.344 0 0 1 .472 0l3.06 2.933a.086.086 0 0 0 .118 0l3.06-2.933a.344.344 0 0 1 .472 0l3.06 2.933a.086.086 0 0 0 .118 0l3.06-2.933a.345.345 0 0 1 .472 0"/></svg>'};
 const row=(a,b)=>`<div><span class="sk" style="width:${a}%"></span><span class="sk"></span><span class="sk" style="width:${b}%"></span></div>`;
+const AIL={drive:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M12.01 1.485c-2.082 0-3.754.02-3.743.047.01.02 1.708 3.001 3.774 6.62l3.76 6.574h3.76c2.081 0 3.753-.02 3.742-.047-.005-.02-1.708-3.001-3.775-6.62l-3.76-6.574zm-4.76 1.73a789.828 789.861 0 0 0-3.63 6.319L0 15.868l1.89 3.298 1.885 3.297 3.62-6.335 3.618-6.33-1.88-3.287C8.1 4.704 7.255 3.22 7.25 3.214zm2.259 12.653-.203.348c-.114.198-.96 1.672-1.88 3.287a423.93 423.948 0 0 1-1.698 2.97c-.01.026 3.24.042 7.222.042h7.244l1.796-3.157c.992-1.734 1.85-3.23 1.906-3.323l.104-.167h-7.249z"/></svg>'};
 const M={
 'filter-bar':`<div class="m mp mf"><div class="row1"><span class="srch">Search…</span><span class="ct"><span class="roll"><span>379</span><span>128</span></span>of 1,240</span></div><div class="chips"><span class="mc">Status <i>is</i> <b>Overdue</b></span><span class="mc c2">Amount <i>&gt;</i> <b>₹50k</b></span><span class="add">${ic('plus')}</span></div><div class="rows">${row(100,70)}<div class="x"><span class="sk"></span><span class="sk"></span><span class="sk"></span></div>${row(80,90)}</div></div>`,
 'bulk-action-bar':`<div class="m mp mb">${[0,1,2,3].map(i=>`<div class="r"><span class="cx" ${i===3?'style="visibility:hidden"':''}></span><span class="sk"></span><span class="sk"></span></div>`).join('')}<div class="bar"><span class="s1"><b>3 selected</b><span>Archive</span><span class="del">Delete</span></span><span class="s2">Archiving<span class="pg"><i></i></span></span><span class="s3"><b>Archived 3</b><span class="u">Undo</span></span></div></div>`,
@@ -684,11 +746,16 @@ const M={
 'cancel-flow':`<div class="m mp ms mcn"><div class="h">Cancel Pro<span class="pl">Step 1 of 3</span></div><div class="o on"><i></i>Too expensive</div><div class="o"><i></i>Not using it enough</div><div class="o"><i></i>Missing a feature</div><div class="f"><span class="pb">Continue</span></div></div>`,
 'setup-checklist':`<div class="m mp ms mck"><div class="h">Get started<span class="pl">2 of 5</span></div><div class="sg"><i></i><i></i><i class="n"></i><i class="b"></i><i class="b"></i></div><div class="st"><i></i><span class="sk" style="background:var(--hover)"></span></div><div class="st"><i></i><span class="sk"></span></div><div class="st w"><i></i><span class="sk" style="width:40%;flex:none"></span></div><div class="f"><span class="pb">Connect</span></div></div>`,
 'referral-rewards':`<div class="m mp ms mrf"><div class="h">Refer friends<span class="pl">2 of 3</span></div><div class="lk">lumen.app/r/alex-7k2x</div><div class="sg"><i></i><i></i><i class="n"></i></div><div class="st"><i></i><span class="sk" style="background:var(--hover)"></span></div><div class="st w"><i></i><span class="sk" style="width:40%;flex:none"></span></div><div class="f"><span class="pb">Copy link</span></div></div>`,
-'streak-goal':`<div class="m mp mst"><div class="big">12<i> days</i></div><div class="wk"><i class="d"></i><i class="d"></i><i class="d"></i><i class="t"></i><i></i><i></i><i></i></div><div class="r">Freezes left<b>2</b></div><div class="r">Reward at 14 days<b>100</b></div><div class="f"><span class="pb">Start lesson</span></div></div>`
+'streak-goal':`<div class="m mp mst"><div class="big">12<i> days</i></div><div class="wk"><i class="d"></i><i class="d"></i><i class="d"></i><i class="t"></i><i></i><i></i><i></i></div><div class="r">Freezes left<b>2</b></div><div class="r">Reward at 14 days<b>100</b></div><div class="f"><span class="pb">Start lesson</span></div></div>`,
+'agent-approval':`<div class="m mp mai mapr"><div class="h">Send email?<span class="pl"><span class="rl"><span>Can’t undo</span><span>Sent</span></span></span></div><div class="kr"><i></i><span class="sk" style="width:26%"></span><b>3 investors</b></div><div class="pz"><span class="sk" style="width:92%"></span><span class="sk" style="width:74%"></span><span class="sk" style="width:84%"></span></div><div class="f"><span class="gb">Deny</span><span class="pb">Approve</span></div></div>`,
+'agent-run':`<div class="m mp mai mrun"><div class="h">Investor update<span class="pl">Running</span></div><div class="sg">${[0,1,2,3,4,5].map(n=>`<i style="--n:${n}"></i>`).join('')}</div>${[['62%','0:04'],['48%','0:21'],['70%','0:48'],['40%','1:02'],['56%','1:40']].map(([w,t],n)=>`<div class="st"><i style="--n:${n}"></i><span class="sk" style="flex:none;width:${w}"></span><em style="margin-left:auto">${t}</em></div>`).join('')}</div>`,
+'agent-questions':`<div class="m mp mai mqs"><div class="h">A few questions<span class="pl">1 of 3</span></div><div class="sg"><i></i><i></i><i></i></div><div class="q">Which month?</div><div class="o"><i></i>December 2026<em>1</em></div><div class="o on"><i></i>Q4 2026<em>2</em></div><div class="o"><i></i>Last 30 days<em>3</em></div><div class="f"><span class="gh">Best guess</span><span class="pb">Next</span></div></div>`,
+'connector-access':`<div class="m mp mai mcx"><div class="h"><span class="lg">${AIL.drive}</span>Connect Google Drive</div><div class="g">Can read</div><div class="p"><i></i><span class="sk" style="flex:none;width:58%"></span></div><div class="g">Can change</div><div class="p"><i></i><span class="sk" style="flex:none;width:44%"></span></div><div class="g">Can share</div><div class="p off"><i></i><span class="sk" style="flex:none;width:50%"></span></div><div class="f"><span class="pb"><span class="rl"><span>Allow 2</span><span>Allow 3</span></span></span></div></div>`,
+'api-key':`<div class="m mp mai mkey"><div class="h">Copy your key<span class="pl">Shown once</span></div><div class="ky">ak_live_7Gq2mXv9…6dF<span class="cp"><span class="rl"><span>Copy</span><span>Copied</span></span></span></div><div class="ck"><i></i>I’ve saved this key</div><div class="f"><span class="pb">Done</span></div></div>`
 };
 
 /* ---------- the library: add a component by adding one entry ---------- */
-/* cat is for us only: general, web3, fintech or b2c. It keeps this list easy to maintain and is never shown on the site. */
+/* cat is for us only: general, web3, fintech, b2c or ai. It keeps this list easy to maintain and is never shown on the site. */
 const C=[
  {id:'filter-bar',cat:'general',name:'Filter bar',line:'Filters that read as sentences, with a live result count.',
   sum:'Filters read as sentences. Every part of a chip is a button, the count updates before you commit, and clearing can be undone.',
@@ -839,7 +906,32 @@ const C=[
   sum:'A streak card that is honest about where you stand. It shows this week day by day, warns only when the streak is really at risk, lets a freeze cover a missed day, and treats a broken streak as a fresh start instead of a failure.',
   like:'Duolingo, Babbel, Emergent',tags:['Habits','Rewards'],react:[['StreakGoal.tsx','tsx'],['streak-goal.css','css'],['Example.tsx','tsx']],
   try:[['','Press Start lesson to finish today'],['','Press Next day a few times without a lesson to spend freezes, then lose the streak'],['','Turn on 9 PM to see the at-risk state'],['','Keep a streak to 14 days to unlock the reward']],
-  beh:['Seven circles show the week: done, covered by a freeze, missed, today and still to come.','Today is a dashed ring until it is done, and turns amber only when the day is nearly over.','Once today is done the loud button goes away. The card does not push for more.','A missed day spends a freeze and says so the next morning.','When the streak ends it shows the last run and best streak, and the next step is simply to start again.','Freezes and the next reward are shown only while they affect what you do next.']}
+  beh:['Seven circles show the week: done, covered by a freeze, missed, today and still to come.','Today is a dashed ring until it is done, and turns amber only when the day is nearly over.','Once today is done the loud button goes away. The card does not push for more.','A missed day spends a freeze and says so the next morning.','When the streak ends it shows the last run and best streak, and the next step is simply to start again.','Freezes and the next reward are shown only while they affect what you do next.']},
+ {id:'agent-approval',cat:'ai',name:'Action approval',line:'What an agent is about to do, before it does it.',
+  sum:'Stops an agent before a step that can’t be undone and shows exactly what will happen: the email it will send, the rows it will delete or the files it will read. Approve, allow it for the rest of the run, or deny with a note the agent reads.',
+  like:'Claude, ChatGPT agent, Cursor',tags:['Agents','Safety'],react:[['ActionApproval.tsx','tsx'],['agent-approval.css','css'],['Example.tsx','tsx']],
+  try:[['','Switch between Send email, Delete rows and Read files'],['','Press Show full email'],['','Press Deny and tell the agent why'],['⌘ ↵','approve'],['Esc','deny']],
+  beh:['The pill says how risky the step is: read only, can’t undo or deletes data.','The preview shows the real thing, the email or the rows, folded after a few lines.','Allow for the rest of this run is one checkbox, and it’s off for anything destructive.','Deny opens a note that goes back to the agent, so it can try another way.','While approving the buttons lock, so a step can’t run twice.','Esc denies and ⌘/Ctrl+Enter approves.']},
+ {id:'agent-run',cat:'ai',name:'Agent run',line:'Every step an agent takes, with the app, the time and the cost.',
+  sum:'Follows an agent run step by step in plain words. Each step shows the app it used and how long it took, the run keeps a running cost, and a failed or stopped run says what didn’t happen and offers to pick up from that step.',
+  like:'Claude Code, Devin, OpenAI Agents',tags:['Agents','Progress'],react:[['AgentRun.tsx','tsx'],['agent-run.css','css'],['Example.tsx','tsx']],
+  try:[['','Watch it run, then press Review email when it pauses'],['','Press Stop run, then Resume'],['','Turn on Fail at step 2, then Retry from step 2'],['','Click a finished step to see what it did']],
+  beh:['Six segments fill as steps finish, amber while one runs and red where it failed.','Each step reads as an action: Pulling December revenue while it runs, Pulled December revenue once done.','The run pauses before a step that needs you and says nothing goes out until you say so.','A failed run names the cause and which steps didn’t run, and retries from that step, not from the start.','Stopping keeps what’s done and says what was stopped before it happened.','Finished steps open to show what they did and the call behind them.']},
+ {id:'agent-questions',cat:'ai',name:'Clarifying questions',line:'What an agent asks before it starts, one question at a time.',
+  sum:'Asks only what the agent can’t work out, one question at a time, with the reason under each. Any question can be skipped with the agent’s best guess, and guesses are marked so they can be checked before it starts.',
+  like:'Claude, Lovable, Replit Agent',tags:['Agents','Forms'],react:[['ClarifyingQuestions.tsx','tsx'],['agent-questions.css','css'],['Example.tsx','tsx']],
+  try:[['','Answer the three questions, then edit one from the review'],['','Press Use your best guess on the first question'],['1–4','pick an option'],['↵','next question']],
+  beh:['One question at a time, with a line saying why the agent needs to know.','Single choice, multiple choice and free text, each with its own control.','Something else opens a text field, and Next waits until it has an answer.','Use your best guess fills every answer and marks each one as guessed.','A review step lists every answer with an edit link before the agent starts.','Number keys pick options and Enter moves on.']},
+ {id:'connector-access',cat:'ai',name:'Connector access',line:'What an agent can do in an app, grouped by risk.',
+  sum:'Connects an app to your agents with permissions grouped by what they let an agent do. Risky permissions start off and say what turning them on would mean, access can be limited to a few folders, and once connected it shows who used it and lets you disconnect.',
+  like:'Claude connectors, ChatGPT apps, Zapier',tags:['Agents','Permissions'],react:[['ConnectorAccess.tsx','tsx'],['connector-access.css','css'],['Example.tsx','tsx']],
+  try:[['','Turn on Can share and read the warning'],['','Switch to Chosen folders and remove one'],['','Press Allow, then Disconnect'],['','Pick Needs sign-in to see the expired state']],
+  beh:['Permissions are grouped as can read, can change and can share, not as a list of scopes.','Sharing is off by default. Turning it on shows what could leave the company and makes the button red.','The button counts what you are allowing, so nothing is granted by surprise.','Access can be limited to chosen folders, shown as chips you can remove.','The connected view shows which agents used it and when.','An expired sign-in says which runs are waiting on it, and disconnecting says who loses access.']},
+ {id:'api-key',cat:'ai',name:'API key',line:'Create a key, see it once, and revoke the ones nobody uses.',
+  sum:'Creates a key, shows the secret once with a copy button and a confirm step before it disappears, then lists every key with when it was last used. Keys about to expire or sitting unused are flagged, and revoking one says what will stop working.',
+  like:'Anthropic Console, OpenAI, Stripe',tags:['Developers','Security'],react:[['ApiKeys.tsx','tsx'],['api-key.css','css'],['Example.tsx','tsx']],
+  try:[['','Name a key, pick Restricted, then Create key'],['','Copy the key, tick the box, press Done'],['','Revoke the unused Old laptop key'],['↵','create from the name field']],
+  beh:['A key needs a name, and restricted keys pick what they can use.','Full access or no expiry gets a warning before the key exists.','The secret is shown once. Done stays off until you confirm you saved it.','Copy turns into a green Copied for a moment.','The list shows the last characters, when each key was last used and which expire soon.','Revoking says whether anything still uses the key, and that it can’t be undone.']}
 ];
 const RX={
  'bulk-action-bar':[['BulkActionBar.tsx','tsx'],['bulk-action-bar.css','css'],['Example.tsx','tsx']],

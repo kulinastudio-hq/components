@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Action approval prototype</title>
+<meta name="claude:search" content="A working prototype of an approval card for an AI agent. Before the agent sends an email, deletes rows or reads files, the card says what will happen, where and to whom, shows the content, matches the warning to the risk, and lets low-risk actions be allowed for the rest of the run. Similar to tool-approval prompts in agent products.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--accent:#fff;--on-accent:#111;--accent-h:color-mix(in oklab,var(--accent) 90%,#000);--page:#08090A;--canvas:#0D0E10;--surface:#161719;--raised:#212326;--hover:#2A2C30;--active:#33363A;--line:rgb(255 255 255/.1);--div:rgb(255 255 255/.07);--hair:1px;--mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,monospace;--ring:rgb(255 255 255/.09);--ring2:rgb(255 255 255/.16);--t1:#F4F5F7;--t2:#94979C;--t3:#85888D;--t4:#5E6065;--strong:#C4C6CA;--red:#F4858A;--redbg:#3B1C1D;--redbg2:#4A2325;--green:#44C77E;--greenbg:#152C1E;--amber:#D89F3C;--amberbg:#302413;--blue:#83ABF3;--bluebg:#19263F;--purple:#B896F3;--purplebg:#2A203B;--out:cubic-bezier(.22,1,.36,1);--pop:cubic-bezier(.24,1.34,.38,1)}
+@media (min-resolution:2dppx){:root{--hair:.5px}}
+body{margin:0;background:var(--page);color:var(--t1);font:14px/20px Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none;overflow-x:clip}
+*{box-sizing:border-box;min-width:0}
+b,strong{font-weight:500}
+button,input{font:inherit;color:inherit;letter-spacing:inherit}
+button{-webkit-tap-highlight-color:transparent}
+.num{font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid rgb(255 255 255/.55);outline-offset:2px}
+svg.i{width:16px;height:16px;flex:none;display:block;fill:none;stroke:currentColor;stroke-width:16;stroke-linecap:round;stroke-linejoin:round}
+svg.i .f{fill:currentColor;stroke:none}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-property:opacity,background-color,color,box-shadow!important;transition-delay:0s!important}}
+</style>
+<!--lib-embed--><script>{const h=location.hash,r=document.documentElement,set=(a,o)=>{r.style.setProperty('--accent',a);r.style.setProperty('--on-accent',o)};if(h.startsWith('#embed')){r.classList.add('embed');const m=h.match(/#embed-([0-9a-f]{6})-([0-9a-f]{6})/i);if(m)set('#'+m[1],'#'+m[2]);addEventListener('message',e=>{if(e.source===parent&&e.data&&e.data.libAccent)set(...e.data.libAccent)})}}</script><style>.embed main>header{display:none}.embed main{padding:24px 20px 40px!important}</style><!--/lib-embed-->
+</head>
+<body>
+
+<style>
+main{max-width:860px;margin:0 auto;padding:48px 24px 120px}
+header h1{margin:0;font-size:32px;line-height:1.1;font-weight:500;letter-spacing:-.02em}
+header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-width:68ch}
+.try{display:flex;flex-wrap:wrap;gap:8px 18px;margin:16px 0 32px;color:var(--t2)}
+.try span{display:inline-flex;align-items:center;gap:6px}
+.kbd{display:inline-block;min-width:20px;height:18px;padding:0 5px;border-radius:6px;background:var(--active);font:500 12px/18px var(--mono);color:var(--t2);text-align:center;flex:none}
+@media (pointer:coarse){.try .k{display:none}}
+.demo{display:flex;flex-direction:column;align-items:center;gap:16px}
+.ctl{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.fld{width:100%;max-width:404px;height:40px;padding:0 16px;border:0;outline:0;border-radius:999px;background:var(--raised);color:var(--t1);font:12px var(--mono);transition:box-shadow .15s ease}
+.fld::placeholder{color:var(--t2)}
+.fld:focus{box-shadow:inset 0 0 0 1px var(--t2),0 0 0 3px rgb(255 255 255/.08)}
+@media (pointer:coarse){.fld{font-size:16px}}
+.log{min-height:20px;margin:0;color:var(--t3);font-size:12px;text-align:center}
+</style>
+<style>
+.card{width:100%;max-width:404px;display:flex;flex-direction:column;gap:14px;padding:20px 4px 4px;background:var(--canvas);border-radius:28px;box-shadow:inset 0 0 0 1px var(--ring)}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:22px;padding:0 16px}
+.hd h2{margin:0;font-size:16px;line-height:20px;font-weight:500;letter-spacing:-.011em}
+.meta{display:inline-flex;align-items:center;gap:6px;color:var(--t2);font-size:12px;line-height:16px;white-space:nowrap}
+.panel{background:var(--surface);border-radius:24px;padding:4px 16px}
+.sec{padding:14px 0;border-bottom:var(--hair) solid var(--div)}
+.sec:last-child{border-bottom:0}
+.rw{display:flex;align-items:center;gap:12px}
+.gr{flex:1;display:flex;flex-direction:column;gap:3px}
+.t{font-size:16px;line-height:20px;font-weight:500;letter-spacing:-.011em}
+.s{color:var(--t2);font-size:12px;line-height:16px}
+.lb{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;line-height:16px}
+.lb b{font-weight:500}
+.lb span{color:var(--t2);text-align:right}
+.nt b{display:block;font-size:14px;line-height:18px;font-weight:500}
+.pill{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px 0 7px;border-radius:999px;background:var(--raised);color:var(--t2);font-size:12px;font-weight:500;white-space:nowrap}
+.pill .i{width:12px;height:12px}
+.pill .dt{width:6px;height:6px;border-radius:50%;background:currentColor}
+.tile{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex:none;background:var(--raised);color:var(--t2)}
+.green{background:var(--greenbg);color:var(--green)}
+.amber{background:var(--amberbg);color:var(--amber)}
+.red{background:var(--redbg);color:var(--red)}
+.blue{background:var(--bluebg);color:var(--blue)}
+.coin{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:14px;line-height:1;font-weight:500;color:#111;background:var(--c,var(--strong));overflow:hidden;outline:1px solid var(--ring);outline-offset:-1px}
+.coin svg{display:block;width:100%;height:100%}
+.coin.sm{width:16px;height:16px;font-size:10px}
+.ft{display:flex;gap:8px;padding:2px 4px 4px}
+.btn{position:relative;flex:1;height:44px;padding:0 18px;border:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out,scale .1s ease-out}
+.btn:active{scale:.97}
+.primary{background:var(--accent);color:var(--on-accent)}
+.primary:hover{background:var(--accent-h)}
+.secondary{background:var(--raised);color:var(--t1)}
+.secondary:hover{background:var(--hover)}
+.ghost{background:none;color:var(--t2)}
+.ghost:hover{background:var(--raised);color:var(--t1)}
+.danger{background:var(--redbg);color:var(--red)}
+.danger:hover{background:var(--redbg2)}
+.btn:disabled{background:var(--raised);color:var(--t4);pointer-events:none}
+.chipb{position:relative;height:32px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
+.chipb::before{content:"";position:absolute;inset:-4px 0}
+.chipb:hover,.chipb[aria-pressed=true],.chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}
+.chipb .i{width:14px;height:14px}
+.spin{animation:w3-spin .9s linear infinite}
+@keyframes w3-spin{to{rotate:360deg}}
+.tl{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--raised);color:var(--t2)}
+.tl svg{width:20px;height:20px;display:block}
+.tl .i{width:16px;height:16px}
+.tl.purple{background:var(--purplebg);color:var(--purple)}
+.av{width:34px;height:34px;border-radius:50%;flex:none;object-fit:cover;outline:1px solid rgb(255 255 255/.1);outline-offset:-1px}
+.stack{display:inline-flex;align-items:center;gap:6px;font-weight:500}
+.stack span{display:inline-flex}
+.stack img{width:20px;height:20px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px var(--surface)}
+.stack img+img{margin-left:-6px}
+.lg{display:inline-grid;place-items:center;width:14px;height:14px;flex:none}
+.lg svg{width:14px;height:14px;display:block}
+.st{display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;font-weight:500;white-space:nowrap;flex:none;color:var(--t2)}
+.st .i{width:12px;height:12px}
+.st.ok{color:var(--green)}.st.warn{color:var(--amber)}.st.bad{color:var(--red)}
+.kv{display:flex;flex-direction:column;gap:10px;margin:10px 0 0;padding:0;list-style:none}
+.kv li{display:flex;align-items:center;gap:8px;font-size:14px;line-height:18px}
+.kv li>.i{color:var(--t2)}
+.kv .k{flex:1}
+.kv b{font-weight:500;text-align:right}
+.kv .m{font:400 14px/18px var(--mono)}
+.kv .bad{color:var(--red)}.kv .warn{color:var(--amber)}.kv .mut{color:var(--t2)}
+.lb .ok{color:var(--green)}.lb .warn{color:var(--amber)}.lb .bad{color:var(--red)}
+.lb .app{display:inline-flex;align-items:center;gap:6px}
+.note{display:flex;align-items:center;gap:12px}
+.nt{flex:1;display:flex;flex-direction:column;gap:2px}
+.purple{background:var(--purplebg);color:var(--purple)}
+.chk{display:flex;align-items:center;gap:8px;width:100%;padding:0;border:0;background:none;color:var(--t1);font-size:14px;line-height:18px;text-align:left;cursor:pointer}
+.chk .bx{position:relative;width:16px;height:16px;border-radius:5px;box-shadow:inset 0 0 0 1.5px var(--t4);display:grid;place-items:center;flex:none;transition:background-color .15s ease-out,box-shadow .15s ease-out}
+.chk .bx::before{content:"";position:absolute;inset:-8px}
+.chk .bx .i{width:12px;height:12px;color:var(--on-accent);opacity:0;scale:.6;transition:opacity .15s ease-out,scale .2s var(--out)}
+.chk:hover .bx{box-shadow:inset 0 0 0 1.5px var(--t2)}
+.chk[aria-checked=true] .bx{background:var(--accent);box-shadow:none}
+.chk[data-tone=green][aria-checked=true] .bx{background:var(--green)}
+.chk[data-tone=red][aria-checked=true] .bx{background:var(--red)}
+.chk[data-tone] .bx .i{color:#111}
+.chk[aria-checked=true] .bx .i{opacity:1;scale:1}
+.chk:disabled{cursor:default}
+.in{display:block;width:100%;height:40px;padding:0 14px;border:0;outline:0;border-radius:12px;background:var(--raised);color:var(--t1);font-size:14px;line-height:18px;transition:box-shadow .15s ease-out}
+.in::placeholder{color:var(--t2)}
+.in:focus{box-shadow:inset 0 0 0 1px var(--t2),0 0 0 3px rgb(255 255 255/.06)}
+textarea.in{height:auto;min-height:76px;padding:11px 14px;resize:none;font-family:inherit}
+@media (pointer:coarse){.in{font-size:16px}}
+.seg{display:flex;padding:3px;border-radius:999px;background:var(--canvas)}
+.seg button{position:relative;flex:1;height:30px;padding:0 10px;border:0;border-radius:999px;background:none;color:var(--t2);font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap;transition:background-color .15s ease-out,color .15s ease-out}
+.seg button:hover{color:var(--t1)}
+.seg button[aria-checked=true]{background:var(--raised);color:var(--t1)}
+.chip{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);font-size:12px;line-height:16px;font-weight:500;white-space:nowrap}
+.chip .i{width:12px;height:12px}
+button.chip{cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
+button.chip:hover{background:var(--hover);color:var(--t1)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.segs{display:flex;gap:3px}
+.segs i{flex:1;height:8px;border-radius:4px;background:var(--raised);transition:background-color .3s ease-out}
+.box{padding:12px;border-radius:14px;background:var(--raised);color:var(--t2);font-size:12px;line-height:16px}
+.hdr{display:flex;align-items:center;gap:8px}
+.x{position:relative;width:22px;height:22px;padding:0;border:0;border-radius:50%;background:var(--raised);color:var(--t2);display:grid;place-items:center;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
+.x::before{content:"";position:absolute;inset:-9px}
+.x:hover{background:var(--hover);color:var(--t1)}
+.x .i{width:12px;height:12px}
+.enter{animation:ai-in .26s var(--out) both}
+@keyframes ai-in{from{opacity:0;translate:0 4px}}
+.prev{display:flex;flex-direction:column;gap:6px}
+.prev p{margin:0}
+.more{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s var(--out)}
+.more.open{grid-template-rows:1fr}
+.more>div{overflow:hidden;display:flex;flex-direction:column;gap:6px}
+.tog{align-self:flex-start;margin-top:2px;padding:0;border:0;background:none;color:var(--t1);font-size:12px;line-height:16px;font-weight:500;cursor:pointer}
+.tog:hover{text-decoration:underline;text-underline-offset:.2em}
+.gone{font:400 12px/16px var(--mono);color:var(--t2);text-decoration:line-through;text-decoration-color:var(--red)}
+.box .sm{color:var(--t4)}
+.reply{display:flex;flex-direction:column;gap:10px}
+</style>
+<main>
+<header>
+  <h1>Action approval</h1>
+  <p>Asks before an agent does something that matters. It says what will happen, where and to whom, shows the actual content, matches the warning to the risk, and lets low-risk actions be allowed for the rest of the run instead of asking every time. Everything below works.</p>
+  <div class="try">
+    <span>Switch between Send email, Delete rows and Read files</span>
+    <span>Tick Allow for the rest of this run, then approve</span>
+    <span>Press Deny and tell the agent what to do instead</span>
+    <span><kbd class="kbd k">Esc</kbd> deny</span>
+  </div>
+</header>
+<div class="demo">
+  <div class="ctl" id="kinds" role="group" aria-label="Sample action">
+    <button class="chipb" data-kind="email">Send email</button>
+    <button class="chipb" data-kind="del">Delete rows</button>
+    <button class="chipb" data-kind="read">Read files</button>
+  </div>
+  <section class="card" id="card" aria-label="Approve action">
+    <div class="hd"><h2 id="title">Approve action</h2><span id="pill"></span></div>
+    <div class="panel" id="panel"></div>
+    <div class="ft" id="ft"></div>
+  </section>
+  <p class="log" id="log" aria-live="polite"></p>
+</div>
+</main>
+
+<script>
+{
+/* Phosphor icons (regular), app logos from Simple Icons (CC0), inlined so the file works offline */
+const I={"robot":"<path class=\"f\" d=\"M200,48H136V16a8,8,0,0,0-16,0V48H56A32,32,0,0,0,24,80V192a32,32,0,0,0,32,32H200a32,32,0,0,0,32-32V80A32,32,0,0,0,200,48Zm16,144a16,16,0,0,1-16,16H56a16,16,0,0,1-16-16V80A16,16,0,0,1,56,64H200a16,16,0,0,1,16,16Zm-52-56H92a28,28,0,0,0,0,56h72a28,28,0,0,0,0-56Zm-24,16v24H116V152ZM80,164a12,12,0,0,1,12-12h8v24H92A12,12,0,0,1,80,164Zm84,12h-8V152h8a12,12,0,0,1,0,24ZM72,108a12,12,0,1,1,12,12A12,12,0,0,1,72,108Zm88,0a12,12,0,1,1,12,12A12,12,0,0,1,160,108Z\"/>","paper-plane-tilt":"<path class=\"f\" d=\"M227.32,28.68a16,16,0,0,0-15.66-4.08l-.15,0L19.57,82.84a16,16,0,0,0-2.49,29.8L102,154l41.3,84.87A15.86,15.86,0,0,0,157.74,248q.69,0,1.38-.06a15.88,15.88,0,0,0,14-11.51l58.2-191.94c0-.05,0-.1,0-.15A16,16,0,0,0,227.32,28.68ZM157.83,231.85l-.05.14,0-.07-40.06-82.3,48-48a8,8,0,0,0-11.31-11.31l-48,48L24.08,98.25l-.07,0,.14,0L216,40Z\"/>","envelope-simple":"<path class=\"f\" d=\"M224,48H32a8,8,0,0,0-8,8V192a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A8,8,0,0,0,224,48ZM203.43,64,128,133.15,52.57,64ZM216,192H40V74.19l82.59,75.71a8,8,0,0,0,10.82,0L216,74.19V192Z\"/>","paperclip":"<path class=\"f\" d=\"M209.66,122.34a8,8,0,0,1,0,11.32l-82.05,82a56,56,0,0,1-79.2-79.21L147.67,35.73a40,40,0,1,1,56.61,56.55L105,193A24,24,0,1,1,71,159L154.3,74.38A8,8,0,1,1,165.7,85.6L82.39,170.31a8,8,0,1,0,11.27,11.36L192.93,81A24,24,0,1,0,159,47L59.76,147.68a40,40,0,1,0,56.53,56.62l82.06-82A8,8,0,0,1,209.66,122.34Z\"/>","trash":"<path class=\"f\" d=\"M216,48H176V40a24,24,0,0,0-24-24H104A24,24,0,0,0,80,40v8H40a8,8,0,0,0,0,16h8V208a16,16,0,0,0,16,16H192a16,16,0,0,0,16-16V64h8a8,8,0,0,0,0-16ZM96,40a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8v8H96Zm96,168H64V64H192ZM112,104v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Zm48,0v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Z\"/>","table":"<path class=\"f\" d=\"M224,48H32a8,8,0,0,0-8,8V192a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A8,8,0,0,0,224,48ZM40,112H80v32H40Zm56,0H216v32H96ZM216,64V96H40V64ZM40,160H80v32H40Zm176,32H96V160H216v32Z\"/>","arrow-clockwise":"<path class=\"f\" d=\"M240,56v48a8,8,0,0,1-8,8H184a8,8,0,0,1,0-16H211.4L184.81,71.64l-.25-.24a80,80,0,1,0-1.67,114.78,8,8,0,0,1,11,11.63A95.44,95.44,0,0,1,128,224h-1.32A96,96,0,1,1,195.75,60L224,85.8V56a8,8,0,1,1,16,0Z\"/>","eye":"<path class=\"f\" d=\"M247.31,124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57,61.26,162.88,48,128,48S61.43,61.26,36.34,86.35C17.51,105.18,9,124,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208s66.57-13.26,91.66-38.34c18.83-18.83,27.3-37.61,27.65-38.4A8,8,0,0,0,247.31,124.76ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.47,133.47,0,0,1,25,128,133.33,133.33,0,0,1,48.07,97.25C70.33,75.19,97.22,64,128,64s57.67,11.19,79.93,33.25A133.46,133.46,0,0,1,231.05,128C223.84,141.46,192.43,192,128,192Zm0-112a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Z\"/>","folder-simple":"<path class=\"f\" d=\"M216,72H130.67L102.93,51.2a16.12,16.12,0,0,0-9.6-3.2H40A16,16,0,0,0,24,64V200a16,16,0,0,0,16,16H216.89A15.13,15.13,0,0,0,232,200.89V88A16,16,0,0,0,216,72Zm0,128H40V64H93.33L123.2,86.4A8,8,0,0,0,128,88h88Z\"/>","pencil-simple":"<path class=\"f\" d=\"M227.31,73.37,182.63,28.68a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31L227.31,96a16,16,0,0,0,0-22.63ZM92.69,208H48V163.31l88-88L180.69,120ZM192,108.68,147.31,64l24-24L216,84.68Z\"/>","hand-palm":"<path class=\"f\" d=\"M188,88a27.75,27.75,0,0,0-12,2.71V60a28,28,0,0,0-41.36-24.6A28,28,0,0,0,80,44v6.71A27.75,27.75,0,0,0,68,48,28,28,0,0,0,40,76v76a88,88,0,0,0,176,0V116A28,28,0,0,0,188,88Zm12,64a72,72,0,0,1-144,0V76a12,12,0,0,1,24,0v44a8,8,0,0,0,16,0V44a12,12,0,0,1,24,0v68a8,8,0,0,0,16,0V60a12,12,0,0,1,24,0v68.67A48.08,48.08,0,0,0,120,176a8,8,0,0,0,16,0,32,32,0,0,1,32-32,8,8,0,0,0,8-8V116a12,12,0,0,1,24,0Z\"/>","circle-notch":"<path class=\"f\" d=\"M232,128a104,104,0,0,1-208,0c0-41,23.81-78.36,60.66-95.27a8,8,0,0,1,6.68,14.54C60.15,61.59,40,93.27,40,128a88,88,0,0,0,176,0c0-34.73-20.15-66.41-51.34-80.73a8,8,0,0,1,6.68-14.54C208.19,49.64,232,87,232,128Z\"/>","check":"<path class=\"f\" d=\"M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z\"/>","check-circle":"<path class=\"f\" d=\"M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z\"/>","x-circle":"<path class=\"f\" d=\"M165.66,101.66,139.31,128l26.35,26.34a8,8,0,0,1-11.32,11.32L128,139.31l-26.34,26.35a8,8,0,0,1-11.32-11.32L116.69,128,90.34,101.66a8,8,0,0,1,11.32-11.32L128,116.69l26.34-26.35a8,8,0,0,1,11.32,11.32ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z\"/>","warning":"<path class=\"f\" d=\"M236.8,188.09,149.35,36.22h0a24.76,24.76,0,0,0-42.7,0L19.2,188.09a23.51,23.51,0,0,0,0,23.72A24.35,24.35,0,0,0,40.55,224h174.9a24.35,24.35,0,0,0,21.33-12.19A23.51,23.51,0,0,0,236.8,188.09ZM222.93,203.8a8.5,8.5,0,0,1-7.48,4.2H40.55a8.5,8.5,0,0,1-7.48-4.2,7.59,7.59,0,0,1,0-7.72L120.52,44.21a8.75,8.75,0,0,1,15,0l87.45,151.87A7.59,7.59,0,0,1,222.93,203.8ZM120,144V104a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,180Z\"/>","shield-check":"<path class=\"f\" d=\"M208,40H48A16,16,0,0,0,32,56v56c0,52.72,25.52,84.67,46.93,102.19,23.06,18.86,46,25.26,47,25.53a8,8,0,0,0,4.2,0c1-.27,23.91-6.67,47-25.53C198.48,196.67,224,164.72,224,112V56A16,16,0,0,0,208,40Zm0,72c0,37.07-13.66,67.16-40.6,89.42A129.3,129.3,0,0,1,128,223.62a128.25,128.25,0,0,1-38.92-21.81C61.82,179.51,48,149.3,48,112l0-56,160,0ZM82.34,141.66a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32l-56,56a8,8,0,0,1-11.32,0Z\"/>","shield-warning":"<path class=\"f\" d=\"M120,136V96a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm8,48a12,12,0,1,0-12-12A12,12,0,0,0,128,184ZM224,56v56c0,52.72-25.52,84.67-46.93,102.19-23.06,18.86-46,25.27-47,25.53a8,8,0,0,1-4.2,0c-1-.26-23.91-6.67-47-25.53C57.52,196.67,32,164.72,32,112V56A16,16,0,0,1,48,40H208A16,16,0,0,1,224,56Zm-16,0L48,56l0,56c0,37.3,13.82,67.51,41.07,89.81A128.25,128.25,0,0,0,128,223.62a129.3,129.3,0,0,0,39.41-22.2C194.34,179.16,208,149.07,208,112Z\"/>"};
+const LOGO={"gmail":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path fill=\"#EA4335\" d=\"M24 5.457v13.909c0 .904-.732 1.636-1.636 1.636h-3.819V11.73L12 16.64l-6.545-4.91v9.273H1.636A1.636 1.636 0 0 1 0 19.366V5.457c0-2.023 2.309-3.178 3.927-1.964L5.455 4.64 12 9.548l6.545-4.91 1.528-1.145C21.69 2.28 24 3.434 24 5.457z\"/></svg>","sheets":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path fill=\"#34A853\" d=\"M11.318 12.545H7.91v-1.909h3.41v1.91zM14.728 0v6h6l-6-6zm1.363 10.636h-3.41v1.91h3.41v-1.91zm0 3.273h-3.41v1.91h3.41v-1.91zM20.727 6.5v15.864c0 .904-.732 1.636-1.636 1.636H4.909a1.636 1.636 0 0 1-1.636-1.636V1.636C3.273.732 4.005 0 4.909 0h9.318v6.5h6.5zm-3.273 2.773H6.545v7.909h10.91v-7.91zm-6.136 4.636H7.91v1.91h3.41v-1.91z\"/></svg>","drive":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path fill=\"#4285F4\" d=\"M12.01 1.485c-2.082 0-3.754.02-3.743.047.01.02 1.708 3.001 3.774 6.62l3.76 6.574h3.76c2.081 0 3.753-.02 3.742-.047-.005-.02-1.708-3.001-3.775-6.62l-3.76-6.574zm-4.76 1.73a789.828 789.861 0 0 0-3.63 6.319L0 15.868l1.89 3.298 1.885 3.297 3.62-6.335 3.618-6.33-1.88-3.287C8.1 4.704 7.255 3.22 7.25 3.214zm2.259 12.653-.203.348c-.114.198-.96 1.672-1.88 3.287a423.93 423.948 0 0 1-1.698 2.97c-.01.026 3.24.042 7.222.042h7.244l1.796-3.157c.992-1.734 1.85-3.23 1.906-3.323l.104-.167h-7.249z\"/></svg>"};
+const AV={"omar":"data:image/webp;base64,UklGRjwDAABXRUJQVlA4IDADAAAQEgCdASpQAFAAPpFAm0ilo6KhKlQMOLASCWUA0XiNvr0Yotn+HvEXOKCgUvXHeOMGxKUyDlr4lv7Rvm08w//QpwHP8kDSw8FADR6MeCGi9+66o1T1FmpgqJehmwboUKmVvnTaqDiqdiTcj8CEgiYvaV5RdmDqFgPJbE3rxDB4m3IDzyzYQ0CFmSL8LFJig4FuOBF/wDeqoAAA/v1QyJz5nuRC/9cgT0+JwBPufpyOGJaZmwKmmzeDm+TXXtqD5pn9+xUSLj9vZv2bv9G/SIdPe35CI4D9nRIb8ZmeBWIftKUKeZNgfBO+weYcMUHaw69KB35vvhSxxjwghxkaIwPveNnVQvnGH8RdU1i5NXzf4Y5Z5PW7unJlvfKV/9aXXJA6zOGVEc9VLbi7Y4gKx+zYv90Xp83uEMTscYdYIjQNw1LV+XYfqJCt36PcrlV2lE9sIm8WHtMm9oKh9J0mAAtdJ+YT/xaXOhRx93LIDTxjfu8d0iOnidB7UWoCvvkmsSOLXyy6Tt0mq8CUIWsm8vfHVsOumioOsfmjxkNL3ZZhh0rFMdh4K1I2bqAT6qxjCaAYVJ5pJHhZ/BD4mdpmYxDCu/EXc5ykmvM6pMNlmM4aT+fuinPIUZt/XIHfXTyInTwC25XUjAQl6X2HeJ4f5fk84Rp3pe+nuyFBkQzUPThqxiovLC1Y89GpDtgkKaWk9P2cdIneHN/nkadqPPMatP9N4haPp8t4kSYzbBqW9lCT96qO5l4bMaDwoCbxeO3f6MjCz/eUOdrL5epl7kae0o2HdVn5jfusblHFsuNKkAk5PGVLi5YNxw8QNB9fKW88Fx+Y+v4LdibuQNciBixz2OS7TnMtOjEn1tRorzX0JsYTRyEXtg5OiARIwMN57lcn/GlNwy//7BjF7CmRMDunF0hSZHl4iiAuhndDLbW/SmQLu0NnIPz4cx2WJD7gdGA+GJceViLSHzTRDyQ+hr6WiHefXeL/6vjqorUfIFt5/ht0mmz3skV2r6sIyNwUbETOnKo+ee+vX4Zp3UFE5WjwXDaFbCfMratD+ZRHkYdn6jE8h6OQsKpT713Ml4sRUud0AAA=","priya":"data:image/webp;base64,UklGRvgDAABXRUJQVlA4IOwDAACwFQCdASpQAFAAPpE4lkeloyIhMLdt+LASCUAX5fE6PClhRYCIwvp38xzEUVBpuAKwvnRaoPM3YXoEjBnwF/zQnAgK9HqJOvaJ6iFix+B8FeoBdZkeKz9+Q1z7JzUcL8Sr0J5ctmJ97U9twaeK4vBGQU9cXT6lZP5+Jbiuq5GHxYdN94ti30xKaSaEmUgyOlx+y9LwZYskudj+ummsz0dVQy9PdXjRtEwOCuYUAFerh4CQVW6iQAD+/JEZuXWyDzIsLaZ38wm7XkWJ2LmEfTGd0c0CanLMLtwuWtp2s2hMjGKr2E55KCe3xZpmH7HAY0nnpWecvMAbgYjiQeLmNGWO2MjpZ6Is/qf6qB5oug8BOVN2zK3gzQWbRtd4Y2mCaGneWG17LwTkgMQOGxN1mOfx+CzaVlkNn5QOa+UaNzawFv+bQuZrFPUiGl9MKx3CmV9J0bGDOfSCYne3oisU5Bvt9CacvTaOQOE/uwxSJUTtcCaT5cl63YH5sQuZ0r6lgaThU0R7rTYJ5XOhn5BPp5d7oREkDQswBMLpvH+HOFvqzQpyD3+30AHBcNu20LcCuZjkT82H3DoL1iTisrhgkf/VnOnfU6m4PLHdwf7W0Khfcu+IanLg/TSHJSed14/2UByHAbzAM1+UrQpUl2z9MIHv2C09CtCZVyfAOs4k7GEA/6MWbQLJXlJY2qoFGFcywEwOoM/D99AT3Nbadpc4l+TJOfFAeHSCH3iJjT8keyNUfX0XlxP5vqrUONo8YWHY0ncILjstlq+an0U1pM1HaUNZx8sCUWM48YNlhwsBZppALuHQ3iZbi0FsoAbgIqinSsKgjW+Jp3N+9nYu0of9R1lnNzUcBb2zes0ZvVCc6d8Mb4t9jLpI7zpbu1PXcbxFaqvibxyQ3S266fQsrDPippUyRutNRNFtRExTc1TAGWlqKlPUEaka6e/biPX+VaaLDr2MEAw6WHWMMnpeFki2gHEPfVYX0BG6tKXOqWgDwdim1aZelMvnMvdAe8adYFW4J0i5oVShrc/SGbt8Mo8geUSenEuoqRyvLqGZRJa1fuORLeViIJzczbm2qoyvnubbWcU9FMxXo8EnWo+0Dw/kaqw/evDqxBbP1x0j9mefOWEfBNDpc9w0utJaJoirvbJZyjCXlImRfoKsi6U71JGn9/A+8Sm7U5r2NEwFKFvhrX2rlpHNbFagn8mhME9FbkRU3KDNYoLyZNGed3nRm1puiejgOjP1PPYJ7VOESRa1R78qwHAWr4YI8i9dSctk9yl+wvlDty4WnKSnLi7eAytCbT4NXtMYKnxsthpt0x1ZCkOZ39kxM/mTc/Fk4egAAA==","aisha":"data:image/webp;base64,UklGRoAEAABXRUJQVlA4IHQEAADQFgCdASpQAFAAPpE+mkmloyIhKlQLwLASCUAYVneyStfBCoqtXgZKhaNjV32A1/wEMWeRN8WE7/S5NGkaYOyn7cVy0nCN51qTiMO0W74rlwjpP5oMhcb1lhOi3IxYCcbzV6xJ4+tdkDKtqvQxhv7kGb5ejLe3/78RbbaPoz2o2vjNeFJurSpGpSbW0C/F9MYioTrcw7KZXpqIM68oJv8mHrairrdcw6k/7x54RS3vxOy61TU5TxlUHdkhYQu1qAD+959c6MhGnBRXjwDiwYokmIDfahdWXGOH/VujDXY29PtQqlQMcbAK8WUJkr8CIsL0Op9bo2gFc5Af++P/d3DuXWww6rnXZ1j6mLiauu59OeH5TL1KQ/Lv+962LcHZ2WM4GWfAULx9q0JPxMqu53plnZMycRA4QH30IlQoCdIPRuT7SiRS4xvf8QzVMG61gLHsu28UI1akD6g8fbxVsu1f8CRQ5SQrIihvBEYPt6bO05FaWlFLzfcNATfdn9kJrE3wf9Z0yWuhu6elOJXUT1Ia9jQ3K44LAEVWKILZNbYj32hxWouBzSlUpyYzVWZpNKXRcXLMnpJW+ZQc7HO/cXmjBGDWQu9NeWZ8i7fJn9oipOGE0cQxNkV9FXJytM151scu0EqmKBmbqdyujGyrjdQWVY7ZNyj7hhdBiWien2D0oT6580DdFCZv52b+6f3O4DInNmoZ752MF8NWKi6ue+61i9rWMhtnE41WsUJqr3bRcFfH/D4rIGYZrix/Bpf9GIp6LVy8a6yEw7MEtqqLRu+C/CXqFk5PqXRN5a+b+fhyElGxkWhzve0ER3jTWco5AEiaE2yG0Xzh6kpBcyumNKUnPbvLAZxBXQf23rGCUr5xlkJxPefngvCNUNa4jxpAO1h6Cm1B+GsT0D0n383dSI1m8Umn8axny2oIA2MDADSz+8IrR1ei5WHIX7Ji0QaYGKR4F6+YtcZ8FobqhO4z/gHLAQllI2erlwKRl2WYXfhP+6rbH+2DC3iYc49g2DHRl3vfdEKhBHgHWGPXlZgfwPYJzle7VxtLnTMLflS/rxeVnNLMxjm9Vlo5BNQs2grLg6dB59CqwY1BqRtgLa7zPrTYXnpHBU0FUUrnM1GgPb0iiHiHQDGQ3UNHMJuO1Uwt7YINiZ+l00WOKm8Ki1W8KE0XiS+VBP0Sb9XnO1aAgS3nTFsvxXn+i0rJ1toaNRjiGFxXrWMzcyxFRWoxrBRklgx5nB8Fk4xMdU1qtNmVTGl+60AVSYDeAwB0+FL00DGd67JCCRTnBsuBDIMEBgyZ5tXh2QPe9BDeKo+TKNVerD7c/PQU7dFXYt3//8dt9Sb92yTZ09OduNC6yqyWuIleGlMUx9U8S5Lwq2KeZZ+TpkDliTGN8RwjuRe0dGcnFwiEnzgM8+prW8pUnb7otgANjccCK34lyeNDbVCHz4edT39FyAVL7W82KmrzIGRNoFkZDhBEHt9+4xBVvTYSp0CGAxb6HIaeyf0zquo8jQSXaeV2xyd+AAA="};
+const ic=(n,c='i')=>`<svg class="${c}" viewBox="0 0 256 256" aria-hidden="true">${I[n]}</svg>`;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- sample actions: swap for the tool calls your agent makes ---------- */
+const ACT={
+ email:{agent:'Research agent',step:'Step 4 of 6 · Investor update',app:['gmail','Gmail'],pill:['Can’t undo','amber','warning'],
+  rows:[['paper-plane-tilt','Send email to',{people:['omar','priya','aisha'],label:'3 investors'}],['envelope-simple','Subject','December update'],['paperclip','Attachment','Dec-metrics.pdf']],
+  preview:{lead:'Hi all, December closed at $84.2k MRR, up 12% on November.',rest:['Two enterprise pilots converted, and runway is now 26 months at the current burn.','The full numbers are in the attached sheet. Happy to talk through any of it on Thursday.','Maya']},
+  scope:'Allow sending email for the rest of this run',go:'Send email',busy:'Sending',
+  done:['Sent','Sent to 3 investors','The agent moved on to step 5 of 6, logging it in the CRM.'],view:'View email'},
+ del:{agent:'Cleanup agent',step:'Step 2 of 3 · Tidy CRM',app:['sheets','Google Sheets'],pill:['Destructive','red','shield-warning'],
+  rows:[['trash','Delete rows','128','bad'],['table','From sheet','Customers'],['arrow-clockwise','Undo','Version history only']],
+  gone:['Acme Corp · churned 2023','Bluefin Ltd · churned 2023','Corvid Inc · duplicate'],more:'+125 more rows',
+  note:['shield-warning','red','Asks every time','Deleting can’t be allowed for a whole run, so each delete asks again.'],
+  go:'Delete 128 rows',danger:true,busy:'Deleting',
+  done:['Deleted','Deleted 128 rows','Restore them from the sheet’s version history if you need them back.'],view:'Open sheet'},
+ read:{agent:'Research agent',step:'Step 2 of 6 · Investor update',app:['drive','Google Drive'],pill:['Read only','green','shield-check'],
+  rows:[['eye','Read','4 files'],['folder-simple','In folder','Board updates'],['pencil-simple','Changes anything','No']],
+  scope:'Allow reading this folder for the rest of this run',scopeOn:true,go:'Allow',busy:'Allowing',
+  done:['Allowed','Read 4 files in Board updates','The agent moved on to step 3 of 6.'],view:'See files'}
+};
+
+let kind='email',status='idle',scope=false,open=false,timer=0;
+const say=t=>{$('#log').textContent=t;};
+const pill=(t,c,i)=>`<span class="pill ${c}">${ic(i,'i'+(i==='circle-notch'?' spin':''))}${esc(t)}</span>`;
+const btn=(cls,label,attrs='')=>`<button class="btn ${cls}" ${attrs}>${label}</button>`;
+const people=p=>`<span class="stack"><span>${p.people.map(k=>`<img src="${AV[k]}" alt="">`).join('')}</span>${esc(p.label)}</span>`;
+
+function render(anim){
+  const a=ACT[kind];
+  const titles={idle:'Approve action',busy:'Approve action',done:'Action approved',denied:'Action denied',replied:'Action denied'};
+  $('#title').textContent=titles[status];
+  $('#pill').innerHTML=status==='busy'?pill(a.busy,'','circle-notch'):status==='done'?pill(a.done[0],'green','check'):status==='idle'?pill(...a.pill):pill(kind==='del'?'Not deleted':kind==='read'?'Not read':'Not sent','','x-circle');
+  const agentSt=status==='idle'?`<span class="st warn">${ic('hand-palm')}Waiting</span>`:status==='denied'||status==='replied'?`<span class="st">${ic('hand-palm')}Paused</span>`:`<span class="st">${ic('circle-notch','i spin')}Working</span>`;
+  let h=`<div class="sec rw"><span class="tl">${ic('robot')}</span><div class="gr"><span class="t">${esc(a.agent)}</span><span class="s">${esc(status==='done'?a.step.replace(/Step (\d)/,(m,n)=>'Step '+(+n+1)):a.step)}</span></div>${agentSt}</div>`;
+  if(status==='done'){
+    h+=`<div class="sec note"><span class="tile green">${ic('check-circle')}</span><div class="nt"><b>${esc(a.done[1])}</b><span class="s">${esc(a.done[2])}${scope&&a.scope?' It won’t ask again for this during the run.':''}</span></div></div>`;
+  }else if(status==='denied'||status==='replied'){
+    h+=`<div class="sec note"><span class="tile">${ic('x-circle')}</span><div class="nt"><b>Nothing was ${kind==='del'?'deleted':kind==='read'?'read':'sent'}</b><span class="s">${status==='replied'?'The agent has your note and will try again with it.':'The agent paused here. Tell it what to do instead, or let it skip the step.'}</span></div></div>`;
+    if(status==='denied')h+=`<div class="sec reply"><div class="lb"><b><label for="reply">Tell the agent</label></b><span>Optional</span></div><textarea class="in" id="reply" rows="3" placeholder="e.g. Send it only to Omar for now"></textarea></div>`;
+  }else{
+    h+=`<div class="sec"><div class="lb"><b>What it will do</b><span class="app"><span class="lg">${LOGO[a.app[0]]}</span>${esc(a.app[1])}</span></div><ul class="kv">${a.rows.map(([i,k,v,c=''])=>`<li>${ic(i)}<span class="k">${esc(k)}</span>${typeof v==='object'?people(v):`<b class="${c}">${esc(v)}</b>`}</li>`).join('')}</ul></div>`;
+    if(a.preview)h+=`<div class="sec"><div class="box prev"><p>${esc(a.preview.lead)}</p><div class="more${open?' open':''}" id="more"><div>${a.preview.rest.map(p=>`<p>${esc(p)}</p>`).join('')}</div></div><button class="tog" id="tog" aria-expanded="${open}" aria-controls="more">${open?'Show less':'Show full email'}</button></div></div>`;
+    if(a.gone)h+=`<div class="sec"><div class="box prev">${a.gone.map(g=>`<span class="gone">${esc(g)}</span>`).join('')}<span class="sm">${esc(a.more)}</span></div></div>`;
+    if(a.note)h+=`<div class="sec note"><span class="tile ${a.note[1]}">${ic(a.note[0])}</span><div class="nt"><b>${esc(a.note[2])}</b><span class="s">${esc(a.note[3])}</span></div></div>`;
+    if(a.scope)h+=`<div class="sec"><button class="chk" id="scope" role="checkbox" aria-checked="${scope}"${status==='busy'?' disabled':''}><span class="bx">${ic('check')}</span>${esc(a.scope)}</button></div>`;
+  }
+  $('#panel').innerHTML=h;
+  if(anim)$('#panel').querySelectorAll('.sec').forEach((el,i)=>{el.classList.add('enter');el.style.animationDelay=i*30+'ms';});
+  footer();
+}
+function footer(){
+  const a=ACT[kind];let f;
+  if(status==='done')f=btn('secondary',a.view,'id="view"')+btn('primary','Done','id="done"');
+  else if(status==='denied')f=btn('secondary','Skip step','id="skip"')+btn('primary','Send to agent','id="send" disabled');
+  else if(status==='replied')f=btn('primary','Done','id="done"');
+  else if(status==='busy')f=btn('secondary','Deny','disabled')+btn(a.danger?'danger':'primary',`${ic('circle-notch','i spin')}${a.busy}`,'aria-busy="true"');
+  else f=btn('secondary','Deny','id="deny"')+btn(a.danger?'danger':'primary',a.go,'id="go"');
+  $('#ft').innerHTML=f;
+}
+function approve(){
+  if(status!=='idle')return;
+  status='busy';render();say('');
+  /* demo: your tool call runs here */
+  timer=setTimeout(()=>{status='done';render(true);$('#done').focus();say(ACT[kind].done[1]+'.');},1200);
+}
+function deny(){if(status!=='idle')return;status='denied';render(true);$('#reply').focus();say('Denied. Nothing happened.');}
+function setKind(k){
+  clearTimeout(timer);kind=k;status='idle';open=false;scope=!!ACT[k].scopeOn;
+  document.querySelectorAll('#kinds .chipb').forEach(b=>b.setAttribute('aria-pressed',b.dataset.kind===k));
+  render(true);say('');
+}
+$('#kinds').addEventListener('click',e=>{const b=e.target.closest('[data-kind]');if(b)setKind(b.dataset.kind);});
+$('#card').addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.id==='scope'){scope=!scope;t.setAttribute('aria-checked',scope);}
+  if(t.id==='tog'){open=!open;t.setAttribute('aria-expanded',open);t.textContent=open?'Show less':'Show full email';$('#more').classList.toggle('open',open);}
+  if(t.id==='go')approve();
+  if(t.id==='deny')deny();
+  if(t.id==='skip'){status='replied';render(true);say('Skipped. The agent moved on without this step.');}
+  if(t.id==='send'){const v=$('#reply').value.trim();status='replied';render(true);say(`Sent to the agent: “${v}”`);}
+  if(t.id==='view')say(ACT[kind].view+': open it in the app here.');
+  if(t.id==='done')setKind(kind);
+});
+$('#card').addEventListener('input',e=>{if(e.target.id==='reply')$('#send').disabled=!e.target.value.trim();});
+addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&status==='idle'){e.preventDefault();deny();}
+  if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){if(status==='idle')approve();else if(status==='denied'&&!$('#send').disabled)$('#send').click();}
+});
+setKind('email');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clarifying questions prototype</title>
+<meta name="claude:search" content="A working prototype of the questions an AI agent asks before it starts a task. One question at a time with a reason under each, single choice, multiple choice and free text, a best-guess option that fills the rest and marks what it guessed, and a review step before the agent starts. Similar to agent check-ins in AI app builders.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--accent:#fff;--on-accent:#111;--accent-h:color-mix(in oklab,var(--accent) 90%,#000);--page:#08090A;--canvas:#0D0E10;--surface:#161719;--raised:#212326;--hover:#2A2C30;--active:#33363A;--line:rgb(255 255 255/.1);--div:rgb(255 255 255/.07);--hair:1px;--mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,monospace;--ring:rgb(255 255 255/.09);--ring2:rgb(255 255 255/.16);--t1:#F4F5F7;--t2:#94979C;--t3:#85888D;--t4:#5E6065;--strong:#C4C6CA;--red:#F4858A;--redbg:#3B1C1D;--redbg2:#4A2325;--green:#44C77E;--greenbg:#152C1E;--amber:#D89F3C;--amberbg:#302413;--blue:#83ABF3;--bluebg:#19263F;--purple:#B896F3;--purplebg:#2A203B;--out:cubic-bezier(.22,1,.36,1);--pop:cubic-bezier(.24,1.34,.38,1)}
+@media (min-resolution:2dppx){:root{--hair:.5px}}
+body{margin:0;background:var(--page);color:var(--t1);font:14px/20px Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none;overflow-x:clip}
+*{box-sizing:border-box;min-width:0}
+b,strong{font-weight:500}
+button,input{font:inherit;color:inherit;letter-spacing:inherit}
+button{-webkit-tap-highlight-color:transparent}
+.num{font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid rgb(255 255 255/.55);outline-offset:2px}
+svg.i{width:16px;height:16px;flex:none;display:block;fill:none;stroke:currentColor;stroke-width:16;stroke-linecap:round;stroke-linejoin:round}
+svg.i .f{fill:currentColor;stroke:none}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-property:opacity,background-color,color,box-shadow!important;transition-delay:0s!important}}
+</style>
+<!--lib-embed--><script>{const h=location.hash,r=document.documentElement,set=(a,o)=>{r.style.setProperty('--accent',a);r.style.setProperty('--on-accent',o)};if(h.startsWith('#embed')){r.classList.add('embed');const m=h.match(/#embed-([0-9a-f]{6})-([0-9a-f]{6})/i);if(m)set('#'+m[1],'#'+m[2]);addEventListener('message',e=>{if(e.source===parent&&e.data&&e.data.libAccent)set(...e.data.libAccent)})}}</script><style>.embed main>header{display:none}.embed main{padding:24px 20px 40px!important}</style><!--/lib-embed-->
+</head>
+<body>
+
+<style>
+main{max-width:860px;margin:0 auto;padding:48px 24px 120px}
+header h1{margin:0;font-size:32px;line-height:1.1;font-weight:500;letter-spacing:-.02em}
+header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-width:68ch}
+.try{display:flex;flex-wrap:wrap;gap:8px 18px;margin:16px 0 32px;color:var(--t2)}
+.try span{display:inline-flex;align-items:center;gap:6px}
+.kbd{display:inline-block;min-width:20px;height:18px;padding:0 5px;border-radius:6px;background:var(--active);font:500 12px/18px var(--mono);color:var(--t2);text-align:center;flex:none}
+@media (pointer:coarse){.try .k{display:none}}
+.demo{display:flex;flex-direction:column;align-items:center;gap:16px}
+.ctl{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.fld{width:100%;max-width:404px;height:40px;padding:0 16px;border:0;outline:0;border-radius:999px;background:var(--raised);color:var(--t1);font:12px var(--mono);transition:box-shadow .15s ease}
+.fld::placeholder{color:var(--t2)}
+.fld:focus{box-shadow:inset 0 0 0 1px var(--t2),0 0 0 3px rgb(255 255 255/.08)}
+@media (pointer:coarse){.fld{font-size:16px}}
+.log{min-height:20px;margin:0;color:var(--t3);font-size:12px;text-align:center}
+</style>
+<style>
+.card{width:100%;max-width:404px;display:flex;flex-direction:column;gap:14px;padding:20px 4px 4px;background:var(--canvas);border-radius:28px;box-shadow:inset 0 0 0 1px var(--ring)}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:22px;padding:0 16px}
+.hd h2{margin:0;font-size:16px;line-height:20px;font-weight:500;letter-spacing:-.011em}
+.meta{display:inline-flex;align-items:center;gap:6px;color:var(--t2);font-size:12px;line-height:16px;white-space:nowrap}
+.panel{background:var(--surface);border-radius:24px;padding:4px 16px}
+.sec{padding:14px 0;border-bottom:var(--hair) solid var(--div)}
+.sec:last-child{border-bottom:0}
+.rw{display:flex;align-items:center;gap:12px}
+.gr{flex:1;display:flex;flex-direction:column;gap:3px}
+.t{font-size:16px;line-height:20px;font-weight:500;letter-spacing:-.011em}
+.s{color:var(--t2);font-size:12px;line-height:16px}
+.lb{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;line-height:16px}
+.lb b{font-weight:500}
+.lb span{color:var(--t2);text-align:right}
+.nt b{display:block;font-size:14px;line-height:18px;font-weight:500}
+.pill{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px 0 7px;border-radius:999px;background:var(--raised);color:var(--t2);font-size:12px;font-weight:500;white-space:nowrap}
+.pill .i{width:12px;height:12px}
+.pill .dt{width:6px;height:6px;border-radius:50%;background:currentColor}
+.tile{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex:none;background:var(--raised);color:var(--t2)}
+.green{background:var(--greenbg);color:var(--green)}
+.amber{background:var(--amberbg);color:var(--amber)}
+.red{background:var(--redbg);color:var(--red)}
+.blue{background:var(--bluebg);color:var(--blue)}
+.coin{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:14px;line-height:1;font-weight:500;color:#111;background:var(--c,var(--strong));overflow:hidden;outline:1px solid var(--ring);outline-offset:-1px}
+.coin svg{display:block;width:100%;height:100%}
+.coin.sm{width:16px;height:16px;font-size:10px}
+.ft{display:flex;gap:8px;padding:2px 4px 4px}
+.btn{position:relative;flex:1;height:44px;padding:0 18px;border:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out,scale .1s ease-out}
+.btn:active{scale:.97}
+.primary{background:var(--accent);color:var(--on-accent)}
+.primary:hover{background:var(--accent-h)}
+.secondary{background:var(--raised);color:var(--t1)}
+.secondary:hover{background:var(--hover)}
+.ghost{background:none;color:var(--t2)}
+.ghost:hover{background:var(--raised);color:var(--t1)}
+.danger{background:var(--redbg);color:var(--red)}
+.danger:hover{background:var(--redbg2)}
+.btn:disabled{background:var(--raised);color:var(--t4);pointer-events:none}
+.chipb{position:relative;height:32px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
+.chipb::before{content:"";position:absolute;inset:-4px 0}
+.chipb:hover,.chipb[aria-pressed=true],.chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}
+.chipb .i{width:14px;height:14px}
+.spin{animation:w3-spin .9s linear infinite}
+@keyframes w3-spin{to{rotate:360deg}}
+.tl{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--raised);color:var(--t2)}
+.tl svg{width:20px;height:20px;display:block}
+.tl .i{width:16px;height:16px}
+.tl.purple{background:var(--purplebg);color:var(--purple)}
+.av{width:34px;height:34px;border-radius:50%;flex:none;object-fit:cover;outline:1px solid rgb(255 255 255/.1);outline-offset:-1px}
+.stack{display:inline-flex;align-items:center;gap:6px;font-weight:500}
+.stack span{display:inline-flex}
+.stack img{width:20px;height:20px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px var(--surface)}
+.stack img+img{margin-left:-6px}
+.lg{display:inline-grid;place-items:center;width:14px;height:14px;flex:none}
+.lg svg{width:14px;height:14px;display:block}
+.st{display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;font-weight:500;white-space:nowrap;flex:none;color:var(--t2)}
+.st .i{width:12px;height:12px}
+.st.ok{color:var(--green)}.st.warn{color:var(--amber)}.st.bad{color:var(--red)}
+.kv{display:flex;flex-direction:column;gap:10px;margin:10px 0 0;padding:0;list-style:none}
+.kv li{display:flex;align-items:center;gap:8px;font-size:14px;line-height:18px}
+.kv li>.i{color:var(--t2)}
+.kv .k{flex:1}
+.kv b{font-weight:500;text-align:right}
+.kv .m{font:400 14px/18px var(--mono)}
+.kv .bad{color:var(--red)}.kv .warn{color:var(--amber)}.kv .mut{color:var(--t2)}
+.lb .ok{color:var(--green)}.lb .warn{color:var(--amber)}.lb .bad{color:var(--red)}
+.lb .app{display:inline-flex;align-items:center;gap:6px}
+.note{display:flex;align-items:center;gap:12px}
+.nt{flex:1;display:flex;flex-direction:column;gap:2px}
+.purple{background:var(--purplebg);color:var(--purple)}
+.chk{display:flex;align-items:center;gap:8px;width:100%;padding:0;border:0;background:none;color:var(--t1);font-size:14px;line-height:18px;text-align:left;cursor:pointer}
+.chk .bx{position:relative;width:16px;height:16px;border-radius:5px;box-shadow:inset 0 0 0 1.5px var(--t4);display:grid;place-items:center;flex:none;transition:background-color .15s ease-out,box-shadow .15s ease-out}
+.chk .bx::before{content:"";position:absolute;inset:-8px}
+.chk .bx .i{width:12px;height:12px;color:var(--on-accent);opacity:0;scale:.6;transition:opacity .15s ease-out,scale .2s var(--out)}
+.chk:hover .bx{box-shadow:inset 0 0 0 1.5px var(--t2)}
+.chk[aria-checked=true] .bx{background:var(--accent);box-shadow:none}
+.chk[data-tone=green][aria-checked=true] .bx{background:var(--green)}
+.chk[data-tone=red][aria-checked=true] .bx{background:var(--red)}
+.chk[data-tone] .bx .i{color:#111}
+.chk[aria-checked=true] .bx .i{opacity:1;scale:1}
+.chk:disabled{cursor:default}
+.in{display:block;width:100%;height:40px;padding:0 14px;border:0;outline:0;border-radius:12px;background:var(--raised);color:var(--t1);font-size:14px;line-height:18px;transition:box-shadow .15s ease-out}
+.in::placeholder{color:var(--t2)}
+.in:focus{box-shadow:inset 0 0 0 1px var(--t2),0 0 0 3px rgb(255 255 255/.06)}
+textarea.in{height:auto;min-height:76px;padding:11px 14px;resize:none;font-family:inherit}
+@media (pointer:coarse){.in{font-size:16px}}
+.seg{display:flex;padding:3px;border-radius:999px;background:var(--canvas)}
+.seg button{position:relative;flex:1;height:30px;padding:0 10px;border:0;border-radius:999px;background:none;color:var(--t2);font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap;transition:background-color .15s ease-out,color .15s ease-out}
+.seg button:hover{color:var(--t1)}
+.seg button[aria-checked=true]{background:var(--raised);color:var(--t1)}
+.chip{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);font-size:12px;line-height:16px;font-weight:500;white-space:nowrap}
+.chip .i{width:12px;height:12px}
+button.chip{cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
+button.chip:hover{background:var(--hover);color:var(--t1)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.segs{display:flex;gap:3px}
+.segs i{flex:1;height:8px;border-radius:4px;background:var(--raised);transition:background-color .3s ease-out}
+.box{padding:12px;border-radius:14px;background:var(--raised);color:var(--t2);font-size:12px;line-height:16px}
+.hdr{display:flex;align-items:center;gap:8px}
+.x{position:relative;width:22px;height:22px;padding:0;border:0;border-radius:50%;background:var(--raised);color:var(--t2);display:grid;place-items:center;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
+.x::before{content:"";position:absolute;inset:-9px}
+.x:hover{background:var(--hover);color:var(--t1)}
+.x .i{width:12px;height:12px}
+.enter{animation:ai-in .26s var(--out) both}
+@keyframes ai-in{from{opacity:0;translate:0 4px}}
+.ask{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
+.ask h3{margin:0;font-size:16px;line-height:20px;font-weight:500;letter-spacing:-.011em;text-wrap:balance}
+.opts{display:flex;flex-direction:column;gap:2px;margin:0 -12px}
+.opt{display:flex;align-items:flex-start;gap:10px;width:100%;padding:10px 12px;border:0;border-radius:12px;background:none;color:var(--t1);font-size:14px;line-height:18px;text-align:left;cursor:pointer;transition:background-color .15s ease-out}
+.opt:hover{background:rgb(255 255 255/.03)}
+.opt[aria-checked=true]{background:var(--raised)}
+.opt .tx{flex:1;display:flex;flex-direction:column;gap:2px}
+.opt .tx small{color:var(--t2);font-size:12px;line-height:16px}
+.opt .key{font:12px/18px var(--mono);color:var(--t4)}
+.rd{position:relative;width:16px;height:16px;margin-top:1px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1.5px var(--t4);transition:background-color .15s ease-out,box-shadow .15s ease-out}
+.rd::after{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--on-accent);opacity:0;scale:.3;transition:opacity .15s ease-out,scale .2s var(--out)}
+.opt[aria-checked=true] .rd{background:var(--accent);box-shadow:none}
+.opt[aria-checked=true] .rd::after{opacity:1;scale:1}
+.opt .bx{position:relative;width:16px;height:16px;margin-top:1px;border-radius:5px;box-shadow:inset 0 0 0 1.5px var(--t4);display:grid;place-items:center;flex:none;transition:background-color .15s ease-out}
+.opt .bx .i{width:12px;height:12px;color:var(--on-accent);opacity:0;scale:.6;transition:opacity .15s ease-out,scale .2s var(--out)}
+.opt[aria-checked=true] .bx{background:var(--accent);box-shadow:none}
+.opt[aria-checked=true] .bx .i{opacity:1;scale:1}
+.other{margin:2px 0 6px 38px;width:calc(100% - 50px)}
+.count{display:block;margin-top:8px;font:12px/16px var(--mono);color:var(--t4);text-align:right}
+.ans{display:flex;align-items:flex-start;gap:12px}
+.ans .tx{flex:1;display:flex;flex-direction:column;gap:2px}
+.ans .tx b{font-size:14px;line-height:18px;font-weight:500}
+.ans .tx span{color:var(--t2);font-size:12px;line-height:16px}
+.edit{padding:0;border:0;background:none;color:var(--t2);font-size:12px;line-height:16px;font-weight:500;cursor:pointer;transition:color .15s ease-out}
+.edit:hover{color:var(--t1)}
+.answers{display:flex;flex-direction:column;gap:12px}
+.answers .pill{cursor:pointer}
+.segs i.on{background:var(--accent)}
+</style>
+<main>
+<header>
+  <h1>Clarifying questions</h1>
+  <p>Asks only what the agent can’t work out, one question at a time, with the reason under each. Any question can be skipped with the agent’s best guess, and guesses are marked so they can be checked before it starts. Everything below works.</p>
+  <div class="try">
+    <span>Answer the three questions, then edit one from the review</span>
+    <span>Press Use your best guess on the first question</span>
+    <span><kbd class="kbd k">1</kbd>–<kbd class="kbd k">4</kbd> pick an option, <kbd class="kbd k">↵</kbd> next</span>
+  </div>
+</header>
+<div class="demo">
+  <section class="card" id="card" aria-label="Clarifying questions">
+    <div class="hd"><h2 id="title">A few questions</h2><span id="right"></span></div>
+    <div class="panel" id="panel"></div>
+    <div class="ft" id="ft"></div>
+  </section>
+  <p class="log" id="log" aria-live="polite"></p>
+</div>
+</main>
+
+<script>
+{
+/* Phosphor icons (regular), inlined so the file works offline */
+const I={"sparkle":"<path class=\"f\" d=\"M197.58,129.06,146,110l-19-51.62a15.92,15.92,0,0,0-29.88,0L78,110l-51.62,19a15.92,15.92,0,0,0,0,29.88L78,178l19,51.62a15.92,15.92,0,0,0,29.88,0L146,178l51.62-19a15.92,15.92,0,0,0,0-29.88ZM137,164.22a8,8,0,0,0-4.74,4.74L112,223.85,91.78,169A8,8,0,0,0,87,164.22L32.15,144,87,123.78A8,8,0,0,0,91.78,119L112,64.15,132.22,119a8,8,0,0,0,4.74,4.74L191.85,144ZM144,40a8,8,0,0,1,8-8h16V16a8,8,0,0,1,16,0V32h16a8,8,0,0,1,0,16H184V64a8,8,0,0,1-16,0V48H152A8,8,0,0,1,144,40ZM248,88a8,8,0,0,1-8,8h-8v8a8,8,0,0,1-16,0V96h-8a8,8,0,0,1,0-16h8V72a8,8,0,0,1,16,0v8h8A8,8,0,0,1,248,88Z\"/>","check":"<path class=\"f\" d=\"M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z\"/>","info":"<path class=\"f\" d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm16-40a8,8,0,0,1-8,8,16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176ZM112,84a12,12,0,1,1,12,12A12,12,0,0,1,112,84Z\"/>","rocket-launch":"<path class=\"f\" d=\"M223.85,47.12a16,16,0,0,0-15-15c-12.58-.75-44.73.4-71.41,27.07L132.69,64H74.36A15.91,15.91,0,0,0,63,68.68L28.7,103a16,16,0,0,0,9.07,27.16l38.47,5.37,44.21,44.21,5.37,38.49a15.94,15.94,0,0,0,10.78,12.92,16.11,16.11,0,0,0,5.1.83A15.91,15.91,0,0,0,153,227.3L187.32,193A15.91,15.91,0,0,0,192,181.64V123.31l4.77-4.77C223.45,91.86,224.6,59.71,223.85,47.12ZM74.36,80h42.33L77.16,119.52,40,114.34Zm74.41-9.45a76.65,76.65,0,0,1,59.11-22.47,76.46,76.46,0,0,1-22.42,59.16L128,164.68,91.32,128ZM176,181.64,141.67,216l-5.19-37.17L176,139.31Zm-74.16,9.5C97.34,201,82.29,224,40,224a8,8,0,0,1-8-8c0-42.29,23-57.34,32.86-61.85a8,8,0,0,1,6.64,14.56c-6.43,2.93-20.62,12.36-23.12,38.91,26.55-2.5,36-16.69,38.91-23.12a8,8,0,1,1,14.56,6.64Z\"/>"};
+const ic=(n,c='i')=>`<svg class="${c}" viewBox="0 0 256 256" aria-hidden="true">${I[n]}</svg>`;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- sample questions: the agent writes these before it starts ---------- */
+const QS=[
+ {short:'Month',q:'Which month should the update cover?',why:'So the numbers match what investors saw last time.',type:'one',
+  opts:[['December 2026','Closed yesterday'],['Q4 2026','October to December'],['Last 30 days',''],['Something else…','',true]],guess:0},
+ {short:'Numbers',q:'Which numbers should it include?',why:'Pick any. It pulls each one from Stripe or the finance sheet.',type:'many',
+  opts:[['MRR and growth'],['Burn and runway'],['Headcount'],['New customers']],guess:[0,1]},
+ {short:'Leave out',q:'Anything to leave out?',why:'Optional. It won’t mention these anywhere in the update.',type:'text',max:280,guess:''}
+];
+
+let at=0,view='ask',ans,guessed,other='';
+const say=t=>{$('#log').textContent=t;};
+function reset(){at=0;view='ask';ans=[null,[],''];guessed=[false,false,false];other='';}
+const answered=i=>QS[i].type==='one'?ans[i]!=null&&(!QS[i].opts[ans[i]][2]||other.trim()):QS[i].type==='many'?ans[i].length>0:true;
+const show=i=>{const q=QS[i],a=ans[i];if(q.type==='one')return q.opts[a][2]?other.trim():q.opts[a][0];if(q.type==='many')return a.map(k=>q.opts[k][0]).join(', ').replace(/^(.)/,c=>c).replace(/, ([^,]*)$/,' and $1');return a.trim()||'Nothing';};
+
+function render(anim,focusSel){
+  const g=guessed.some(Boolean);
+  $('#title').textContent=view==='ask'?'A few questions':view==='review'?(g?'Check its guesses':'Check your answers'):'Started';
+  $('#right').innerHTML=view==='ask'?`<span class="meta num">${at+1} of ${QS.length}</span>`:view==='review'?(g?`<span class="pill purple">${ic('sparkle')}Guessed</span>`:`<span class="pill green">${ic('check')}Ready</span>`):`<span class="pill green">${ic('check')}Started</span>`;
+  let h=`<div class="sec rw"><span class="tl purple">${ic('sparkle')}</span><div class="gr"><span class="t">Research agent</span><span class="s">Investor update · ${view==='started'?'running now':'before it starts'}</span></div></div>`;
+  if(view==='ask'){
+    const q=QS[at];
+    h+=`<div class="sec"><div class="segs" aria-hidden="true">${QS.map((_,i)=>`<i class="${i<=at?'on':''}"></i>`).join('')}</div></div>`;
+    h+=`<div class="sec${anim?' enter':''}"><div class="ask"><h3 id="qh">${esc(q.q)}</h3><span class="s">${esc(q.why)}</span></div>`;
+    if(q.type==='text'){
+      h+=`<textarea class="in" id="free" rows="3" maxlength="${q.max}" aria-labelledby="qh" placeholder="e.g. Don’t mention the Bluefin pilot yet">${esc(ans[at])}</textarea><span class="count num" id="count">${ans[at].length} / ${q.max}</span>`;
+    }else{
+      h+=`<div class="opts" role="${q.type==='one'?'radiogroup':'group'}" aria-labelledby="qh">${q.opts.map(([l,d,o],k)=>{const on=q.type==='one'?ans[at]===k:ans[at].includes(k);
+        return `<button class="opt" role="${q.type==='one'?'radio':'checkbox'}" aria-checked="${on}" data-k="${k}">${q.type==='one'?'<span class="rd"></span>':`<span class="bx">${ic('check')}</span>`}<span class="tx">${esc(l)}${d?`<small>${esc(d)}</small>`:''}</span><span class="key">${k+1}</span></button>${o&&on?`<input class="in other" id="other" placeholder="Which period?" value="${esc(other)}" aria-label="Other period">`:''}`;}).join('')}</div>`;
+    }
+    h+='</div>';
+  }else if(view==='review'){
+    h+=`<div class="sec${anim?' enter':''}"><div class="answers">${QS.map((q,i)=>`<div class="ans"><div class="tx"><span>${esc(q.short)}</span><b>${esc(show(i))}</b></div>${guessed[i]?`<button class="pill purple" data-edit="${i}" aria-label="Guessed. Edit ${esc(q.short)}">${ic('sparkle')}Guessed</button>`:`<button class="edit" data-edit="${i}" aria-label="Edit ${esc(q.short)}">Edit</button>`}</div>`).join('')}</div></div>`;
+    h+=g?`<div class="sec note"><span class="tile purple">${ic('sparkle')}</span><div class="nt"><b>Picked from your last update</b><span class="s">Change anything that looks wrong now, or tell it during the run.</span></div></div>`
+        :`<div class="sec note"><span class="tile blue">${ic('info')}</span><div class="nt"><b>It starts as soon as you confirm</b><span class="s">It will still ask before sending anything to investors.</span></div></div>`;
+  }else{
+    h+=`<div class="sec note enter"><span class="tile green">${ic('rocket-launch')}</span><div class="nt"><b>On it</b><span class="s">${esc(show(0))} · ${esc(show(1))}. It will ask before sending anything.</span></div></div>`;
+  }
+  $('#panel').innerHTML=h;
+  const b=(c,l,id,dis)=>`<button class="btn ${c}" id="${id}"${dis?' disabled':''}>${l}</button>`;
+  if(view==='ask'){
+    const q=QS[at],n=q.type==='many'?ans[at].length:0;
+    $('#ft').innerHTML=(at===0?b('ghost','Use your best guess','guess'):b('secondary','Back','back'))+b('primary',at===QS.length-1?'Review answers':q.type==='many'&&n?`Next · ${n} picked`:'Next','next',!answered(at));
+  }else if(view==='review')$('#ft').innerHTML=b('secondary',guessed.some(Boolean)?'Change answers':'Back','back')+b('primary','Start','start');
+  else $('#ft').innerHTML=b('secondary','Ask again','restart')+b('primary','View run','run');
+  if(focusSel)$(focusSel)?.focus();
+}
+function pick(k){
+  const q=QS[at];if(!q||q.type==='text')return;
+  if(q.type==='one')ans[at]=k;else ans[at]=ans[at].includes(k)?ans[at].filter(x=>x!==k):[...ans[at],k].sort();
+  guessed[at]=false;render(false,q.opts[k][2]&&ans[at]===k?'#other':`.opt[data-k="${k}"]`);
+}
+function next(){if(!answered(at))return;if(at<QS.length-1){at++;render(true,'.opt,#free');}else{view='review';render(true);}}
+$('#card').addEventListener('click',e=>{
+  const o=e.target.closest('.opt');if(o){pick(+o.dataset.k);return;}
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.edit!=null){at=+t.dataset.edit;view='ask';render(true,'.opt,#free');return;}
+  if(t.id==='next')next();
+  if(t.id==='back'){if(view==='review'){view='ask';at=guessed.some(Boolean)?guessed.indexOf(true):QS.length-1;}else at--;render(true);}
+  if(t.id==='guess'){QS.forEach((q,i)=>{if(!answered(i)||i>=at){ans[i]=Array.isArray(q.guess)?[...q.guess]:q.guess;guessed[i]=true;}});view='review';render(true);say('Filled in its best guesses. Check them before it starts.');}
+  if(t.id==='start'){view='started';render(true);say('Started the run with these answers.');}
+  if(t.id==='restart'){reset();render(true);say('');}
+  if(t.id==='run')say('View run: open the agent run here.');
+});
+$('#card').addEventListener('input',e=>{
+  if(e.target.id==='free'){ans[at]=e.target.value;guessed[at]=false;$('#count').textContent=`${e.target.value.length} / ${QS[at].max}`;}
+  if(e.target.id==='other'){other=e.target.value;$('#next').disabled=!answered(at);}
+});
+addEventListener('keydown',e=>{
+  if(view!=='ask')return;
+  const typing=/INPUT|TEXTAREA/.test(document.activeElement.tagName);
+  if(!typing&&/^[1-4]$/.test(e.key)){pick(+e.key-1);return;}
+  if(e.key==='Enter'&&(!typing||e.metaKey||e.ctrlKey||document.activeElement.id==='other')){e.preventDefault();next();}
+});
+reset();render(true);
+}
+</script>
+</body>
+</html>

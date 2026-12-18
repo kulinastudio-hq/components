@@ -1,0 +1,176 @@
+import { useEffect, useState, type CSSProperties } from 'react';
+import './agent-questions.css';
+
+/* ---------------------------------------------------------------------------
+   Clarifying questions
+   The questions an agent asks before it starts: one at a time, each with the
+   reason it's asking. Any question can be skipped with the agent's best guess,
+   and guesses are marked on the review step so they can be checked.
+
+   <ClarifyingQuestions questions={…} onStart={answers => …} />
+   Keys: 1–4 pick an option, Enter goes to the next question.
+   No dependencies besides React. Icons are Phosphor, inlined.
+--------------------------------------------------------------------------- */
+
+const I: Record<string, string>={"sparkle":"<path class=\"f\" d=\"M197.58,129.06,146,110l-19-51.62a15.92,15.92,0,0,0-29.88,0L78,110l-51.62,19a15.92,15.92,0,0,0,0,29.88L78,178l19,51.62a15.92,15.92,0,0,0,29.88,0L146,178l51.62-19a15.92,15.92,0,0,0,0-29.88ZM137,164.22a8,8,0,0,0-4.74,4.74L112,223.85,91.78,169A8,8,0,0,0,87,164.22L32.15,144,87,123.78A8,8,0,0,0,91.78,119L112,64.15,132.22,119a8,8,0,0,0,4.74,4.74L191.85,144ZM144,40a8,8,0,0,1,8-8h16V16a8,8,0,0,1,16,0V32h16a8,8,0,0,1,0,16H184V64a8,8,0,0,1-16,0V48H152A8,8,0,0,1,144,40ZM248,88a8,8,0,0,1-8,8h-8v8a8,8,0,0,1-16,0V96h-8a8,8,0,0,1,0-16h8V72a8,8,0,0,1,16,0v8h8A8,8,0,0,1,248,88Z\"/>","check":"<path class=\"f\" d=\"M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z\"/>","info":"<path class=\"f\" d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm16-40a8,8,0,0,1-8,8,16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176ZM112,84a12,12,0,1,1,12,12A12,12,0,0,1,112,84Z\"/>","rocket-launch":"<path class=\"f\" d=\"M223.85,47.12a16,16,0,0,0-15-15c-12.58-.75-44.73.4-71.41,27.07L132.69,64H74.36A15.91,15.91,0,0,0,63,68.68L28.7,103a16,16,0,0,0,9.07,27.16l38.47,5.37,44.21,44.21,5.37,38.49a15.94,15.94,0,0,0,10.78,12.92,16.11,16.11,0,0,0,5.1.83A15.91,15.91,0,0,0,153,227.3L187.32,193A15.91,15.91,0,0,0,192,181.64V123.31l4.77-4.77C223.45,91.86,224.6,59.71,223.85,47.12ZM74.36,80h42.33L77.16,119.52,40,114.34Zm74.41-9.45a76.65,76.65,0,0,1,59.11-22.47,76.46,76.46,0,0,1-22.42,59.16L128,164.68,91.32,128ZM176,181.64,141.67,216l-5.19-37.17L176,139.31Zm-74.16,9.5C97.34,201,82.29,224,40,224a8,8,0,0,1-8-8c0-42.29,23-57.34,32.86-61.85a8,8,0,0,1,6.64,14.56c-6.43,2.93-20.62,12.36-23.12,38.91,26.55-2.5,36-16.69,38.91-23.12a8,8,0,1,1,14.56,6.64Z\"/>"};
+const Icon = ({ n, cls = 'i' }: { n: string; cls?: string }) => (
+  <svg className={cls} viewBox="0 0 256 256" aria-hidden="true" dangerouslySetInnerHTML={{ __html: I[n] }} />
+);
+
+export type Option = { label: string; hint?: string; /** shows a text field for a custom answer */ other?: boolean };
+export type Question =
+  | { id: string; short: string; question: string; why?: string; type: 'one'; options: Option[]; guess: number }
+  | { id: string; short: string; question: string; why?: string; type: 'many'; options: Option[]; guess: number[] }
+  | { id: string; short: string; question: string; why?: string; type: 'text'; max?: number; placeholder?: string; guess: string };
+export type Answer = { value: string; guessed: boolean };
+export type ClarifyingQuestionsProps = {
+  agent: string;
+  /** "Investor update" */
+  task: string;
+  questions: Question[];
+  onStart: (answers: Record<string, Answer>) => void;
+  /** note on the review step, e.g. what still needs approval later */
+  reviewNote?: { title: string; body: string };
+  guessNote?: { title: string; body: string };
+  accent?: string;
+  onAccent?: string;
+};
+
+type Raw = number | null | number[] | string;
+const initial = (q: Question): Raw => (q.type === 'one' ? null : q.type === 'many' ? [] : '');
+const list = (a: string[]) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);
+
+export function ClarifyingQuestions({ agent, task, questions, onStart, reviewNote, guessNote, accent, onAccent }: ClarifyingQuestionsProps) {
+  const [at, setAt] = useState(0);
+  const [view, setView] = useState<'ask' | 'review'>('ask');
+  const [raw, setRaw] = useState<Raw[]>(() => questions.map(initial));
+  const [other, setOther] = useState<Record<string, string>>({});
+  const [guessed, setGuessed] = useState<boolean[]>(() => questions.map(() => false));
+  const vars = { ...(accent ? { '--accent': accent } : {}), ...(onAccent ? { '--on-accent': onAccent } : {}) } as CSSProperties;
+  const q = questions[at];
+
+  const answered = (i: number) => {
+    const Q = questions[i], a = raw[i];
+    if (Q.type === 'one') return a != null && (!Q.options[a as number].other || !!other[Q.id]?.trim());
+    if (Q.type === 'many') return (a as number[]).length > 0;
+    return true;
+  };
+  const shown = (i: number) => {
+    const Q = questions[i], a = raw[i];
+    if (Q.type === 'one') return Q.options[a as number].other ? other[Q.id].trim() : Q.options[a as number].label;
+    if (Q.type === 'many') return list((a as number[]).map(k => Q.options[k].label));
+    return (a as string).trim() || 'Nothing';
+  };
+  const set = (i: number, v: Raw) => {
+    setRaw(r => r.map((x, j) => (j === i ? v : x)));
+    setGuessed(g => g.map((x, j) => (j === i ? false : x)));
+  };
+  const pick = (k: number) => {
+    if (q.type === 'one') set(at, k);
+    else if (q.type === 'many') { const a = raw[at] as number[]; set(at, a.includes(k) ? a.filter(x => x !== k) : [...a, k].sort()); }
+  };
+  const next = () => { if (!answered(at)) return; if (at < questions.length - 1) setAt(at + 1); else setView('review'); };
+  const guess = () => {
+    setRaw(r => r.map((x, i) => (answered(i) && i < at ? x : Array.isArray(questions[i].guess) ? [...(questions[i].guess as number[])] : questions[i].guess)));
+    setGuessed(g => g.map((x, i) => x || !(answered(i) && i < at)));
+    setView('review');
+  };
+  const start = () => onStart(Object.fromEntries(questions.map((Q, i) => [Q.id, { value: shown(i), guessed: guessed[i] }])));
+
+  useEffect(() => {
+    if (view !== 'ask') return;
+    const onKey = (e: KeyboardEvent) => {
+      const typing = /INPUT|TEXTAREA/.test((document.activeElement as HTMLElement)?.tagName ?? '');
+      if (!typing && /^[1-9]$/.test(e.key) && q.type !== 'text' && +e.key <= q.options.length) pick(+e.key - 1);
+      else if (e.key === 'Enter' && (!typing || e.metaKey || e.ctrlKey)) { e.preventDefault(); next(); }
+    };
+    addEventListener('keydown', onKey);
+    return () => removeEventListener('keydown', onKey);
+  });
+
+  const anyGuess = guessed.some(Boolean);
+  const many = q.type === 'many' ? (raw[at] as number[]).length : 0;
+
+  return (
+    <div className="uqs" style={vars}>
+      <section className="card" aria-label="Clarifying questions">
+        <div className="hd">
+          <h2>{view === 'ask' ? 'A few questions' : anyGuess ? 'Check its guesses' : 'Check your answers'}</h2>
+          {view === 'ask' ? <span className="meta num">{at + 1} of {questions.length}</span>
+            : anyGuess ? <span className="pill purple"><Icon n="sparkle" />Guessed</span>
+            : <span className="pill green"><Icon n="check" />Ready</span>}
+        </div>
+        <div className="panel">
+          <div className="sec rw">
+            <span className="tl purple"><Icon n="sparkle" /></span>
+            <div className="gr"><span className="t">{agent}</span><span className="s">{task} · before it starts</span></div>
+          </div>
+          {view === 'ask' ? (
+            <>
+              <div className="sec"><div className="segs" aria-hidden="true">{questions.map((_, i) => <i key={i} className={i <= at ? 'on' : ''} />)}</div></div>
+              <div className="sec enter" key={at}>
+                <div className="ask"><h3 id={`uqs-q${at}`}>{q.question}</h3>{q.why && <span className="s">{q.why}</span>}</div>
+                {q.type === 'text' ? (
+                  <>
+                    <textarea className="in" rows={3} maxLength={q.max ?? 280} aria-labelledby={`uqs-q${at}`} placeholder={q.placeholder}
+                      value={raw[at] as string} onChange={e => set(at, e.target.value)} autoFocus />
+                    <span className="count num">{(raw[at] as string).length} / {q.max ?? 280}</span>
+                  </>
+                ) : (
+                  <div className="opts" role={q.type === 'one' ? 'radiogroup' : 'group'} aria-labelledby={`uqs-q${at}`}>
+                    {q.options.map((o, k) => {
+                      const on = q.type === 'one' ? raw[at] === k : (raw[at] as number[]).includes(k);
+                      return (
+                        <div key={k} style={{ display: 'contents' }}>
+                          <button className="opt" role={q.type === 'one' ? 'radio' : 'checkbox'} aria-checked={on} onClick={() => pick(k)}>
+                            {q.type === 'one' ? <span className="rd" /> : <span className="bx"><Icon n="check" /></span>}
+                            <span className="tx">{o.label}{o.hint && <small>{o.hint}</small>}</span>
+                            <span className="key">{k + 1}</span>
+                          </button>
+                          {o.other && on && <input className="in other" autoFocus aria-label={`${q.short}: other`} value={other[q.id] ?? ''} onChange={e => setOther({ ...other, [q.id]: e.target.value })} />}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="sec enter">
+                <div className="answers">
+                  {questions.map((Q, i) => (
+                    <div className="ans" key={Q.id}>
+                      <div className="tx"><span>{Q.short}</span><b>{shown(i)}</b></div>
+                      {guessed[i]
+                        ? <button className="pill purple" aria-label={`Guessed. Edit ${Q.short}`} onClick={() => { setAt(i); setView('ask'); }}><Icon n="sparkle" />Guessed</button>
+                        : <button className="edit" aria-label={`Edit ${Q.short}`} onClick={() => { setAt(i); setView('ask'); }}>Edit</button>}
+                    </div>
+                  ))}
+                </div>
+              </div>
+              {anyGuess
+                ? <div className="sec note"><span className="tile purple"><Icon n="sparkle" /></span><div className="nt"><b>{guessNote?.title ?? 'These are its best guesses'}</b><span className="s">{guessNote?.body ?? 'Change anything that looks wrong before it starts.'}</span></div></div>
+                : <div className="sec note"><span className="tile blue"><Icon n="info" /></span><div className="nt"><b>{reviewNote?.title ?? 'It starts as soon as you confirm'}</b><span className="s">{reviewNote?.body ?? 'You can still stop it at any step.'}</span></div></div>}
+            </>
+          )}
+        </div>
+        <div className="ft">
+          {view === 'ask' ? (
+            <>
+              {at === 0 ? <button className="btn ghost" onClick={guess}>Use your best guess</button> : <button className="btn secondary" onClick={() => setAt(at - 1)}>Back</button>}
+              <button className="btn primary" disabled={!answered(at)} onClick={next}>{at === questions.length - 1 ? 'Review answers' : many ? `Next · ${many} picked` : 'Next'}</button>
+            </>
+          ) : (
+            <>
+              <button className="btn secondary" onClick={() => { setView('ask'); setAt(anyGuess ? guessed.indexOf(true) : questions.length - 1); }}>{anyGuess ? 'Change answers' : 'Back'}</button>
+              <button className="btn primary" onClick={start}>Start</button>
+            </>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+export default ClarifyingQuestions;

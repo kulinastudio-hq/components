@@ -1,0 +1,177 @@
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import './agent-approval.css';
+
+/* ---------------------------------------------------------------------------
+   Action approval
+   Asks before an agent does something that matters. It says what will happen,
+   where and to whom, shows the content, matches the warning to the risk, and
+   lets low-risk actions be allowed for the rest of the run.
+
+   <ActionApproval action={…} onApprove onDeny />
+   onApprove may return a promise; the button shows progress until it settles.
+   Destructive actions always ask: they get a red button and no "allow for
+   the rest of this run" option. Esc denies, ⌘/Ctrl+Enter approves.
+   No dependencies besides React. Icons are Phosphor, inlined.
+--------------------------------------------------------------------------- */
+
+const I: Record<string, string>={"robot":"<path class=\"f\" d=\"M200,48H136V16a8,8,0,0,0-16,0V48H56A32,32,0,0,0,24,80V192a32,32,0,0,0,32,32H200a32,32,0,0,0,32-32V80A32,32,0,0,0,200,48Zm16,144a16,16,0,0,1-16,16H56a16,16,0,0,1-16-16V80A16,16,0,0,1,56,64H200a16,16,0,0,1,16,16Zm-52-56H92a28,28,0,0,0,0,56h72a28,28,0,0,0,0-56Zm-24,16v24H116V152ZM80,164a12,12,0,0,1,12-12h8v24H92A12,12,0,0,1,80,164Zm84,12h-8V152h8a12,12,0,0,1,0,24ZM72,108a12,12,0,1,1,12,12A12,12,0,0,1,72,108Zm88,0a12,12,0,1,1,12,12A12,12,0,0,1,160,108Z\"/>","hand-palm":"<path class=\"f\" d=\"M188,88a27.75,27.75,0,0,0-12,2.71V60a28,28,0,0,0-41.36-24.6A28,28,0,0,0,80,44v6.71A27.75,27.75,0,0,0,68,48,28,28,0,0,0,40,76v76a88,88,0,0,0,176,0V116A28,28,0,0,0,188,88Zm12,64a72,72,0,0,1-144,0V76a12,12,0,0,1,24,0v44a8,8,0,0,0,16,0V44a12,12,0,0,1,24,0v68a8,8,0,0,0,16,0V60a12,12,0,0,1,24,0v68.67A48.08,48.08,0,0,0,120,176a8,8,0,0,0,16,0,32,32,0,0,1,32-32,8,8,0,0,0,8-8V116a12,12,0,0,1,24,0Z\"/>","circle-notch":"<path class=\"f\" d=\"M232,128a104,104,0,0,1-208,0c0-41,23.81-78.36,60.66-95.27a8,8,0,0,1,6.68,14.54C60.15,61.59,40,93.27,40,128a88,88,0,0,0,176,0c0-34.73-20.15-66.41-51.34-80.73a8,8,0,0,1,6.68-14.54C208.19,49.64,232,87,232,128Z\"/>","check":"<path class=\"f\" d=\"M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z\"/>","check-circle":"<path class=\"f\" d=\"M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z\"/>","x-circle":"<path class=\"f\" d=\"M165.66,101.66,139.31,128l26.35,26.34a8,8,0,0,1-11.32,11.32L128,139.31l-26.34,26.35a8,8,0,0,1-11.32-11.32L116.69,128,90.34,101.66a8,8,0,0,1,11.32-11.32L128,116.69l26.34-26.35a8,8,0,0,1,11.32,11.32ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z\"/>","warning":"<path class=\"f\" d=\"M236.8,188.09,149.35,36.22h0a24.76,24.76,0,0,0-42.7,0L19.2,188.09a23.51,23.51,0,0,0,0,23.72A24.35,24.35,0,0,0,40.55,224h174.9a24.35,24.35,0,0,0,21.33-12.19A23.51,23.51,0,0,0,236.8,188.09ZM222.93,203.8a8.5,8.5,0,0,1-7.48,4.2H40.55a8.5,8.5,0,0,1-7.48-4.2,7.59,7.59,0,0,1,0-7.72L120.52,44.21a8.75,8.75,0,0,1,15,0l87.45,151.87A7.59,7.59,0,0,1,222.93,203.8ZM120,144V104a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,180Z\"/>","shield-check":"<path class=\"f\" d=\"M208,40H48A16,16,0,0,0,32,56v56c0,52.72,25.52,84.67,46.93,102.19,23.06,18.86,46,25.26,47,25.53a8,8,0,0,0,4.2,0c1-.27,23.91-6.67,47-25.53C198.48,196.67,224,164.72,224,112V56A16,16,0,0,0,208,40Zm0,72c0,37.07-13.66,67.16-40.6,89.42A129.3,129.3,0,0,1,128,223.62a128.25,128.25,0,0,1-38.92-21.81C61.82,179.51,48,149.3,48,112l0-56,160,0ZM82.34,141.66a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32l-56,56a8,8,0,0,1-11.32,0Z\"/>","shield-warning":"<path class=\"f\" d=\"M120,136V96a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm8,48a12,12,0,1,0-12-12A12,12,0,0,0,128,184ZM224,56v56c0,52.72-25.52,84.67-46.93,102.19-23.06,18.86-46,25.27-47,25.53a8,8,0,0,1-4.2,0c-1-.26-23.91-6.67-47-25.53C57.52,196.67,32,164.72,32,112V56A16,16,0,0,1,48,40H208A16,16,0,0,1,224,56Zm-16,0L48,56l0,56c0,37.3,13.82,67.51,41.07,89.81A128.25,128.25,0,0,0,128,223.62a129.3,129.3,0,0,0,39.41-22.2C194.34,179.16,208,149.07,208,112Z\"/>","paper-plane-tilt":"<path class=\"f\" d=\"M227.32,28.68a16,16,0,0,0-15.66-4.08l-.15,0L19.57,82.84a16,16,0,0,0-2.49,29.8L102,154l41.3,84.87A15.86,15.86,0,0,0,157.74,248q.69,0,1.38-.06a15.88,15.88,0,0,0,14-11.51l58.2-191.94c0-.05,0-.1,0-.15A16,16,0,0,0,227.32,28.68ZM157.83,231.85l-.05.14,0-.07-40.06-82.3,48-48a8,8,0,0,0-11.31-11.31l-48,48L24.08,98.25l-.07,0,.14,0L216,40Z\"/>","envelope-simple":"<path class=\"f\" d=\"M224,48H32a8,8,0,0,0-8,8V192a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A8,8,0,0,0,224,48ZM203.43,64,128,133.15,52.57,64ZM216,192H40V74.19l82.59,75.71a8,8,0,0,0,10.82,0L216,74.19V192Z\"/>","paperclip":"<path class=\"f\" d=\"M209.66,122.34a8,8,0,0,1,0,11.32l-82.05,82a56,56,0,0,1-79.2-79.21L147.67,35.73a40,40,0,1,1,56.61,56.55L105,193A24,24,0,1,1,71,159L154.3,74.38A8,8,0,1,1,165.7,85.6L82.39,170.31a8,8,0,1,0,11.27,11.36L192.93,81A24,24,0,1,0,159,47L59.76,147.68a40,40,0,1,0,56.53,56.62l82.06-82A8,8,0,0,1,209.66,122.34Z\"/>","trash":"<path class=\"f\" d=\"M216,48H176V40a24,24,0,0,0-24-24H104A24,24,0,0,0,80,40v8H40a8,8,0,0,0,0,16h8V208a16,16,0,0,0,16,16H192a16,16,0,0,0,16-16V64h8a8,8,0,0,0,0-16ZM96,40a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8v8H96Zm96,168H64V64H192ZM112,104v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Zm48,0v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Z\"/>","table":"<path class=\"f\" d=\"M224,48H32a8,8,0,0,0-8,8V192a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A8,8,0,0,0,224,48ZM40,112H80v32H40Zm56,0H216v32H96ZM216,64V96H40V64ZM40,160H80v32H40Zm176,32H96V160H216v32Z\"/>","arrow-clockwise":"<path class=\"f\" d=\"M240,56v48a8,8,0,0,1-8,8H184a8,8,0,0,1,0-16H211.4L184.81,71.64l-.25-.24a80,80,0,1,0-1.67,114.78,8,8,0,0,1,11,11.63A95.44,95.44,0,0,1,128,224h-1.32A96,96,0,1,1,195.75,60L224,85.8V56a8,8,0,1,1,16,0Z\"/>","eye":"<path class=\"f\" d=\"M247.31,124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57,61.26,162.88,48,128,48S61.43,61.26,36.34,86.35C17.51,105.18,9,124,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208s66.57-13.26,91.66-38.34c18.83-18.83,27.3-37.61,27.65-38.4A8,8,0,0,0,247.31,124.76ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.47,133.47,0,0,1,25,128,133.33,133.33,0,0,1,48.07,97.25C70.33,75.19,97.22,64,128,64s57.67,11.19,79.93,33.25A133.46,133.46,0,0,1,231.05,128C223.84,141.46,192.43,192,128,192Zm0-112a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Z\"/>","folder-simple":"<path class=\"f\" d=\"M216,72H130.67L102.93,51.2a16.12,16.12,0,0,0-9.6-3.2H40A16,16,0,0,0,24,64V200a16,16,0,0,0,16,16H216.89A15.13,15.13,0,0,0,232,200.89V88A16,16,0,0,0,216,72Zm0,128H40V64H93.33L123.2,86.4A8,8,0,0,0,128,88h88Z\"/>","pencil-simple":"<path class=\"f\" d=\"M227.31,73.37,182.63,28.68a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31L227.31,96a16,16,0,0,0,0-22.63ZM92.69,208H48V163.31l88-88L180.69,120ZM192,108.68,147.31,64l24-24L216,84.68Z\"/>"};
+export type IconName = string;
+const Icon = ({ n, cls = 'i' }: { n: IconName; cls?: string }) => (
+  <svg className={cls} viewBox="0 0 256 256" aria-hidden="true" dangerouslySetInnerHTML={{ __html: I[n] }} />
+);
+
+export type Risk = 'read-only' | 'cant-undo' | 'destructive';
+export type ActionDetail = {
+  /** a Phosphor icon name from the list above */
+  icon?: IconName;
+  label: string;
+  /** text, or your own node such as a row of avatars */
+  value: ReactNode;
+  tone?: 'bad' | 'warn';
+};
+export type AgentAction = {
+  agent: { name: string; step: string; icon?: ReactNode };
+  app: { name: string; icon?: ReactNode };
+  risk: Risk;
+  details: ActionDetail[];
+  /** what will be sent or changed; long content folds behind "Show all" */
+  preview?: { lead: ReactNode; rest?: ReactNode };
+  /** e.g. "Allow sending email for the rest of this run". Ignored for destructive actions. */
+  rememberLabel?: string;
+  rememberByDefault?: boolean;
+  approveLabel: string;
+  busyLabel?: string;
+  /** what to say once it's done */
+  done: { pill: string; title: string; body: string; viewLabel?: string };
+  /** what didn't happen if it's denied, e.g. "sent" */
+  verb?: string;
+};
+export type ActionApprovalProps = {
+  action: AgentAction;
+  onApprove: (opts: { rememberForRun: boolean }) => void | Promise<unknown>;
+  /** called with the note for the agent, if one was written */
+  onDeny: (note?: string) => void;
+  onView?: () => void;
+  onDone?: () => void;
+  accent?: string;
+  onAccent?: string;
+};
+
+const PILL: Record<Risk, [string, string, IconName]> = {
+  'read-only': ['Read only', 'green', 'shield-check'],
+  'cant-undo': ['Can’t undo', 'amber', 'warning'],
+  destructive: ['Destructive', 'red', 'shield-warning'],
+};
+
+export function ActionApproval({ action: a, onApprove, onDeny, onView, onDone, accent, onAccent }: ActionApprovalProps) {
+  const destructive = a.risk === 'destructive';
+  const [status, setStatus] = useState<'idle' | 'busy' | 'done' | 'denied' | 'replied'>('idle');
+  const [remember, setRemember] = useState(!!a.rememberByDefault);
+  const [open, setOpen] = useState(false);
+  const [note, setNote] = useState('');
+  const replyRef = useRef<HTMLTextAreaElement>(null);
+  const vars = { ...(accent ? { '--accent': accent } : {}), ...(onAccent ? { '--on-accent': onAccent } : {}) } as CSSProperties;
+
+  const approve = async () => {
+    if (status !== 'idle') return;
+    setStatus('busy');
+    try { await onApprove({ rememberForRun: !destructive && remember }); setStatus('done'); } catch { setStatus('idle'); }
+  };
+  const deny = () => { if (status === 'idle') setStatus('denied'); };
+  useEffect(() => { if (status === 'denied') replyRef.current?.focus(); }, [status]);
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && status === 'idle') { e.preventDefault(); deny(); }
+      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && status === 'idle') approve();
+    };
+    addEventListener('keydown', k);
+    return () => removeEventListener('keydown', k);
+  });
+
+  const stopped = status === 'denied' || status === 'replied';
+  const pill = status === 'busy' ? <span className="pill"><Icon n="circle-notch" cls="i spin" />{a.busyLabel ?? 'Working'}</span>
+    : status === 'done' ? <span className="pill green"><Icon n="check" />{a.done.pill}</span>
+    : stopped ? <span className="pill"><Icon n="x-circle" />Not {a.verb ?? 'done'}</span>
+    : <span className={`pill ${PILL[a.risk][1]}`}><Icon n={PILL[a.risk][2]} />{PILL[a.risk][0]}</span>;
+  const agentState = status === 'idle' ? <span className="st warn"><Icon n="hand-palm" />Waiting</span>
+    : stopped ? <span className="st"><Icon n="hand-palm" />Paused</span>
+    : <span className="st"><Icon n="circle-notch" cls="i spin" />Working</span>;
+
+  return (
+    <div className="uap" style={vars}>
+      <section className="card" aria-label="Approve action">
+        <div className="hd"><h2>{status === 'done' ? 'Action approved' : stopped ? 'Action denied' : 'Approve action'}</h2>{pill}</div>
+        <div className="panel">
+          <div className="sec rw">
+            <span className="tl">{a.agent.icon ?? <Icon n="robot" />}</span>
+            <div className="gr"><span className="t">{a.agent.name}</span><span className="s">{a.agent.step}</span></div>
+            {agentState}
+          </div>
+          {status === 'done' ? (
+            <div className="sec note enter">
+              <span className="tile green"><Icon n="check-circle" /></span>
+              <div className="nt"><b>{a.done.title}</b><span className="s">{a.done.body}{!destructive && remember && a.rememberLabel ? ' It won’t ask again for this during the run.' : ''}</span></div>
+            </div>
+          ) : stopped ? <>
+            <div className="sec note enter">
+              <span className="tile"><Icon n="x-circle" /></span>
+              <div className="nt"><b>Nothing was {a.verb ?? 'done'}</b><span className="s">{status === 'replied' ? 'The agent has your note and will try again with it.' : 'The agent paused here. Tell it what to do instead, or let it skip the step.'}</span></div>
+            </div>
+            {status === 'denied' && (
+              <div className="sec reply">
+                <div className="lb"><b><label htmlFor="uap-reply">Tell the agent</label></b><span>Optional</span></div>
+                <textarea ref={replyRef} className="in" id="uap-reply" rows={3} placeholder="e.g. Send it only to Omar for now" value={note} onChange={e => setNote(e.target.value)} />
+              </div>
+            )}
+          </> : <>
+            <div className="sec">
+              <div className="lb"><b>What it will do</b><span className="app">{a.app.icon && <span className="lg">{a.app.icon}</span>}{a.app.name}</span></div>
+              <ul className="kv">
+                {a.details.map(d => <li key={d.label}>{d.icon && <Icon n={d.icon} />}<span className="k">{d.label}</span>{typeof d.value === 'string' ? <b className={d.tone ?? ''}>{d.value}</b> : d.value}</li>)}
+              </ul>
+            </div>
+            {a.preview && (
+              <div className="sec"><div className="box prev">
+                <div>{a.preview.lead}</div>
+                {a.preview.rest && <>
+                  <div className={`more${open ? ' open' : ''}`} id="uap-more"><div>{a.preview.rest}</div></div>
+                  <button className="tog" aria-expanded={open} aria-controls="uap-more" onClick={() => setOpen(!open)}>{open ? 'Show less' : 'Show all'}</button>
+                </>}
+              </div></div>
+            )}
+            {destructive ? (
+              <div className="sec note">
+                <span className="tile red"><Icon n="shield-warning" /></span>
+                <div className="nt"><b>Asks every time</b><span className="s">This can’t be allowed for a whole run, so each one asks again.</span></div>
+              </div>
+            ) : a.rememberLabel && (
+              <div className="sec">
+                <button className="chk" role="checkbox" aria-checked={remember} disabled={status === 'busy'} onClick={() => setRemember(!remember)}>
+                  <span className="bx"><Icon n="check" /></span>{a.rememberLabel}
+                </button>
+              </div>
+            )}
+          </>}
+        </div>
+        <div className="ft">
+          {status === 'done' ? <>
+            {a.done.viewLabel && <button className="btn secondary" onClick={onView}>{a.done.viewLabel}</button>}
+            <button className="btn primary" onClick={onDone}>Done</button>
+          </> : status === 'denied' ? <>
+            <button className="btn secondary" onClick={() => { setStatus('replied'); onDeny(); }}>Skip step</button>
+            <button className="btn primary" disabled={!note.trim()} onClick={() => { setStatus('replied'); onDeny(note.trim()); }}>Send to agent</button>
+          </> : status === 'replied' ? (
+            <button className="btn primary" onClick={onDone}>Done</button>
+          ) : <>
+            <button className="btn secondary" disabled={status === 'busy'} onClick={deny}>Deny</button>
+            <button className={`btn ${destructive ? 'danger' : 'primary'}`} aria-busy={status === 'busy'} onClick={approve}>
+              {status === 'busy' ? <><Icon n="circle-notch" cls="i spin" />{a.busyLabel ?? 'Working'}</> : a.approveLabel}
+            </button>
+          </>}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+export default ActionApproval;

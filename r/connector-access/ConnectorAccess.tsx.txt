@@ -1,0 +1,156 @@
+import { useState, type CSSProperties, type ReactNode } from 'react';
+import './connector-access.css';
+
+/* ---------------------------------------------------------------------------
+   Connector access
+   Connects an app to your agents. Permissions are grouped by what they let an
+   agent do; risky ones are off by default and say what turning them on means.
+   Access can be limited to chosen folders, and once connected it shows who
+   used it, with a disconnect confirm and an expired sign-in state.
+
+   <ConnectorAccess status="request" app={…} groups={…} onAllow={…} />
+   No dependencies besides React. Icons are Phosphor, inlined.
+--------------------------------------------------------------------------- */
+
+const I: Record<string, string>={"check":"<path class=\"f\" d=\"M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z\"/>","x":"<path class=\"f\" d=\"M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z\"/>","warning":"<path class=\"f\" d=\"M236.8,188.09,149.35,36.22h0a24.76,24.76,0,0,0-42.7,0L19.2,188.09a23.51,23.51,0,0,0,0,23.72A24.35,24.35,0,0,0,40.55,224h174.9a24.35,24.35,0,0,0,21.33-12.19A23.51,23.51,0,0,0,236.8,188.09ZM222.93,203.8a8.5,8.5,0,0,1-7.48,4.2H40.55a8.5,8.5,0,0,1-7.48-4.2,7.59,7.59,0,0,1,0-7.72L120.52,44.21a8.75,8.75,0,0,1,15,0l87.45,151.87A7.59,7.59,0,0,1,222.93,203.8ZM120,144V104a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,180Z\"/>","shield-check":"<path class=\"f\" d=\"M208,40H48A16,16,0,0,0,32,56v56c0,52.72,25.52,84.67,46.93,102.19,23.06,18.86,46,25.26,47,25.53a8,8,0,0,0,4.2,0c1-.27,23.91-6.67,47-25.53C198.48,196.67,224,164.72,224,112V56A16,16,0,0,0,208,40Zm0,72c0,37.07-13.66,67.16-40.6,89.42A129.3,129.3,0,0,1,128,223.62a128.25,128.25,0,0,1-38.92-21.81C61.82,179.51,48,149.3,48,112l0-56,160,0ZM82.34,141.66a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32l-56,56a8,8,0,0,1-11.32,0Z\"/>","folder-simple":"<path class=\"f\" d=\"M216,72H130.67L102.93,51.2a16.12,16.12,0,0,0-9.6-3.2H40A16,16,0,0,0,24,64V200a16,16,0,0,0,16,16H216.89A15.13,15.13,0,0,0,232,200.89V88A16,16,0,0,0,216,72Zm0,128H40V64H93.33L123.2,86.4A8,8,0,0,0,128,88h88Z\"/>","robot":"<path class=\"f\" d=\"M200,48H136V16a8,8,0,0,0-16,0V48H56A32,32,0,0,0,24,80V192a32,32,0,0,0,32,32H200a32,32,0,0,0,32-32V80A32,32,0,0,0,200,48Zm16,144a16,16,0,0,1-16,16H56a16,16,0,0,1-16-16V80A16,16,0,0,1,56,64H200a16,16,0,0,1,16,16Zm-52-56H92a28,28,0,0,0,0,56h72a28,28,0,0,0,0-56Zm-24,16v24H116V152ZM80,164a12,12,0,0,1,12-12h8v24H92A12,12,0,0,1,80,164Zm84,12h-8V152h8a12,12,0,0,1,0,24ZM72,108a12,12,0,1,1,12,12A12,12,0,0,1,72,108Zm88,0a12,12,0,1,1,12,12A12,12,0,0,1,160,108Z\"/>","arrow-clockwise":"<path class=\"f\" d=\"M240,56v48a8,8,0,0,1-8,8H184a8,8,0,0,1,0-16H211.4L184.81,71.64l-.25-.24a80,80,0,1,0-1.67,114.78,8,8,0,0,1,11,11.63A95.44,95.44,0,0,1,128,224h-1.32A96,96,0,1,1,195.75,60L224,85.8V56a8,8,0,1,1,16,0Z\"/>","plug":"<path class=\"f\" d=\"M237.66,66.34a8,8,0,0,0-11.32,0L192,100.69,155.31,64l34.35-34.34a8,8,0,1,0-11.32-11.32L144,52.69,117.66,26.34a8,8,0,0,0-11.32,11.32L112.69,44l-53,53a40,40,0,0,0,0,56.57l15.71,15.71L26.34,218.34a8,8,0,0,0,11.32,11.32l49.09-49.09,15.71,15.71a40,40,0,0,0,56.57,0l53-53,6.34,6.35a8,8,0,0,0,11.32-11.32L203.31,112l34.35-34.34A8,8,0,0,0,237.66,66.34ZM147.72,185a24,24,0,0,1-33.95,0L71,142.23a24,24,0,0,1,0-33.95l53-53L200.69,132Z\"/>","key":"<path class=\"f\" d=\"M216.57,39.43A80,80,0,0,0,83.91,120.78L28.69,176A15.86,15.86,0,0,0,24,187.31V216a16,16,0,0,0,16,16H72a8,8,0,0,0,8-8V208H96a8,8,0,0,0,8-8V184h16a8,8,0,0,0,5.66-2.34l9.56-9.57A79.73,79.73,0,0,0,160,176h.1A80,80,0,0,0,216.57,39.43ZM224,98.1c-1.09,34.09-29.75,61.86-63.89,61.9H160a63.7,63.7,0,0,1-23.65-4.51,8,8,0,0,0-8.84,1.68L116.69,168H96a8,8,0,0,0-8,8v16H72a8,8,0,0,0-8,8v16H40V187.31l58.83-58.82a8,8,0,0,0,1.68-8.84A63.72,63.72,0,0,1,96,95.92c0-34.14,27.81-62.8,61.9-63.89A64,64,0,0,1,224,98.1ZM192,76a12,12,0,1,1-12-12A12,12,0,0,1,192,76Z\"/>"};
+const Icon = ({ n, cls = 'i' }: { n: string; cls?: string }) => (
+  <svg className={cls} viewBox="0 0 256 256" aria-hidden="true" dangerouslySetInnerHTML={{ __html: I[n] }} />
+);
+
+export type Permission = { id: string; label: string; hint?: string; defaultOn?: boolean; /** can't be turned off */ required?: boolean };
+export type PermissionGroup = { label: string; note?: string; /** "risky" draws it red and shows `warning` when any is on */ risky?: boolean; warning?: { title: string; body: string }; permissions: Permission[] };
+export type AgentUse = { agent: string; did: string; when: string };
+export type ConnectorStatus = 'request' | 'connected' | 'expired';
+export type ConnectorAccessProps = {
+  status: ConnectorStatus;
+  app: { name: string; logo: ReactNode; account?: string };
+  /** "Research agent wants access" */
+  requester?: string;
+  groups: PermissionGroup[];
+  /** offer "Chosen folders"; leave out for apps without folders */
+  folders?: { all: string; options: string[]; picked?: string[]; onAdd?: () => string | undefined };
+  /** shown in the connected view */
+  usedBy?: AgentUse[];
+  expired?: { title: string; body: string; waiting?: string };
+  onAllow?: (granted: { permissions: string[]; folders: string[] | 'all' }) => void;
+  onCancel?: () => void;
+  onDisconnect?: () => void;
+  onSignIn?: () => void;
+  accent?: string;
+  onAccent?: string;
+};
+
+export function ConnectorAccess({ status, app, requester, groups, folders, usedBy = [], expired, onAllow, onCancel, onDisconnect, onSignIn, accent, onAccent }: ConnectorAccessProps) {
+  const all = groups.flatMap(g => g.permissions);
+  const [on, setOn] = useState<Record<string, boolean>>(() => Object.fromEntries(all.map(p => [p.id, !!(p.defaultOn || p.required)])));
+  const [scope, setScope] = useState<'all' | 'some'>(folders?.picked?.length ? 'some' : 'all');
+  const [picked, setPicked] = useState<string[]>(folders?.picked ?? folders?.options ?? []);
+  const [view, setView] = useState<'main' | 'manage' | 'disconnect'>('main');
+  const vars = { ...(accent ? { '--accent': accent } : {}), ...(onAccent ? { '--on-accent': onAccent } : {}) } as CSSProperties;
+
+  const count = all.filter(p => on[p.id]).length;
+  const riskyOn = groups.find(g => g.risky && g.permissions.some(p => on[p.id]));
+  const editing = status === 'request' || view === 'manage';
+  const title = view === 'disconnect' ? `Disconnect ${app.name}?` : status === 'request' ? `Connect ${app.name}` : app.name;
+  const granted = groups.filter(g => g.permissions.some(p => on[p.id])).map(g => g.label.replace(/^Can /, '')).join(', ');
+
+  return (
+    <div className="ucx" style={vars}>
+      <section className="card" aria-label={title}>
+        <div className="hd">
+          <h2>{title}</h2>
+          {view === 'main' && status === 'connected' && <span className="pill green"><Icon n="check" />Connected</span>}
+          {view === 'main' && status === 'expired' && <span className="pill amber"><Icon n="warning" />Needs sign-in</span>}
+          {onCancel && <button className="x" aria-label="Close" onClick={onCancel}><Icon n="x" /></button>}
+        </div>
+        <div className="panel">
+          <div className="sec app"><span className="lgb">{app.logo}</span><div className="gr"><span className="t">{app.name}</span><span className="s">{status === 'request' ? requester : app.account}</span></div></div>
+
+          {editing && view !== 'disconnect' && (
+            <>
+              <div className="sec">
+                {groups.map(g => (
+                  <div className="grp" key={g.label}>
+                    <div className="gh"><b>{g.label}</b>{g.note && <span>{g.note}</span>}</div>
+                    {g.permissions.map(p => (
+                      <button key={p.id} className="perm" role="checkbox" aria-checked={on[p.id]} data-tone={g.risky ? 'red' : undefined} aria-disabled={p.required || undefined}
+                        onClick={() => !p.required && setOn({ ...on, [p.id]: !on[p.id] })}>
+                        <span className="bx"><Icon n="check" /></span>
+                        <span className="tx">{p.label}{p.hint && <small>{p.hint}</small>}</span>
+                      </button>
+                    ))}
+                  </div>
+                ))}
+              </div>
+              {folders && (
+                <div className="sec">
+                  <div className="gh" style={{ marginBottom: 10 }}><b>Where</b><span>{scope === 'all' ? 'Every file you can open' : `${picked.length} folder${picked.length === 1 ? '' : 's'}`}</span></div>
+                  <div className="seg" role="radiogroup" aria-label="Where it can look">
+                    <button role="radio" aria-checked={scope === 'all'} onClick={() => setScope('all')}>{folders.all}</button>
+                    <button role="radio" aria-checked={scope === 'some'} onClick={() => { setScope('some'); if (!picked.length) setPicked(folders.options); }}>Chosen folders</button>
+                  </div>
+                  {scope === 'some' && (
+                    <div className="fold">
+                      {picked.map(f => (
+                        <span className="fchip" key={f}><Icon n="folder-simple" />{f}
+                          <button aria-label={`Remove ${f}`} onClick={() => { const n = picked.filter(x => x !== f); setPicked(n); if (!n.length) setScope('all'); }}><Icon n="x" /></button>
+                        </span>
+                      ))}
+                      {folders.onAdd && <button className="addf" onClick={() => { const f = folders.onAdd!(); if (f && !picked.includes(f)) setPicked([...picked, f]); }}>Add folder</button>}
+                    </div>
+                  )}
+                </div>
+              )}
+              {riskyOn?.warning
+                ? <div className="sec note enter"><span className="tile red"><Icon n="warning" /></span><div className="nt"><b>{riskyOn.warning.title}</b><span className="s">{riskyOn.warning.body}</span></div></div>
+                : <div className="sec note"><span className="tile green"><Icon n="shield-check" /></span><div className="nt"><b>Only what you tick</b><span className="s">You can change this later in Settings.</span></div></div>}
+            </>
+          )}
+
+          {!editing && view === 'main' && status === 'connected' && (
+            <>
+              <div className="sec"><ul className="kv" style={{ margin: 0 }}>
+                <li><Icon n="key" /><span className="k">Access</span><b className={riskyOn ? 'bad' : ''}>{granted}</b></li>
+                {folders && <li><Icon n="folder-simple" /><span className="k">Where</span><b>{scope === 'all' ? folders.all : picked.join(', ')}</b></li>}
+              </ul></div>
+              {usedBy.length > 0 && (
+                <div className="sec users">
+                  <div className="gh"><b>Used by {usedBy.length} agent{usedBy.length === 1 ? '' : 's'}</b><span>Last 7 days</span></div>
+                  {usedBy.map(u => <div className="rw" key={u.agent}><span className="tl"><Icon n="robot" /></span><div className="gr"><span className="t">{u.agent}</span><span className="s">{u.did}</span></div><time>{u.when}</time></div>)}
+                </div>
+              )}
+            </>
+          )}
+
+          {view === 'main' && status === 'expired' && expired && (
+            <>
+              <div className="sec note enter"><span className="tile amber"><Icon n="key" /></span><div className="nt"><b>{expired.title}</b><span className="s">{expired.body}</span></div></div>
+              {expired.waiting && <div className="sec"><ul className="kv" style={{ margin: 0 }}><li><Icon n="robot" /><span className="k">Waiting on it</span><b className="warn">{expired.waiting}</b></li></ul></div>}
+            </>
+          )}
+
+          {view === 'disconnect' && (
+            <div className="sec note enter"><span className="tile red"><Icon n="plug" /></span><div className="nt">
+              <b>{usedBy.length ? `${usedBy.length} agent${usedBy.length === 1 ? '' : 's'} will lose access` : 'Agents will lose access'}</b>
+              <span className="s">They stop using {app.name} right away. Your files stay where they are.</span></div></div>
+          )}
+        </div>
+        <div className="ft">
+          {editing && view !== 'disconnect' && (
+            <>
+              <button className="btn secondary" onClick={() => (view === 'manage' ? setView('main') : onCancel?.())}>Cancel</button>
+              <button className={`btn ${riskyOn ? 'danger' : 'primary'}`} onClick={() => { onAllow?.({ permissions: all.filter(p => on[p.id]).map(p => p.id), folders: scope === 'all' ? 'all' : picked }); setView('main'); }}>
+                {view === 'manage' ? 'Save' : `Allow ${count} permission${count === 1 ? '' : 's'}`}
+              </button>
+            </>
+          )}
+          {!editing && view === 'main' && status === 'connected' && <><button className="btn secondary" onClick={() => setView('disconnect')}>Disconnect</button><button className="btn primary" onClick={() => setView('manage')}>Manage</button></>}
+          {view === 'main' && status === 'expired' && <><button className="btn secondary" onClick={() => setView('disconnect')}>Disconnect</button><button className="btn primary" onClick={onSignIn}><Icon n="arrow-clockwise" />Sign in again</button></>}
+          {view === 'disconnect' && <><button className="btn secondary" onClick={() => setView('main')}>Keep connected</button><button className="btn danger" onClick={() => { onDisconnect?.(); setView('main'); }}>Disconnect</button></>}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+export default ConnectorAccess;

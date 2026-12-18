@@ -1,0 +1,29 @@
+import { useState } from 'react';
+import { ApiKeys, type ApiKey } from './ApiKeys';
+
+const START: ApiKey[] = [
+  { id: 'k1', name: 'Production server', tail: '4Fm', lastUsed: '2 min ago' },
+  { id: 'k2', name: 'Staging', tail: 'c41', lastUsed: 'Yesterday', expiresSoon: 'Expires in 6 days' },
+  { id: 'k3', name: 'Old laptop', tail: 'a7e', lastUsed: '94 days ago', unused: 'Not used in 3 months' },
+];
+
+export default function Example() {
+  const [keys, setKeys] = useState(START);
+  return (
+    <div style={{ display: 'grid', justifyItems: 'center', padding: 24 }}>
+      <ApiKeys
+        keys={keys}
+        // Your server creates the key and returns the secret exactly once.
+        onCreate={async draft => {
+          await new Promise(r => setTimeout(r, 800));
+          const secret = 'ak_live_' + Math.random().toString(36).slice(2, 14) + Math.random().toString(36).slice(2, 14);
+          setKeys(k => [{ id: crypto.randomUUID(), name: draft.name, tail: secret.slice(-3), lastUsed: null }, ...k]);
+          return secret;
+        }}
+        onRevoke={id => setKeys(k => k.filter(x => x.id !== id))}
+        onDocs={() => window.open('https://example.com/docs/api-keys')}
+        // accent="#cbbcff"  ← re-theme the primary colour
+      />
+    </div>
+  );
+}

@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Connector access prototype</title>
+<meta name="claude:search" content="A working prototype of the consent screen for connecting an app to an AI agent. Permissions are grouped by what they let the agent do (read, change, share), the risky ones are off by default and explain what turning them on means, access can be limited to chosen folders, and the connected view shows which agents used it and when. Similar to OAuth consent screens and connector settings in AI assistants.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--accent:#fff;--on-accent:#111;--accent-h:color-mix(in oklab,var(--accent) 90%,#000);--page:#08090A;--canvas:#0D0E10;--surface:#161719;--raised:#212326;--hover:#2A2C30;--active:#33363A;--line:rgb(255 255 255/.1);--div:rgb(255 255 255/.07);--hair:1px;--mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,monospace;--ring:rgb(255 255 255/.09);--ring2:rgb(255 255 255/.16);--t1:#F4F5F7;--t2:#94979C;--t3:#85888D;--t4:#5E6065;--strong:#C4C6CA;--red:#F4858A;--redbg:#3B1C1D;--redbg2:#4A2325;--green:#44C77E;--greenbg:#152C1E;--amber:#D89F3C;--amberbg:#302413;--blue:#83ABF3;--bluebg:#19263F;--purple:#B896F3;--purplebg:#2A203B;--out:cubic-bezier(.22,1,.36,1);--pop:cubic-bezier(.24,1.34,.38,1)}
+@media (min-resolution:2dppx){:root{--hair:.5px}}
+body{margin:0;background:var(--page);color:var(--t1);font:14px/20px Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none;overflow-x:clip}
+*{box-sizing:border-box;min-width:0}
+b,strong{font-weight:500}
+button,input{font:inherit;color:inherit;letter-spacing:inherit}
+button{-webkit-tap-highlight-color:transparent}
+.num{font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid rgb(255 255 255/.55);outline-offset:2px}
+svg.i{width:16px;height:16px;flex:none;display:block;fill:none;stroke:currentColor;stroke-width:16;stroke-linecap:round;stroke-linejoin:round}
+svg.i .f{fill:currentColor;stroke:none}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-property:opacity,background-color,color,box-shadow!important;transition-delay:0s!important}}
+</style>
+<!--lib-embed--><script>{const h=location.hash,r=document.documentElement,set=(a,o)=>{r.style.setProperty('--accent',a);r.style.setProperty('--on-accent',o)};if(h.startsWith('#embed')){r.classList.add('embed');const m=h.match(/#embed-([0-9a-f]{6})-([0-9a-f]{6})/i);if(m)set('#'+m[1],'#'+m[2]);addEventListener('message',e=>{if(e.source===parent&&e.data&&e.data.libAccent)set(...e.data.libAccent)})}}</script><style>.embed main>header{display:none}.embed main{padding:24px 20px 40px!important}</style><!--/lib-embed-->
+</head>
+<body>
+
+<style>
+main{max-width:860px;margin:0 auto;padding:48px 24px 120px}
+header h1{margin:0;font-size:32px;line-height:1.1;font-weight:500;letter-spacing:-.02em}
+header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-width:68ch}
+.try{display:flex;flex-wrap:wrap;gap:8px 18px;margin:16px 0 32px;color:var(--t2)}
+.try span{display:inline-flex;align-items:center;gap:6px}
+.kbd{display:inline-block;min-width:20px;height:18px;padding:0 5px;border-radius:6px;background:var(--active);font:500 12px/18px var(--mono);color:var(--t2);text-align:center;flex:none}
+@media (pointer:coarse){.try .k{display:none}}
+.demo{display:flex;flex-direction:column;align-items:center;gap:16px}
+.ctl{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.fld{width:100%;max-width:404px;height:40px;padding:0 16px;border:0;outline:0;border-radius:999px;background:var(--raised);color:var(--t1);font:12px var(--mono);transition:box-shadow .15s ease}
+.fld::placeholder{color:var(--t2)}
+.fld:focus{box-shadow:inset 0 0 0 1px var(--t2),0 0 0 3px rgb(255 255 255/.08)}
+@media (pointer:coarse){.fld{font-size:16px}}
+.log{min-height:20px;margin:0;color:var(--t3);font-size:12px;text-align:center}
+</style>
+<style>
+.card{width:100%;max-width:404px;display:flex;flex-direction:column;gap:14px;padding:20px 4px 4px;background:var(--canvas);border-radius:28px;box-shadow:inset 0 0 0 1px var(--ring)}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:22px;padding:0 16px}
+.hd h2{margin:0;font-size:16px;line-height:20px;font-weight:500;letter-spacing:-.011em}
+.meta{display:inline-flex;align-items:center;gap:6px;color:var(--t2);font-size:12px;line-height:16px;white-space:nowrap}
+.panel{background:var(--surface);border-radius:24px;padding:4px 16px}
+.sec{padding:14px 0;border-bottom:var(--hair) solid var(--div)}
+.sec:last-child{border-bottom:0}
+.rw{display:flex;align-items:center;gap:12px}
+.gr{flex:1;display:flex;flex-direction:column;gap:3px}
+.t{font-size:16px;line-height:20px;font-weight:500;letter-spacing:-.011em}
+.s{color:var(--t2);font-size:12px;line-height:16px}
+.lb{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;line-height:16px}
+.lb b{font-weight:500}
+.lb span{color:var(--t2);text-align:right}
+.nt b{display:block;font-size:14px;line-height:18px;font-weight:500}
+.pill{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px 0 7px;border-radius:999px;background:var(--raised);color:var(--t2);font-size:12px;font-weight:500;white-space:nowrap}
+.pill .i{width:12px;height:12px}
+.pill .dt{width:6px;height:6px;border-radius:50%;background:currentColor}
+.tile{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex:none;background:var(--raised);color:var(--t2)}
+.green{background:var(--greenbg);color:var(--green)}
+.amber{background:var(--amberbg);color:var(--amber)}
+.red{background:var(--redbg);color:var(--red)}
+.blue{background:var(--bluebg);color:var(--blue)}
+.coin{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:14px;line-height:1;font-weight:500;color:#111;background:var(--c,var(--strong));overflow:hidden;outline:1px solid var(--ring);outline-offset:-1px}
+.coin svg{display:block;width:100%;height:100%}
+.coin.sm{width:16px;height:16px;font-size:10px}
+.ft{display:flex;gap:8px;padding:2px 4px 4px}
+.btn{position:relative;flex:1;height:44px;padding:0 18px;border:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out,scale .1s ease-out}
+.btn:active{scale:.97}
+.primary{background:var(--accent);color:var(--on-accent)}
+.primary:hover{background:var(--accent-h)}
+.secondary{background:var(--raised);color:var(--t1)}
+.secondary:hover{background:var(--hover)}
+.ghost{background:none;color:var(--t2)}
+.ghost:hover{background:var(--raised);color:var(--t1)}
+.danger{background:var(--redbg);color:var(--red)}
+.danger:hover{background:var(--redbg2)}
+.btn:disabled{background:var(--raised);color:var(--t4);pointer-events:none}
+.chipb{position:relative;height:32px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
+.chipb::before{content:"";position:absolute;inset:-4px 0}
+.chipb:hover,.chipb[aria-pressed=true],.chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}
+.chipb .i{width:14px;height:14px}
+.spin{animation:w3-spin .9s linear infinite}
+@keyframes w3-spin{to{rotate:360deg}}
+.tl{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--raised);color:var(--t2)}
+.tl svg{width:20px;height:20px;display:block}
+.tl .i{width:16px;height:16px}
+.tl.purple{background:var(--purplebg);color:var(--purple)}
+.av{width:34px;height:34px;border-radius:50%;flex:none;object-fit:cover;outline:1px solid rgb(255 255 255/.1);outline-offset:-1px}
+.stack{display:inline-flex;align-items:center;gap:6px;font-weight:500}
+.stack span{display:inline-flex}
+.stack img{width:20px;height:20px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px var(--surface)}
+.stack img+img{margin-left:-6px}
+.lg{display:inline-grid;place-items:center;width:14px;height:14px;flex:none}
+.lg svg{width:14px;height:14px;display:block}
+.st{display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;font-weight:500;white-space:nowrap;flex:none;color:var(--t2)}
+.st .i{width:12px;height:12px}
+.st.ok{color:var(--green)}.st.warn{color:var(--amber)}.st.bad{color:var(--red)}
+.kv{display:flex;flex-direction:column;gap:10px;margin:10px 0 0;padding:0;list-style:none}
+.kv li{display:flex;align-items:center;gap:8px;font-size:14px;line-height:18px}
+.kv li>.i{color:var(--t2)}
+.kv .k{flex:1}
+.kv b{font-weight:500;text-align:right}
+.kv .m{font:400 14px/18px var(--mono)}
+.kv .bad{color:var(--red)}.kv .warn{color:var(--amber)}.kv .mut{color:var(--t2)}
+.lb .ok{color:var(--green)}.lb .warn{color:var(--amber)}.lb .bad{color:var(--red)}
+.lb .app{display:inline-flex;align-items:center;gap:6px}
+.note{display:flex;align-items:center;gap:12px}
+.nt{flex:1;display:flex;flex-direction:column;gap:2px}
+.purple{background:var(--purplebg);color:var(--purple)}
+.chk{display:flex;align-items:center;gap:8px;width:100%;padding:0;border:0;background:none;color:var(--t1);font-size:14px;line-height:18px;text-align:left;cursor:pointer}
+.chk .bx{position:relative;width:16px;height:16px;border-radius:5px;box-shadow:inset 0 0 0 1.5px var(--t4);display:grid;place-items:center;flex:none;transition:background-color .15s ease-out,box-shadow .15s ease-out}
+.chk .bx::before{content:"";position:absolute;inset:-8px}
+.chk .bx .i{width:12px;height:12px;color:var(--on-accent);opacity:0;scale:.6;transition:opacity .15s ease-out,scale .2s var(--out)}
+.chk:hover .bx{box-shadow:inset 0 0 0 1.5px var(--t2)}
+.chk[aria-checked=true] .bx{background:var(--accent);box-shadow:none}
+.chk[data-tone=green][aria-checked=true] .bx{background:var(--green)}
+.chk[data-tone=red][aria-checked=true] .bx{background:var(--red)}
+.chk[data-tone] .bx .i{color:#111}
+.chk[aria-checked=true] .bx .i{opacity:1;scale:1}
+.chk:disabled{cursor:default}
+.in{display:block;width:100%;height:40px;padding:0 14px;border:0;outline:0;border-radius:12px;background:var(--raised);color:var(--t1);font-size:14px;line-height:18px;transition:box-shadow .15s ease-out}
+.in::placeholder{color:var(--t2)}
+.in:focus{box-shadow:inset 0 0 0 1px var(--t2),0 0 0 3px rgb(255 255 255/.06)}
+textarea.in{height:auto;min-height:76px;padding:11px 14px;resize:none;font-family:inherit}
+@media (pointer:coarse){.in{font-size:16px}}
+.seg{display:flex;padding:3px;border-radius:999px;background:var(--canvas)}
+.seg button{position:relative;flex:1;height:30px;padding:0 10px;border:0;border-radius:999px;background:none;color:var(--t2);font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap;transition:background-color .15s ease-out,color .15s ease-out}
+.seg button:hover{color:var(--t1)}
+.seg button[aria-checked=true]{background:var(--raised);color:var(--t1)}
+.chip{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);font-size:12px;line-height:16px;font-weight:500;white-space:nowrap}
+.chip .i{width:12px;height:12px}
+button.chip{cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
+button.chip:hover{background:var(--hover);color:var(--t1)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.segs{display:flex;gap:3px}
+.segs i{flex:1;height:8px;border-radius:4px;background:var(--raised);transition:background-color .3s ease-out}
+.box{padding:12px;border-radius:14px;background:var(--raised);color:var(--t2);font-size:12px;line-height:16px}
+.hdr{display:flex;align-items:center;gap:8px}
+.x{position:relative;width:22px;height:22px;padding:0;border:0;border-radius:50%;background:var(--raised);color:var(--t2);display:grid;place-items:center;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
+.x::before{content:"";position:absolute;inset:-9px}
+.x:hover{background:var(--hover);color:var(--t1)}
+.x .i{width:12px;height:12px}
+.enter{animation:ai-in .26s var(--out) both}
+@keyframes ai-in{from{opacity:0;translate:0 4px}}
+.app{display:flex;align-items:center;gap:12px}
+.app .lgb{width:36px;height:36px;border-radius:10px;background:#fff;display:grid;place-items:center;flex:none}
+.app .lgb svg{width:20px;height:20px}
+.grp{display:flex;flex-direction:column;gap:6px}
+.grp+.grp{margin-top:14px}
+.gh{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;line-height:16px;color:var(--t2)}
+.gh b{font-weight:500;color:var(--t1)}
+.perm{display:flex;align-items:flex-start;gap:10px;width:100%;padding:8px 10px;margin:0 -10px;width:calc(100% + 20px);border:0;border-radius:10px;background:none;color:var(--t1);text-align:left;font-size:14px;line-height:18px;cursor:pointer;transition:background-color .15s ease-out}
+.perm:hover{background:rgb(255 255 255/.03)}
+.perm .bx{margin-top:1px}
+.perm .tx{flex:1;display:flex;flex-direction:column;gap:2px}
+.perm .tx small{font-size:12px;line-height:16px;color:var(--t2)}
+.perm[data-tone=red][aria-checked=true] .bx{background:var(--red)}
+.perm .bx{position:relative;width:16px;height:16px;border-radius:5px;box-shadow:inset 0 0 0 1.5px var(--t4);display:grid;place-items:center;flex:none;transition:background-color .15s ease-out}
+.perm .bx .i{width:12px;height:12px;color:var(--on-accent);opacity:0;scale:.6;transition:opacity .15s ease-out,scale .2s var(--out)}
+.perm[aria-checked=true] .bx{background:var(--accent);box-shadow:none}
+.perm[data-tone=red][aria-checked=true] .bx .i{color:#fff}
+.perm[aria-checked=true] .bx .i{opacity:1;scale:1}
+.fold{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.fchip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 6px 0 10px;border-radius:999px;background:var(--raised);font-size:12px;font-weight:500;color:var(--t1)}
+.fchip .i{width:14px;height:14px;color:var(--t2)}
+.fchip button{display:grid;place-items:center;width:18px;height:18px;padding:0;border:0;border-radius:50%;background:none;color:var(--t2);cursor:pointer;position:relative}
+.fchip button::before{content:"";position:absolute;inset:-6px}
+.fchip button:hover{color:var(--t1);background:rgb(255 255 255/.06)}
+.fchip button .i{width:12px;height:12px;color:inherit}
+.addf{border:0;background:none;padding:0 10px;height:28px;border-radius:999px;color:var(--t2);font-size:12px;font-weight:500;box-shadow:inset 0 0 0 1px var(--line);cursor:pointer}
+.addf:hover{color:var(--t1)}
+.users{display:flex;flex-direction:column;gap:10px}
+.users .rw{align-items:center}
+.users time{font:12px/16px var(--mono);color:var(--t2);white-space:nowrap}
+.hd h2{flex:1}
+.perm[aria-disabled=true]{cursor:default}
+.perm[aria-disabled=true] .bx{opacity:.6}
+</style>
+<main>
+<header>
+  <h1>Connector access</h1>
+  <p>Connects an app to your agents with permissions grouped by what they let an agent do. Risky permissions start off and say what turning them on would mean, access can be limited to a few folders, and once connected it shows who used it and lets you disconnect. Everything below works.</p>
+  <div class="try">
+    <span>Turn on Can share and read the warning</span>
+    <span>Switch to Chosen folders and remove one</span>
+    <span>Press Allow, then Manage, then Disconnect</span>
+    <span>Pick Needs sign-in to see the expired state</span>
+  </div>
+</header>
+<div class="demo">
+  <div class="ctl" role="group" aria-label="Start state">
+    <button class="chipb" data-start="request" aria-pressed="true">New request</button>
+    <button class="chipb" data-start="connected" aria-pressed="false">Connected</button>
+    <button class="chipb" data-start="expired" aria-pressed="false">Needs sign-in</button>
+  </div>
+  <section class="card" id="card" aria-label="Connector access">
+    <div class="hd"><h2 id="title">Connect Google Drive</h2><span id="right"></span><button class="x" id="close" aria-label="Close"></button></div>
+    <div class="panel" id="panel"></div>
+    <div class="ft" id="ft"></div>
+  </section>
+  <p class="log" id="log" aria-live="polite"></p>
+</div>
+</main>
+
+<script>
+{
+/* Phosphor icons (regular), app logos from Simple Icons (CC0), inlined so the file works offline */
+const I={"check":"<path class=\"f\" d=\"M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z\"/>","x":"<path class=\"f\" d=\"M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z\"/>","warning":"<path class=\"f\" d=\"M236.8,188.09,149.35,36.22h0a24.76,24.76,0,0,0-42.7,0L19.2,188.09a23.51,23.51,0,0,0,0,23.72A24.35,24.35,0,0,0,40.55,224h174.9a24.35,24.35,0,0,0,21.33-12.19A23.51,23.51,0,0,0,236.8,188.09ZM222.93,203.8a8.5,8.5,0,0,1-7.48,4.2H40.55a8.5,8.5,0,0,1-7.48-4.2,7.59,7.59,0,0,1,0-7.72L120.52,44.21a8.75,8.75,0,0,1,15,0l87.45,151.87A7.59,7.59,0,0,1,222.93,203.8ZM120,144V104a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,180Z\"/>","warning-circle":"<path class=\"f\" d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm-8-80V80a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,172Z\"/>","shield-check":"<path class=\"f\" d=\"M208,40H48A16,16,0,0,0,32,56v56c0,52.72,25.52,84.67,46.93,102.19,23.06,18.86,46,25.26,47,25.53a8,8,0,0,0,4.2,0c1-.27,23.91-6.67,47-25.53C198.48,196.67,224,164.72,224,112V56A16,16,0,0,0,208,40Zm0,72c0,37.07-13.66,67.16-40.6,89.42A129.3,129.3,0,0,1,128,223.62a128.25,128.25,0,0,1-38.92-21.81C61.82,179.51,48,149.3,48,112l0-56,160,0ZM82.34,141.66a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32l-56,56a8,8,0,0,1-11.32,0Z\"/>","folder-simple":"<path class=\"f\" d=\"M216,72H130.67L102.93,51.2a16.12,16.12,0,0,0-9.6-3.2H40A16,16,0,0,0,24,64V200a16,16,0,0,0,16,16H216.89A15.13,15.13,0,0,0,232,200.89V88A16,16,0,0,0,216,72Zm0,128H40V64H93.33L123.2,86.4A8,8,0,0,0,128,88h88Z\"/>","robot":"<path class=\"f\" d=\"M200,48H136V16a8,8,0,0,0-16,0V48H56A32,32,0,0,0,24,80V192a32,32,0,0,0,32,32H200a32,32,0,0,0,32-32V80A32,32,0,0,0,200,48Zm16,144a16,16,0,0,1-16,16H56a16,16,0,0,1-16-16V80A16,16,0,0,1,56,64H200a16,16,0,0,1,16,16Zm-52-56H92a28,28,0,0,0,0,56h72a28,28,0,0,0,0-56Zm-24,16v24H116V152ZM80,164a12,12,0,0,1,12-12h8v24H92A12,12,0,0,1,80,164Zm84,12h-8V152h8a12,12,0,0,1,0,24ZM72,108a12,12,0,1,1,12,12A12,12,0,0,1,72,108Zm88,0a12,12,0,1,1,12,12A12,12,0,0,1,160,108Z\"/>","arrow-clockwise":"<path class=\"f\" d=\"M240,56v48a8,8,0,0,1-8,8H184a8,8,0,0,1,0-16H211.4L184.81,71.64l-.25-.24a80,80,0,1,0-1.67,114.78,8,8,0,0,1,11,11.63A95.44,95.44,0,0,1,128,224h-1.32A96,96,0,1,1,195.75,60L224,85.8V56a8,8,0,1,1,16,0Z\"/>","plug":"<path class=\"f\" d=\"M237.66,66.34a8,8,0,0,0-11.32,0L192,100.69,155.31,64l34.35-34.34a8,8,0,1,0-11.32-11.32L144,52.69,117.66,26.34a8,8,0,0,0-11.32,11.32L112.69,44l-53,53a40,40,0,0,0,0,56.57l15.71,15.71L26.34,218.34a8,8,0,0,0,11.32,11.32l49.09-49.09,15.71,15.71a40,40,0,0,0,56.57,0l53-53,6.34,6.35a8,8,0,0,0,11.32-11.32L203.31,112l34.35-34.34A8,8,0,0,0,237.66,66.34ZM147.72,185a24,24,0,0,1-33.95,0L71,142.23a24,24,0,0,1,0-33.95l53-53L200.69,132Z\"/>","key":"<path class=\"f\" d=\"M216.57,39.43A80,80,0,0,0,83.91,120.78L28.69,176A15.86,15.86,0,0,0,24,187.31V216a16,16,0,0,0,16,16H72a8,8,0,0,0,8-8V208H96a8,8,0,0,0,8-8V184h16a8,8,0,0,0,5.66-2.34l9.56-9.57A79.73,79.73,0,0,0,160,176h.1A80,80,0,0,0,216.57,39.43ZM224,98.1c-1.09,34.09-29.75,61.86-63.89,61.9H160a63.7,63.7,0,0,1-23.65-4.51,8,8,0,0,0-8.84,1.68L116.69,168H96a8,8,0,0,0-8,8v16H72a8,8,0,0,0-8,8v16H40V187.31l58.83-58.82a8,8,0,0,0,1.68-8.84A63.72,63.72,0,0,1,96,95.92c0-34.14,27.81-62.8,61.9-63.89A64,64,0,0,1,224,98.1ZM192,76a12,12,0,1,1-12-12A12,12,0,0,1,192,76Z\"/>","info":"<path class=\"f\" d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm16-40a8,8,0,0,1-8,8,16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176ZM112,84a12,12,0,1,1,12,12A12,12,0,0,1,112,84Z\"/>"};
+const LOGO={"drive":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path fill=\"#4285F4\" d=\"M12.01 1.485c-2.082 0-3.754.02-3.743.047.01.02 1.708 3.001 3.774 6.62l3.76 6.574h3.76c2.081 0 3.753-.02 3.742-.047-.005-.02-1.708-3.001-3.775-6.62l-3.76-6.574zm-4.76 1.73a789.828 789.861 0 0 0-3.63 6.319L0 15.868l1.89 3.298 1.885 3.297 3.62-6.335 3.618-6.33-1.88-3.287C8.1 4.704 7.255 3.22 7.25 3.214zm2.259 12.653-.203.348c-.114.198-.96 1.672-1.88 3.287a423.93 423.948 0 0 1-1.698 2.97c-.01.026 3.24.042 7.222.042h7.244l1.796-3.157c.992-1.734 1.85-3.23 1.906-3.323l.104-.167h-7.249z\"/></svg>"};
+const ic=(n,c='i')=>`<svg class="${c}" viewBox="0 0 256 256" aria-hidden="true">${I[n]}</svg>`;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+$('#close').innerHTML=ic('x');
+
+/* ---------- sample connector: one per app ---------- */
+const GROUPS=[
+ {id:'read',label:'Can read',note:'Always on',perms:[['files','See your files and folders','Names, contents and who they’re shared with',true,true]]},
+ {id:'change',label:'Can change',note:'Asks you first',perms:[['edit','Create and edit files','It asks before each change',false],['move','Move and rename files','',false]]},
+ {id:'share',label:'Can share',note:'Off by default',tone:'red',perms:[['share','Share files with anyone','Including people outside Acme',false]]}
+];
+const FOLDERS=['Finance','Investor updates','Board decks'];
+
+let st;const say=t=>{$('#log').textContent=t;};
+function reset(view){st={view,on:{files:true,edit:true,move:false,share:false},scope:'all',folders:[...FOLDERS],warned:false};}
+const count=()=>Object.values(st.on).filter(Boolean).length;
+const risky=()=>st.on.share;
+
+function render(anim){
+  const V=st.view;
+  $('#title').textContent={request:'Connect Google Drive',connected:'Google Drive',disconnect:'Disconnect Google Drive?',expired:'Google Drive'}[V];
+  $('#right').innerHTML={request:'',connected:`<span class="pill green">${ic('check')}Connected</span>`,disconnect:'',expired:`<span class="pill amber">${ic('warning')}Needs sign-in</span>`}[V];
+  let h=`<div class="sec app"><span class="lgb">${LOGO.drive}</span><div class="gr"><span class="t">Google Drive</span><span class="s">${V==='request'?'Research agent wants access':'aisha@acme.co'}</span></div></div>`;
+  if(V==='request'){
+    h+=`<div class="sec">${GROUPS.map(g=>`<div class="grp"><div class="gh"><b>${g.label}</b><span>${g.note}</span></div>${g.perms.map(([id,l,d,on,locked])=>`<button class="perm" role="checkbox" data-p="${id}" aria-checked="${st.on[id]}"${g.tone?` data-tone="${g.tone}"`:''}${locked?' aria-disabled="true"':''}><span class="bx">${ic('check')}</span><span class="tx">${esc(l)}${d?`<small>${esc(d)}</small>`:''}</span></button>`).join('')}</div>`).join('')}</div>`;
+    h+=`<div class="sec"><div class="gh" style="margin-bottom:10px"><b>Where</b><span>${st.scope==='all'?'Every file you can open':`${st.folders.length} folder${st.folders.length===1?'':'s'}`}</span></div>
+      <div class="seg" role="radiogroup" aria-label="Where it can look"><button role="radio" aria-checked="${st.scope==='all'}" data-scope="all">All of Drive</button><button role="radio" aria-checked="${st.scope==='some'}" data-scope="some">Chosen folders</button></div>
+      ${st.scope==='some'?`<div class="fold">${st.folders.map((f,i)=>`<span class="fchip">${ic('folder-simple')}${esc(f)}<button data-rm="${i}" aria-label="Remove ${esc(f)}">${ic('x')}</button></span>`).join('')}<button class="addf" id="addf">Add folder</button></div>`:''}</div>`;
+    h+=risky()?`<div class="sec note${anim==='risk'?' enter':''}"><span class="tile red">${ic('warning')}</span><div class="nt"><b>Files could leave Acme</b><span class="s">The agent could share any file it can read with anyone, without asking.</span></div></div>`
+      :`<div class="sec note"><span class="tile green">${ic('shield-check')}</span><div class="nt"><b>It can’t share or delete anything</b><span class="s">You can change this later in Settings.</span></div></div>`;
+  }
+  if(V==='connected'){
+    const acc=['Read',st.on.edit||st.on.move?'change':'',st.on.share?'share':''].filter(Boolean).join(', ');
+    h+=`<div class="sec"><ul class="kv" style="margin:0"><li>${ic('key')}<span class="k">Access</span><b class="${st.on.share?'bad':''}">${acc}</b></li><li>${ic('folder-simple')}<span class="k">Where</span><b>${esc(st.scope==='all'?'All of Drive':st.folders.join(', '))}</b></li></ul></div>`;
+    h+=`<div class="sec users${anim===true?' enter':''}"><div class="gh"><b>Used by 2 agents</b><span>Last 7 days</span></div>
+      <div class="rw"><span class="tl">${ic('robot')}</span><div class="gr"><span class="t">Research agent</span><span class="s">Read 14 files</span></div><time>2 min ago</time></div>
+      <div class="rw"><span class="tl">${ic('robot')}</span><div class="gr"><span class="t">Finance agent</span><span class="s">Edited 2 sheets</span></div><time>Yesterday</time></div></div>`;
+  }
+  if(V==='disconnect'){
+    h+=`<div class="sec note enter"><span class="tile red">${ic('plug')}</span><div class="nt"><b>2 agents will lose access</b><span class="s">Research agent and Finance agent stop reading Drive right away. Your files stay where they are.</span></div></div>`;
+  }
+  if(V==='expired'){
+    h+=`<div class="sec note enter"><span class="tile amber">${ic('key')}</span><div class="nt"><b>Google signed you out on Dec 18</b><span class="s">2 agents paused on steps that need Drive. Sign in again to pick up where they stopped.</span></div></div>`;
+    h+=`<div class="sec"><ul class="kv" style="margin:0"><li>${ic('robot')}<span class="k">Waiting on it</span><b class="warn">2 runs</b></li></ul></div>`;
+  }
+  $('#panel').innerHTML=h;
+  const b=(c,l,id)=>`<button class="btn ${c}" id="${id}">${l}</button>`;
+  $('#ft').innerHTML={request:b('secondary','Cancel','cancel')+b(risky()?'danger':'primary',`Allow ${count()} permission${count()===1?'':'s'}`,'allow'),
+    connected:b('secondary','Disconnect','disc')+b('primary','Manage','manage'),
+    disconnect:b('secondary','Keep connected','keep')+b('danger','Disconnect','discYes'),
+    expired:b('secondary','Disconnect','disc')+b('primary',`${ic('arrow-clockwise')}Sign in again`,'signin')}[V];
+}
+$('#card').addEventListener('click',e=>{
+  const p=e.target.closest('.perm');
+  if(p){if(p.getAttribute('aria-disabled')){say('Reading is what lets the agent use Drive at all.');return;}const id=p.dataset.p;st.on[id]=!st.on[id];render(id==='share'&&st.on.share?'risk':false);$(`.perm[data-p="${id}"]`).focus();return;}
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.scope){st.scope=t.dataset.scope;if(!st.folders.length)st.folders=[...FOLDERS];render();$(`[data-scope="${st.scope}"]`).focus();return;}
+  if(t.dataset.rm!=null){st.folders.splice(+t.dataset.rm,1);if(!st.folders.length)st.scope='all';render();return;}
+  if(t.id==='addf'){const f=['Contracts','Hiring','Design'].find(x=>!st.folders.includes(x));if(f){st.folders.push(f);render();}else say('Open a folder picker here.');return;}
+  if(t.id==='allow'){st.view='connected';render(true);say(`Connected with ${count()} permissions.`);}
+  if(t.id==='cancel'||t.id==='close'){say('Cancelled. Nothing was connected.');}
+  if(t.id==='manage'){st.view='request';render();say('Change what it can do, then save.');}
+  if(t.id==='disc'){st.view='disconnect';render(true);}
+  if(t.id==='keep'){st.view='connected';render();}
+  if(t.id==='discYes'){reset('request');render(true);say('Disconnected. Both agents lost access.');}
+  if(t.id==='signin'){t.innerHTML='Signing in…';t.disabled=true;setTimeout(()=>{st.view='connected';render(true);say('Signed in. 2 runs picked up again.');},1000);}
+});
+document.querySelectorAll('[data-start]').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('[data-start]').forEach(x=>x.setAttribute('aria-pressed',x===b));reset(b.dataset.start);render(true);say('');}));
+addEventListener('keydown',e=>{if(e.key==='Escape'&&st.view==='disconnect'){st.view='connected';render();}});
+reset('request');render(true);
+}
+</script>
+</body>
+</html>

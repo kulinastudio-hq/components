@@ -1,0 +1,40 @@
+import { useState } from 'react';
+import { ConnectorAccess, type ConnectorStatus, type PermissionGroup } from './ConnectorAccess';
+
+/* App logos from Simple Icons (CC0), pasted as SVG so there is nothing to install. */
+const LOGO: Record<string, string>={"drive":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path fill=\"#4285F4\" d=\"M12.01 1.485c-2.082 0-3.754.02-3.743.047.01.02 1.708 3.001 3.774 6.62l3.76 6.574h3.76c2.081 0 3.753-.02 3.742-.047-.005-.02-1.708-3.001-3.775-6.62l-3.76-6.574zm-4.76 1.73a789.828 789.861 0 0 0-3.63 6.319L0 15.868l1.89 3.298 1.885 3.297 3.62-6.335 3.618-6.33-1.88-3.287C8.1 4.704 7.255 3.22 7.25 3.214zm2.259 12.653-.203.348c-.114.198-.96 1.672-1.88 3.287a423.93 423.948 0 0 1-1.698 2.97c-.01.026 3.24.042 7.222.042h7.244l1.796-3.157c.992-1.734 1.85-3.23 1.906-3.323l.104-.167h-7.249z\"/></svg>"};
+const DriveLogo = () => <span style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: LOGO.drive }} />;
+
+const GROUPS: PermissionGroup[] = [
+  { label: 'Can read', note: 'Always on', permissions: [{ id: 'files.read', label: 'See your files and folders', hint: 'Names, contents and who they’re shared with', required: true }] },
+  { label: 'Can change', note: 'Asks you first', permissions: [
+    { id: 'files.write', label: 'Create and edit files', hint: 'It asks before each change', defaultOn: true },
+    { id: 'files.move', label: 'Move and rename files' },
+  ] },
+  { label: 'Can share', note: 'Off by default', risky: true,
+    warning: { title: 'Files could leave Acme', body: 'The agent could share any file it can read with anyone, without asking.' },
+    permissions: [{ id: 'files.share', label: 'Share files with anyone', hint: 'Including people outside Acme' }] },
+];
+
+export default function Example() {
+  const [status, setStatus] = useState<ConnectorStatus>('request');
+  return (
+    <div style={{ display: 'grid', justifyItems: 'center', padding: 24 }}>
+      <ConnectorAccess
+        key={status}
+        status={status}
+        app={{ name: 'Google Drive', logo: <DriveLogo />, account: 'aisha@acme.co' }}
+        requester="Research agent wants access"
+        groups={GROUPS}
+        folders={{ all: 'All of Drive', options: ['Finance', 'Investor updates', 'Board decks'], onAdd: () => 'Contracts' }}
+        usedBy={[{ agent: 'Research agent', did: 'Read 14 files', when: '2 min ago' }, { agent: 'Finance agent', did: 'Edited 2 sheets', when: 'Yesterday' }]}
+        expired={{ title: 'Google signed you out on Dec 18', body: '2 agents paused on steps that need Drive.', waiting: '2 runs' }}
+        // accent="#cbbcff"  ← re-theme the primary colour
+        onAllow={granted => { console.log(granted); setStatus('connected'); }}
+        onDisconnect={() => setStatus('request')}
+        onSignIn={() => setStatus('connected')}
+        onCancel={() => console.log('cancelled')}
+      />
+    </div>
+  );
+}

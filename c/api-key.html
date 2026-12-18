@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>API key prototype</title>
+<meta name="claude:search" content="A working prototype of creating and managing API keys for an AI platform. Name a key, pick what it can reach and when it expires, see the secret exactly once with copy and a confirm step, then manage keys with last-used dates, expiry warnings and a revoke confirm. Similar to API key settings in OpenAI, Anthropic and Stripe dashboards.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--accent:#fff;--on-accent:#111;--accent-h:color-mix(in oklab,var(--accent) 90%,#000);--page:#08090A;--canvas:#0D0E10;--surface:#161719;--raised:#212326;--hover:#2A2C30;--active:#33363A;--line:rgb(255 255 255/.1);--div:rgb(255 255 255/.07);--hair:1px;--mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,monospace;--ring:rgb(255 255 255/.09);--ring2:rgb(255 255 255/.16);--t1:#F4F5F7;--t2:#94979C;--t3:#85888D;--t4:#5E6065;--strong:#C4C6CA;--red:#F4858A;--redbg:#3B1C1D;--redbg2:#4A2325;--green:#44C77E;--greenbg:#152C1E;--amber:#D89F3C;--amberbg:#302413;--blue:#83ABF3;--bluebg:#19263F;--purple:#B896F3;--purplebg:#2A203B;--out:cubic-bezier(.22,1,.36,1);--pop:cubic-bezier(.24,1.34,.38,1)}
+@media (min-resolution:2dppx){:root{--hair:.5px}}
+body{margin:0;background:var(--page);color:var(--t1);font:14px/20px Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none;overflow-x:clip}
+*{box-sizing:border-box;min-width:0}
+b,strong{font-weight:500}
+button,input{font:inherit;color:inherit;letter-spacing:inherit}
+button{-webkit-tap-highlight-color:transparent}
+.num{font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid rgb(255 255 255/.55);outline-offset:2px}
+svg.i{width:16px;height:16px;flex:none;display:block;fill:none;stroke:currentColor;stroke-width:16;stroke-linecap:round;stroke-linejoin:round}
+svg.i .f{fill:currentColor;stroke:none}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-property:opacity,background-color,color,box-shadow!important;transition-delay:0s!important}}
+</style>
+<!--lib-embed--><script>{const h=location.hash,r=document.documentElement,set=(a,o)=>{r.style.setProperty('--accent',a);r.style.setProperty('--on-accent',o)};if(h.startsWith('#embed')){r.classList.add('embed');const m=h.match(/#embed-([0-9a-f]{6})-([0-9a-f]{6})/i);if(m)set('#'+m[1],'#'+m[2]);addEventListener('message',e=>{if(e.source===parent&&e.data&&e.data.libAccent)set(...e.data.libAccent)})}}</script><style>.embed main>header{display:none}.embed main{padding:24px 20px 40px!important}</style><!--/lib-embed-->
+</head>
+<body>
+
+<style>
+main{max-width:860px;margin:0 auto;padding:48px 24px 120px}
+header h1{margin:0;font-size:32px;line-height:1.1;font-weight:500;letter-spacing:-.02em}
+header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-width:68ch}
+.try{display:flex;flex-wrap:wrap;gap:8px 18px;margin:16px 0 32px;color:var(--t2)}
+.try span{display:inline-flex;align-items:center;gap:6px}
+.kbd{display:inline-block;min-width:20px;height:18px;padding:0 5px;border-radius:6px;background:var(--active);font:500 12px/18px var(--mono);color:var(--t2);text-align:center;flex:none}
+@media (pointer:coarse){.try .k{display:none}}
+.demo{display:flex;flex-direction:column;align-items:center;gap:16px}
+.ctl{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.fld{width:100%;max-width:404px;height:40px;padding:0 16px;border:0;outline:0;border-radius:999px;background:var(--raised);color:var(--t1);font:12px var(--mono);transition:box-shadow .15s ease}
+.fld::placeholder{color:var(--t2)}
+.fld:focus{box-shadow:inset 0 0 0 1px var(--t2),0 0 0 3px rgb(255 255 255/.08)}
+@media (pointer:coarse){.fld{font-size:16px}}
+.log{min-height:20px;margin:0;color:var(--t3);font-size:12px;text-align:center}
+</style>
+<style>
+.card{width:100%;max-width:404px;display:flex;flex-direction:column;gap:14px;padding:20px 4px 4px;background:var(--canvas);border-radius:28px;box-shadow:inset 0 0 0 1px var(--ring)}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:22px;padding:0 16px}
+.hd h2{margin:0;font-size:16px;line-height:20px;font-weight:500;letter-spacing:-.011em}
+.meta{display:inline-flex;align-items:center;gap:6px;color:var(--t2);font-size:12px;line-height:16px;white-space:nowrap}
+.panel{background:var(--surface);border-radius:24px;padding:4px 16px}
+.sec{padding:14px 0;border-bottom:var(--hair) solid var(--div)}
+.sec:last-child{border-bottom:0}
+.rw{display:flex;align-items:center;gap:12px}
+.gr{flex:1;display:flex;flex-direction:column;gap:3px}
+.t{font-size:16px;line-height:20px;font-weight:500;letter-spacing:-.011em}
+.s{color:var(--t2);font-size:12px;line-height:16px}
+.lb{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;line-height:16px}
+.lb b{font-weight:500}
+.lb span{color:var(--t2);text-align:right}
+.nt b{display:block;font-size:14px;line-height:18px;font-weight:500}
+.pill{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px 0 7px;border-radius:999px;background:var(--raised);color:var(--t2);font-size:12px;font-weight:500;white-space:nowrap}
+.pill .i{width:12px;height:12px}
+.pill .dt{width:6px;height:6px;border-radius:50%;background:currentColor}
+.tile{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex:none;background:var(--raised);color:var(--t2)}
+.green{background:var(--greenbg);color:var(--green)}
+.amber{background:var(--amberbg);color:var(--amber)}
+.red{background:var(--redbg);color:var(--red)}
+.blue{background:var(--bluebg);color:var(--blue)}
+.coin{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:14px;line-height:1;font-weight:500;color:#111;background:var(--c,var(--strong));overflow:hidden;outline:1px solid var(--ring);outline-offset:-1px}
+.coin svg{display:block;width:100%;height:100%}
+.coin.sm{width:16px;height:16px;font-size:10px}
+.ft{display:flex;gap:8px;padding:2px 4px 4px}
+.btn{position:relative;flex:1;height:44px;padding:0 18px;border:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out,scale .1s ease-out}
+.btn:active{scale:.97}
+.primary{background:var(--accent);color:var(--on-accent)}
+.primary:hover{background:var(--accent-h)}
+.secondary{background:var(--raised);color:var(--t1)}
+.secondary:hover{background:var(--hover)}
+.ghost{background:none;color:var(--t2)}
+.ghost:hover{background:var(--raised);color:var(--t1)}
+.danger{background:var(--redbg);color:var(--red)}
+.danger:hover{background:var(--redbg2)}
+.btn:disabled{background:var(--raised);color:var(--t4);pointer-events:none}
+.chipb{position:relative;height:32px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
+.chipb::before{content:"";position:absolute;inset:-4px 0}
+.chipb:hover,.chipb[aria-pressed=true],.chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}
+.chipb .i{width:14px;height:14px}
+.spin{animation:w3-spin .9s linear infinite}
+@keyframes w3-spin{to{rotate:360deg}}
+.tl{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--raised);color:var(--t2)}
+.tl svg{width:20px;height:20px;display:block}
+.tl .i{width:16px;height:16px}
+.tl.purple{background:var(--purplebg);color:var(--purple)}
+.av{width:34px;height:34px;border-radius:50%;flex:none;object-fit:cover;outline:1px solid rgb(255 255 255/.1);outline-offset:-1px}
+.stack{display:inline-flex;align-items:center;gap:6px;font-weight:500}
+.stack span{display:inline-flex}
+.stack img{width:20px;height:20px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px var(--surface)}
+.stack img+img{margin-left:-6px}
+.lg{display:inline-grid;place-items:center;width:14px;height:14px;flex:none}
+.lg svg{width:14px;height:14px;display:block}
+.st{display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;font-weight:500;white-space:nowrap;flex:none;color:var(--t2)}
+.st .i{width:12px;height:12px}
+.st.ok{color:var(--green)}.st.warn{color:var(--amber)}.st.bad{color:var(--red)}
+.kv{display:flex;flex-direction:column;gap:10px;margin:10px 0 0;padding:0;list-style:none}
+.kv li{display:flex;align-items:center;gap:8px;font-size:14px;line-height:18px}
+.kv li>.i{color:var(--t2)}
+.kv .k{flex:1}
+.kv b{font-weight:500;text-align:right}
+.kv .m{font:400 14px/18px var(--mono)}
+.kv .bad{color:var(--red)}.kv .warn{color:var(--amber)}.kv .mut{color:var(--t2)}
+.lb .ok{color:var(--green)}.lb .warn{color:var(--amber)}.lb .bad{color:var(--red)}
+.lb .app{display:inline-flex;align-items:center;gap:6px}
+.note{display:flex;align-items:center;gap:12px}
+.nt{flex:1;display:flex;flex-direction:column;gap:2px}
+.purple{background:var(--purplebg);color:var(--purple)}
+.chk{display:flex;align-items:center;gap:8px;width:100%;padding:0;border:0;background:none;color:var(--t1);font-size:14px;line-height:18px;text-align:left;cursor:pointer}
+.chk .bx{position:relative;width:16px;height:16px;border-radius:5px;box-shadow:inset 0 0 0 1.5px var(--t4);display:grid;place-items:center;flex:none;transition:background-color .15s ease-out,box-shadow .15s ease-out}
+.chk .bx::before{content:"";position:absolute;inset:-8px}
+.chk .bx .i{width:12px;height:12px;color:var(--on-accent);opacity:0;scale:.6;transition:opacity .15s ease-out,scale .2s var(--out)}
+.chk:hover .bx{box-shadow:inset 0 0 0 1.5px var(--t2)}
+.chk[aria-checked=true] .bx{background:var(--accent);box-shadow:none}
+.chk[data-tone=green][aria-checked=true] .bx{background:var(--green)}
+.chk[data-tone=red][aria-checked=true] .bx{background:var(--red)}
+.chk[data-tone] .bx .i{color:#111}
+.chk[aria-checked=true] .bx .i{opacity:1;scale:1}
+.chk:disabled{cursor:default}
+.in{display:block;width:100%;height:40px;padding:0 14px;border:0;outline:0;border-radius:12px;background:var(--raised);color:var(--t1);font-size:14px;line-height:18px;transition:box-shadow .15s ease-out}
+.in::placeholder{color:var(--t2)}
+.in:focus{box-shadow:inset 0 0 0 1px var(--t2),0 0 0 3px rgb(255 255 255/.06)}
+textarea.in{height:auto;min-height:76px;padding:11px 14px;resize:none;font-family:inherit}
+@media (pointer:coarse){.in{font-size:16px}}
+.seg{display:flex;padding:3px;border-radius:999px;background:var(--canvas)}
+.seg button{position:relative;flex:1;height:30px;padding:0 10px;border:0;border-radius:999px;background:none;color:var(--t2);font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap;transition:background-color .15s ease-out,color .15s ease-out}
+.seg button:hover{color:var(--t1)}
+.seg button[aria-checked=true]{background:var(--raised);color:var(--t1)}
+.chip{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);font-size:12px;line-height:16px;font-weight:500;white-space:nowrap}
+.chip .i{width:12px;height:12px}
+button.chip{cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
+button.chip:hover{background:var(--hover);color:var(--t1)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.segs{display:flex;gap:3px}
+.segs i{flex:1;height:8px;border-radius:4px;background:var(--raised);transition:background-color .3s ease-out}
+.box{padding:12px;border-radius:14px;background:var(--raised);color:var(--t2);font-size:12px;line-height:16px}
+.hdr{display:flex;align-items:center;gap:8px}
+.x{position:relative;width:22px;height:22px;padding:0;border:0;border-radius:50%;background:var(--raised);color:var(--t2);display:grid;place-items:center;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
+.x::before{content:"";position:absolute;inset:-9px}
+.x:hover{background:var(--hover);color:var(--t1)}
+.x .i{width:12px;height:12px}
+.enter{animation:ai-in .26s var(--out) both}
+@keyframes ai-in{from{opacity:0;translate:0 4px}}
+.kf{display:flex;flex-direction:column;gap:8px}
+.kf+.kf{margin-top:14px}
+.kf label,.kf .kl{font-size:12px;line-height:16px;font-weight:500;color:var(--t1);display:flex;justify-content:space-between}
+.kf label span,.kf .kl span{font-weight:400;color:var(--t2)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip[aria-pressed=true],.chip[aria-checked=true],button.chip[aria-pressed=true]:hover,button.chip[aria-checked=true]:hover{background:var(--accent);color:var(--on-accent)}
+.sk{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;border-radius:12px;background:var(--raised);box-shadow:inset 0 0 0 1px var(--line)}
+.sk code{flex:1;min-width:0;font:12px/16px var(--mono);color:var(--t1);overflow-wrap:anywhere}
+.cp{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border:0;border-radius:9px;background:var(--panel);color:var(--t1);font-size:12px;font-weight:500;cursor:pointer;flex:none;transition:background-color .15s ease-out}
+.cp:hover{background:rgb(255 255 255/.08)}
+.cp .i{width:14px;height:14px}
+.cp.ok{color:var(--green)}
+.keys{display:flex;flex-direction:column;gap:2px;margin:0 -10px;padding:0;list-style:none}
+.key{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px}
+.key.sel{background:var(--raised)}
+.key .gr .s{display:flex;gap:6px;align-items:center}
+.key code{font:12px/16px var(--mono);color:var(--t2)}
+.key .act{height:28px;padding:0 10px;border:0;border-radius:8px;background:none;color:var(--t2);font-size:12px;font-weight:500;cursor:pointer;transition:color .15s ease-out,background-color .15s ease-out}
+.key .act:hover{color:var(--red);background:rgb(255 255 255/.04)}
+.chk2{display:flex;align-items:flex-start;gap:10px;width:100%;padding:0;border:0;background:none;color:var(--t1);text-align:left;font-size:14px;line-height:18px;cursor:pointer}
+.chk2 .bx{position:relative;width:16px;height:16px;margin-top:1px;border-radius:5px;box-shadow:inset 0 0 0 1.5px var(--t4);display:grid;place-items:center;flex:none;transition:background-color .15s ease-out}
+.chk2 .bx .i{width:12px;height:12px;color:var(--on-accent);opacity:0;scale:.6;transition:opacity .15s ease-out,scale .2s var(--out)}
+.chk2[aria-checked=true] .bx{background:var(--accent);box-shadow:none}
+.chk2[aria-checked=true] .bx .i{opacity:1;scale:1}
+.gone{text-decoration:line-through;color:var(--t2)}
+</style>
+<main>
+<header>
+  <h1>API key</h1>
+  <p>Creates a key, shows the secret once with a copy button and a confirm step before it disappears, then lists every key with when it was last used. Keys about to expire or sitting unused are flagged, and revoking one says what will stop working. Everything below works.</p>
+  <div class="try">
+    <span>Name a key, pick Restricted, then Create key</span>
+    <span>Copy the key, tick the box, press Done</span>
+    <span>Revoke the unused Old laptop key</span>
+    <span>Pick Keys to start from the list</span>
+  </div>
+</header>
+<div class="demo">
+  <div class="ctl" role="group" aria-label="Start state">
+    <button class="chipb" data-start="create" aria-pressed="true">Create</button>
+    <button class="chipb" data-start="list" aria-pressed="false">Keys</button>
+  </div>
+  <section class="card" id="card" aria-label="API key">
+    <div class="hd"><h2 id="title">New API key</h2><span id="right"></span></div>
+    <div class="panel" id="panel"></div>
+    <div class="ft" id="ft"></div>
+  </section>
+  <p class="log" id="log" aria-live="polite"></p>
+</div>
+</main>
+
+<script>
+{
+/* Phosphor icons (regular), inlined so the file works offline */
+const I={"key":"<path class=\"f\" d=\"M216.57,39.43A80,80,0,0,0,83.91,120.78L28.69,176A15.86,15.86,0,0,0,24,187.31V216a16,16,0,0,0,16,16H72a8,8,0,0,0,8-8V208H96a8,8,0,0,0,8-8V184h16a8,8,0,0,0,5.66-2.34l9.56-9.57A79.73,79.73,0,0,0,160,176h.1A80,80,0,0,0,216.57,39.43ZM224,98.1c-1.09,34.09-29.75,61.86-63.89,61.9H160a63.7,63.7,0,0,1-23.65-4.51,8,8,0,0,0-8.84,1.68L116.69,168H96a8,8,0,0,0-8,8v16H72a8,8,0,0,0-8,8v16H40V187.31l58.83-58.82a8,8,0,0,0,1.68-8.84A63.72,63.72,0,0,1,96,95.92c0-34.14,27.81-62.8,61.9-63.89A64,64,0,0,1,224,98.1ZM192,76a12,12,0,1,1-12-12A12,12,0,0,1,192,76Z\"/>","copy":"<path class=\"f\" d=\"M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z\"/>","check":"<path class=\"f\" d=\"M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z\"/>","warning":"<path class=\"f\" d=\"M236.8,188.09,149.35,36.22h0a24.76,24.76,0,0,0-42.7,0L19.2,188.09a23.51,23.51,0,0,0,0,23.72A24.35,24.35,0,0,0,40.55,224h174.9a24.35,24.35,0,0,0,21.33-12.19A23.51,23.51,0,0,0,236.8,188.09ZM222.93,203.8a8.5,8.5,0,0,1-7.48,4.2H40.55a8.5,8.5,0,0,1-7.48-4.2,7.59,7.59,0,0,1,0-7.72L120.52,44.21a8.75,8.75,0,0,1,15,0l87.45,151.87A7.59,7.59,0,0,1,222.93,203.8ZM120,144V104a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,180Z\"/>","eye-slash":"<path class=\"f\" d=\"M53.92,34.62A8,8,0,1,0,42.08,45.38L61.32,66.55C25,88.84,9.38,123.2,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208a127.11,127.11,0,0,0,52.07-10.83l22,24.21a8,8,0,1,0,11.84-10.76Zm47.33,75.84,41.67,45.85a32,32,0,0,1-41.67-45.85ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.16,133.16,0,0,1,25,128c4.69-8.79,19.66-33.39,47.35-49.38l18,19.75a48,48,0,0,0,63.66,70l14.73,16.2A112,112,0,0,1,128,192Zm6-95.43a8,8,0,0,1,3-15.72,48.16,48.16,0,0,1,38.77,42.64,8,8,0,0,1-7.22,8.71,6.39,6.39,0,0,1-.75,0,8,8,0,0,1-8-7.26A32.09,32.09,0,0,0,134,96.57Zm113.28,34.69c-.42.94-10.55,23.37-33.36,43.8a8,8,0,1,1-10.67-11.92A132.77,132.77,0,0,0,231.05,128a133.15,133.15,0,0,0-23.12-30.77C185.67,75.19,158.78,64,128,64a118.37,118.37,0,0,0-19.36,1.57A8,8,0,1,1,106,49.79,134,134,0,0,1,128,48c34.88,0,66.57,13.26,91.66,38.35,18.83,18.83,27.3,37.62,27.65,38.41A8,8,0,0,1,247.31,131.26Z\"/>","shield-check":"<path class=\"f\" d=\"M208,40H48A16,16,0,0,0,32,56v56c0,52.72,25.52,84.67,46.93,102.19,23.06,18.86,46,25.26,47,25.53a8,8,0,0,0,4.2,0c1-.27,23.91-6.67,47-25.53C198.48,196.67,224,164.72,224,112V56A16,16,0,0,0,208,40Zm0,72c0,37.07-13.66,67.16-40.6,89.42A129.3,129.3,0,0,1,128,223.62a128.25,128.25,0,0,1-38.92-21.81C61.82,179.51,48,149.3,48,112l0-56,160,0ZM82.34,141.66a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32l-56,56a8,8,0,0,1-11.32,0Z\"/>","clock":"<path class=\"f\" d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm64-88a8,8,0,0,1-8,8H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48A8,8,0,0,1,192,128Z\"/>","plus":"<path class=\"f\" d=\"M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z\"/>","x-circle":"<path class=\"f\" d=\"M165.66,101.66,139.31,128l26.35,26.34a8,8,0,0,1-11.32,11.32L128,139.31l-26.34,26.35a8,8,0,0,1-11.32-11.32L116.69,128,90.34,101.66a8,8,0,0,1,11.32-11.32L128,116.69l26.34-26.35a8,8,0,0,1,11.32,11.32ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z\"/>","circle-notch":"<path class=\"f\" d=\"M232,128a104,104,0,0,1-208,0c0-41,23.81-78.36,60.66-95.27a8,8,0,0,1,6.68,14.54C60.15,61.59,40,93.27,40,128a88,88,0,0,0,176,0c0-34.73-20.15-66.41-51.34-80.73a8,8,0,0,1,6.68-14.54C208.19,49.64,232,87,232,128Z\"/>"};
+const ic=(n,c='i')=>`<svg class="${c}" viewBox="0 0 256 256" aria-hidden="true">${I[n]}</svg>`;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- sample data: your keys come from the server; the sk only once ---------- */
+const SCOPES=['Models','Files','Agents','Billing'];
+const ACCESS={all:'All',restricted:'Restricted',read:'Read only'};
+const EXPIRES=['30 days','90 days','1 year','Never'];
+const SECRET='ak_live_7Gq2mXv9Lc4TnR8eWb1YzK3pH6dF';
+const START=[
+ {name:'Production server',tail:'4Fm',access:'Restricted',used:'2 min ago',state:'ok'},
+ {name:'Staging',tail:'c41',access:'All',used:'Yesterday',state:'expiring',note:'Expires in 6 days'},
+ {name:'Old laptop',tail:'a7e',access:'All',used:'94 days ago',state:'unused',note:'Not used in 3 months'}
+];
+
+let st;const say=t=>{$('#log').textContent=t;};
+function reset(view){st={view,name:'',access:'restricted',scopes:['Models','Agents'],expires:'90 days',copied:false,saved:false,keys:START.map(k=>({...k})),revoke:-1,busy:false};}
+
+function render(anim,focus){
+  const V=st.view;
+  $('#title').textContent={create:'New API key',reveal:'Copy your key',list:'API keys',revoke:'Revoke this key?'}[V];
+  $('#right').innerHTML={create:'',reveal:`<span class="pill amber">${ic('eye-slash')}Shown once</span>`,list:`<span class="meta num">${st.keys.length} keys</span>`,revoke:''}[V];
+  let h='';
+  if(V==='create'){
+    h+=`<div class="sec${anim?' enter':''}"><div class="kf"><label for="kname">Name <span>So you know where it’s used</span></label><input class="in" id="kname" placeholder="e.g. Production server" value="${esc(st.name)}" autocomplete="off" spellcheck="false"></div>
+     <div class="kf"><span class="kl" id="acc">Access</span><div class="seg" role="radiogroup" aria-labelledby="acc">${Object.entries(ACCESS).map(([k,l])=>`<button role="radio" data-acc="${k}" aria-checked="${st.access===k}">${l}</button>`).join('')}</div></div>
+     ${st.access==='restricted'?`<div class="kf"><span class="kl" id="sc">Can use <span>${st.scopes.length} of ${SCOPES.length}</span></span><div class="chips" role="group" aria-labelledby="sc">${SCOPES.map(s=>`<button class="chip" data-sc="${s}" aria-pressed="${st.scopes.includes(s)}">${s}</button>`).join('')}</div></div>`:''}
+     <div class="kf"><span class="kl" id="ex">Expires</span><div class="chips" role="radiogroup" aria-labelledby="ex">${EXPIRES.map(x=>`<button class="chip" role="radio" data-ex="${x}" aria-checked="${st.expires===x}">${x}</button>`).join('')}</div></div></div>`;
+    h+=st.access==='all'||st.expires==='Never'?`<div class="sec note"><span class="tile amber">${ic('warning')}</span><div class="nt"><b>${st.access==='all'&&st.expires==='Never'?'Full access that never expires':st.access==='all'?'This key can do anything you can':'This key never expires'}</b><span class="s">If it leaks, anyone can use it ${st.expires==='Never'?'until you revoke it':'until it expires'}.${st.access==='all'?' Restricted keys limit the damage.':''}</span></div></div>`
+      :`<div class="sec note"><span class="tile blue">${ic('eye-slash')}</span><div class="nt"><b>You’ll see the key once</b><span class="s">Copy it somewhere safe. We only keep the last 3 characters.</span></div></div>`;
+  }
+  if(V==='reveal'){
+    h+=`<div class="sec${anim?' enter':''}"><div class="kf"><span class="kl">${esc(st.name||'Untitled key')} <span>${ACCESS[st.access]} · ${st.expires==='Never'?'never expires':'expires in '+st.expires}</span></span>
+      <div class="sk"><code id="sec">${SECRET}</code><button class="cp${st.copied?' ok':''}" id="copy">${ic(st.copied?'check':'copy')}${st.copied?'Copied':'Copy'}</button></div></div></div>
+      <div class="sec"><button class="chk2" id="saved" role="checkbox" aria-checked="${st.saved}"><span class="bx">${ic('check')}</span><span>I’ve saved this key somewhere safe</span></button></div>
+      <div class="sec note"><span class="tile amber">${ic('warning')}</span><div class="nt"><b>It won’t be shown again</b><span class="s">If you lose it, revoke it and make a new one.</span></div></div>`;
+  }
+  if(V==='list'){
+    h+=`<div class="sec${anim?' enter':''}"><ul class="keys">${st.keys.map((k,i)=>`<li class="key">
+      <span class="tl ${k.state==='expiring'?'amber':k.state==='unused'?'':'green'}">${ic(k.state==='expiring'?'clock':'key')}</span>
+      <div class="gr"><span class="t">${esc(k.name)}</span><span class="s"><code>ak_…${k.tail}</code>· ${k.note?`<span class="${k.state==='expiring'?'warn':''}" style="${k.state==='expiring'?'color:var(--amber)':''}">${k.note}</span>`:`Used ${k.used}`}</span></div>
+      <button class="act" data-rev="${i}" aria-label="Revoke ${esc(k.name)}">Revoke</button></li>`).join('')}</ul></div>`;
+    const u=st.keys.filter(k=>k.state==='unused').length;
+    h+=u?`<div class="sec note"><span class="tile">${ic('clock')}</span><div class="nt"><b>${u} key${u>1?'s':''} unused for 3 months</b><span class="s">Revoking keys you don’t use is the easiest way to stay safe.</span></div></div>`
+      :`<div class="sec note"><span class="tile green">${ic('shield-check')}</span><div class="nt"><b>Every key is in use</b><span class="s">Keys unused for 3 months are flagged here.</span></div></div>`;
+  }
+  if(V==='revoke'){
+    const k=st.keys[st.revoke];
+    h+=`<div class="sec rw"><span class="tl">${ic('key')}</span><div class="gr"><span class="t">${esc(k.name)}</span><span class="s"><code style="font:12px/16px var(--mono)">ak_…${k.tail}</code> · used ${k.used}</span></div></div>
+      <div class="sec note enter"><span class="tile red">${ic('x-circle')}</span><div class="nt"><b>Requests with this key fail right away</b><span class="s">${k.state==='unused'?'Nothing has used it in 3 months, so nothing should break.':'Anything still using it will get a 401 error.'} You can’t undo this.</span></div></div>`;
+  }
+  $('#panel').innerHTML=h;
+  const b=(c,l,id,dis)=>`<button class="btn ${c}" id="${id}"${dis?' disabled':''}>${l}</button>`;
+  $('#ft').innerHTML={create:b('secondary','Cancel','cancel')+b('primary',st.busy?`${ic('circle-notch','i spin')}Creating…`:'Create key','create',!st.name.trim()||st.busy||(st.access==='restricted'&&!st.scopes.length)),
+    reveal:b('primary','Done','done',!st.saved),
+    list:b('secondary','Docs','docs')+b('primary',`${ic('plus')}New key`,'new'),
+    revoke:b('secondary','Keep key','keep')+b('danger','Revoke key','revYes')}[V];
+  if(V==='reveal')$('#ft').firstElementChild.style.flex='1';
+  if(focus)$(focus)?.focus();
+}
+$('#card').addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.acc){st.access=t.dataset.acc;render(false,`[data-acc="${st.access}"]`);return;}
+  if(t.dataset.sc){const s=t.dataset.sc;st.scopes=st.scopes.includes(s)?st.scopes.filter(x=>x!==s):[...st.scopes,s];render(false,`[data-sc="${s}"]`);return;}
+  if(t.dataset.ex){st.expires=t.dataset.ex;render(false,`[data-ex="${st.expires}"]`);return;}
+  if(t.dataset.rev!=null){st.revoke=+t.dataset.rev;st.view='revoke';render(true);return;}
+  if(t.id==='create'){st.busy=true;render();setTimeout(()=>{st.busy=false;st.view='reveal';render(true,'#copy');},900);}
+  if(t.id==='cancel'){st.view='list';render(true);say('Cancelled. No key was made.');}
+  if(t.id==='copy'){navigator.clipboard?.writeText(SECRET).catch(()=>{});st.copied=true;render(false,'#copy');say('Copied to your clipboard.');setTimeout(()=>{if(st.view==='reveal'){st.copied=false;const c=$('#copy');if(c){c.classList.remove('ok');c.innerHTML=ic('copy')+'Copy';}}},1600);}
+  if(t.id==='saved'){st.saved=!st.saved;render(false,'#saved');}
+  if(t.id==='done'){st.keys.unshift({name:st.name.trim(),tail:SECRET.slice(-3),access:ACCESS[st.access],used:'never',state:'ok',note:'Just created'});st.view='list';render(true);say('Key saved. The sk is hidden for good.');}
+  if(t.id==='new'){Object.assign(st,{view:'create',name:'',copied:false,saved:false});render(true,'#kname');}
+  if(t.id==='keep'){st.view='list';render();}
+  if(t.id==='revYes'){const k=st.keys.splice(st.revoke,1)[0];st.view='list';render(true);say(`Revoked ${k.name}.`);}
+  if(t.id==='docs')say('Docs: link to your API reference here.');
+});
+$('#card').addEventListener('input',e=>{if(e.target.id==='kname'){st.name=e.target.value;$('#create').disabled=!st.name.trim()||(st.access==='restricted'&&!st.scopes.length);}});
+$('#card').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='kname'&&!$('#create').disabled)$('#create').click();});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&st.view==='revoke'){st.view='list';render();}});
+document.querySelectorAll('[data-start]').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('[data-start]').forEach(x=>x.setAttribute('aria-pressed',x===b));reset(b.dataset.start);render(true);say('');}));
+reset('create');render(true);
+}
+</script>
+</body>
+</html>
