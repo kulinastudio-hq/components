@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Transfer review prototype</title>
+<meta name="claude:search" content="A working prototype of the review step before sending money abroad. It shows what leaves your account and what the recipient gets, a bar that splits the amount into converted money, transfer fee and exchange-rate margin, a held rate that counts down and expires, and a not-enough-funds state that offers to send what you have. Similar to review screens in Wise, Mercury and Revolut.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--accent:#fff;--on-accent:#111;--accent-h:color-mix(in oklab,var(--accent) 90%,#000);--page:#08090A;--canvas:#0D0E10;--surface:#161719;--raised:#212326;--hover:#2A2C30;--active:#33363A;--line:rgb(255 255 255/.1);--div:rgb(255 255 255/.07);--hair:1px;--mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,monospace;--ring:rgb(255 255 255/.09);--ring2:rgb(255 255 255/.16);--t1:#F4F5F7;--t2:#94979C;--t3:#85888D;--t4:#5E6065;--strong:#C4C6CA;--red:#F4858A;--redbg:#3B1C1D;--redbg2:#4A2325;--green:#44C77E;--greenbg:#152C1E;--amber:#D89F3C;--amberbg:#302413;--blue:#83ABF3;--bluebg:#19263F;--purple:#B896F3;--purplebg:#2A203B;--out:cubic-bezier(.22,1,.36,1);--pop:cubic-bezier(.24,1.34,.38,1)}
+@media (min-resolution:2dppx){:root{--hair:.5px}}
+body{margin:0;background:var(--page);color:var(--t1);font:14px/20px Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none;overflow-x:clip}
+*{box-sizing:border-box;min-width:0}
+b,strong{font-weight:500}
+button,input{font:inherit;color:inherit;letter-spacing:inherit}
+button{-webkit-tap-highlight-color:transparent}
+.num{font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid rgb(255 255 255/.55);outline-offset:2px}
+svg.i{width:16px;height:16px;flex:none;display:block;fill:none;stroke:currentColor;stroke-width:16;stroke-linecap:round;stroke-linejoin:round}
+svg.i .f{fill:currentColor;stroke:none}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-property:opacity,background-color,color,box-shadow!important;transition-delay:0s!important}}
+</style>
+<!--lib-embed--><script>{const h=location.hash,r=document.documentElement,set=(a,o)=>{r.style.setProperty('--accent',a);r.style.setProperty('--on-accent',o)};if(h.startsWith('#embed')){r.classList.add('embed');const m=h.match(/#embed-([0-9a-f]{6})-([0-9a-f]{6})/i);if(m)set('#'+m[1],'#'+m[2]);addEventListener('message',e=>{if(e.source===parent&&e.data&&e.data.libAccent)set(...e.data.libAccent)})}}</script><style>.embed main>header{display:none}.embed main{padding:24px 20px 40px!important}</style><!--/lib-embed-->
+</head>
+<body>
+
+<style>
+main{max-width:860px;margin:0 auto;padding:48px 24px 120px}
+header h1{margin:0;font-size:32px;line-height:1.1;font-weight:500;letter-spacing:-.02em}
+header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-width:68ch}
+.try{display:flex;flex-wrap:wrap;gap:8px 18px;margin:16px 0 32px;color:var(--t2)}
+.try span{display:inline-flex;align-items:center;gap:6px}
+.kbd{display:inline-block;min-width:20px;height:18px;padding:0 5px;border-radius:6px;background:var(--active);font:500 12px/18px var(--mono);color:var(--t2);text-align:center;flex:none}
+@media (pointer:coarse){.try .k{display:none}}
+.demo{display:flex;flex-direction:column;align-items:center;gap:16px}
+.ctl{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.fld{width:100%;max-width:404px;height:40px;padding:0 16px;border:0;outline:0;border-radius:999px;background:var(--raised);color:var(--t1);font:12px var(--mono);transition:box-shadow .15s ease}
+.fld::placeholder{color:var(--t2)}
+.fld:focus{box-shadow:inset 0 0 0 1px var(--t2),0 0 0 3px rgb(255 255 255/.08)}
+@media (pointer:coarse){.fld{font-size:16px}}
+.log{min-height:20px;margin:0;color:var(--t3);font-size:12px;text-align:center}
+</style>
+<style>
+.card{width:100%;max-width:404px;display:flex;flex-direction:column;gap:14px;padding:20px 4px 4px;background:var(--canvas);border-radius:28px;box-shadow:inset 0 0 0 1px var(--ring)}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:22px;padding:0 16px}
+.hd h2{margin:0;font-size:16px;line-height:20px;font-weight:500;letter-spacing:-.011em}
+.meta{display:inline-flex;align-items:center;gap:6px;color:var(--t2);font-size:12px;line-height:16px;white-space:nowrap}
+.panel{background:var(--surface);border-radius:24px;padding:4px 16px}
+.sec{padding:14px 0;border-bottom:var(--hair) solid var(--div)}
+.sec:last-child{border-bottom:0}
+.rw{display:flex;align-items:center;gap:12px}
+.gr{flex:1;display:flex;flex-direction:column;gap:3px}
+.t{font-size:16px;line-height:20px;font-weight:500;letter-spacing:-.011em}
+.s{color:var(--t2);font-size:12px;line-height:16px}
+.lb{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;line-height:16px}
+.lb b{font-weight:500}
+.lb span{color:var(--t2);text-align:right}
+.nt b{display:block;font-size:14px;line-height:18px;font-weight:500}
+.pill{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px 0 7px;border-radius:999px;background:var(--raised);color:var(--t2);font-size:12px;font-weight:500;white-space:nowrap}
+.pill .i{width:12px;height:12px}
+.pill .dt{width:6px;height:6px;border-radius:50%;background:currentColor}
+.tile{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex:none;background:var(--raised);color:var(--t2)}
+.green{background:var(--greenbg);color:var(--green)}
+.amber{background:var(--amberbg);color:var(--amber)}
+.red{background:var(--redbg);color:var(--red)}
+.blue{background:var(--bluebg);color:var(--blue)}
+.coin{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:14px;line-height:1;font-weight:500;color:#111;background:var(--c,var(--strong))}
+.coin.sm{width:16px;height:16px;font-size:10px}
+.ft{display:flex;gap:8px;padding:2px 4px 4px}
+.btn{position:relative;flex:1;height:44px;padding:0 18px;border:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out,scale .1s ease-out}
+.btn:active{scale:.97}
+.primary{background:var(--accent);color:var(--on-accent)}
+.primary:hover{background:var(--accent-h)}
+.secondary{background:var(--raised);color:var(--t1)}
+.secondary:hover{background:var(--hover)}
+.ghost{background:none;color:var(--t2)}
+.ghost:hover{background:var(--raised);color:var(--t1)}
+.danger{background:var(--redbg);color:var(--red)}
+.danger:hover{background:var(--redbg2)}
+.btn:disabled{background:var(--raised);color:var(--t4);pointer-events:none}
+.chipb{position:relative;height:32px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
+.chipb::before{content:"";position:absolute;inset:-4px 0}
+.chipb:hover,.chipb[aria-pressed=true],.chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}
+.chipb .i{width:14px;height:14px}
+.spin{animation:w3-spin .9s linear infinite}
+@keyframes w3-spin{to{rotate:360deg}}
+.who{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--raised);color:var(--t2);font-size:12px;line-height:1;font-weight:500;object-fit:cover}
+img.who{outline:1px solid var(--ring);outline-offset:-1px}
+.who.blue{background:var(--bluebg);color:var(--blue)}
+.val{display:flex;flex-direction:column;align-items:flex-end;gap:3px;text-align:right}
+.pos{color:var(--green)}
+.s.bad{color:var(--red)}
+.bd{display:flex;flex-direction:column;gap:10px}
+.bar{display:flex;gap:3px;height:8px}
+.bar i{display:block;border-radius:4px;transition:background-color .2s ease-out}
+.bar .c1{flex:1}
+.bar .c3{width:12px}
+.bar .c2{width:8px}
+.c1{background:var(--blue)}
+.c2{background:var(--purple)}
+.c3{background:var(--amber)}
+.rows{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;list-style:none}
+.rows li{display:flex;align-items:center;gap:8px;font-size:14px;line-height:18px}
+.rows i{width:8px;height:8px;border-radius:50%;flex:none;transition:background-color .2s ease-out}
+.rows span{flex:1}
+.rows em{font-style:normal;color:var(--t2);font-size:12px;line-height:16px}
+.rows b{font-weight:500}
+.stale .gr .t,.stale .val .t,.stale .bd b,.stale .rows span{color:var(--t2)}
+.stale .s,.stale .bd .lb span,.stale .rows em{color:var(--t4)}
+.stale .bar i,.stale .rows i{background:var(--raised)}
+.stale .who{opacity:.45}
+.meta .i{width:14px;height:14px}
+</style>
+<main>
+<header>
+  <h1>Transfer review</h1>
+  <p>The last screen before money leaves. It leads with what you send and what they get, shows every fee up front instead of behind a link, holds the rate on a visible clock, and offers a smaller amount when the account is short. Everything below works.</p>
+  <div class="try">
+    <span>Wait 30 seconds for the rate to expire, or press Expire rate now</span>
+    <span>Turn on Low balance to see the not-enough-funds state</span>
+    <span>Press Send $2,160.00 to fix it in one tap</span>
+  </div>
+</header>
+<div class="demo">
+  <div class="ctl">
+    <button class="chipb" id="lowBtn" aria-pressed="false">Low balance</button>
+    <button class="chipb" id="expBtn">Expire rate now</button>
+  </div>
+  <section class="card" id="card" aria-label="Review transfer"></section>
+  <p class="log" id="log" aria-live="polite"></p>
+</div>
+</main>
+
+<script>
+{
+const I={
+clock:'<circle cx="128" cy="128" r="96"/><polyline points="128 72 128 128 184 128"/>',
+wallet:'<path d="M40,56V184a16,16,0,0,0,16,16H216a8,8,0,0,0,8-8V80a8,8,0,0,0-8-8H56A16,16,0,0,1,40,56h0A16,16,0,0,1,56,40H192"/><circle class="f" cx="180" cy="132" r="12"/>',
+warningCircle:'<circle cx="128" cy="128" r="96"/><line x1="128" y1="136" x2="128" y2="80"/><circle class="f" cx="128" cy="172" r="12"/>',
+notch:'<path d="M168,40a97,97,0,0,1,56,88,96,96,0,0,1-192,0A97,97,0,0,1,88,40"/>',
+check:'<polyline points="40 144 96 200 224 72"/>'
+};
+const ic=(n,c='i')=>`<svg class="${c}" viewBox="0 0 256 256" aria-hidden="true">${I[n]}</svg>`;
+const $=s=>document.querySelector(s);
+const usd=n=>'$'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const eur=n=>'€'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+
+/* ---------- sample data: swap for your own quote source ---------- */
+const TTL=30;              /* seconds a rate is held */
+const FEE=12.5;            /* flat transfer fee */
+const MARGIN=.00193;       /* share of the converted amount kept as exchange-rate margin */
+/* sample avatars: 80px WebP, inlined so the file works offline */
+const AV={lea:"data:image/webp;base64,UklGRhAEAABXRUJQVlA4IAQEAABwFQCdASpQAFAAPoU4l0elI6IhMzM/MKAQiUAWJLoq79Vs3cqEGP0zoCqB2V/XTcEA5Z2fMoxgx4lDIRslK62M8X1XvOul+yXF3cLxtGuGXhnNUmjftcMeHnmjeosWSGUpXIxXDh3Th2BnuusmSLKDNiLYsEyG+eBYHAgD5cUhCcclMqmMQ8ORWjEUl3gXETMt21ygsH0plT6bte/FJXJak/WKv+5sX2nUJqiqss4N9gaaZAAA/vpUqT/pa/6NRwG9pr6UHXHL1Z5T51L++6FiGfY8V58Am5OxRfgkti9v16I0jiaITF0oRadqdKOsDK1pNr5RHrOt7T/QkvGh9lXKn7Q1KaHaRKOWd4WS9cw7KYVt/sqW/XHgJwmpvUHDmlReqqbdoln/09bk3r6BRW0UG6hZa9syCDDiJdA7EJyPWmKxyy6qeDFqvCfcOIgy4c+DzyWa6JzdwFNJyfx9TFe5wIUb5hguzHAFLrVcDCUJLMJt77ikSXbmh84jrM2WbvCjt3Np+2ZspV8mbCmb4eLilWHQiniqGdSc42zJZQPkLCziLSTPaLkmsyUW+qCaU8bv/1yY2LMEcXmaglPtvuIMNMsLRbzAoNc1TjbsTPj7JM0WS1N8VTwmFNxikJIM8dTDSvxexzDOhaoRiY4WDPGO1BIh2rvk0CR3wbGr6VC3vyP0JNkvG+KDyjL/Ubz3qw5vBn97psI+3waVySRv9c5WyCG1cVS/1iZEqMAB71NJatz4W1stkzn2AcMX8VBd4b1WejIhpswsTw+Wn92yvU7Q2jcjY0eSCOdgliSnpzLMKFlfCGIDhfMVKyuOyTcz0KUtJpU84dNSS/bYYPcF50SHpxhGb20Hr2RKeeQF4UCvIC0bb7uDkk1oNkD/NgmGJaJ2S2OcQl6NL5k49jLF+LUMraIXKmBpg86ZxVfsu/cZYbj2SYDEg4z1DQ9fJMQNDEovdHkSLV6f2g34jIeIL2HNHnjswTh3iWG7J1xOI/A58GnhmMk25ieDfx3j+5WUnA0ekBDnEtfkhzKmWhmhhSZChLsXn//jv8Rvij0MT3NZtCn3+0bcz/MQcu8eisgAwfKib5ztSCIuuaFISl5VpIgoep/vgo/k3Oi15KRt+VD8N5rYGTAdgSfdmlvdLHnkSF+LvFDvw59afy4MzdV9iolhFJm1/Es3m3p8Rc579FxvJrPBYYVPcf1yS/ReaUDQahpNWs1bC6W2AdkjnvjvPPtc+uOTzg3Z8cwkIF4SiFlKYF1qtCja7xV8y9Jqju+IOgyz7FdOg6yxFNDoBMcNdRCDhDg1Ehs4rHeRG3+x8DkU5gnS/vuWMb1srz/6ZunCi27FdcrGai8HgeDaCl5DE7/HX0AAAA=="};
+const FROM='Checking ··2502',TO={name:'Léa Martin',ini:'LM',av:AV.lea,bank:'BNP ··5148'},ARRIVES='Thu, Dec 19';
+let rate=.9204;            /* EUR per USD; drifts a little on every new quote */
+function quote(send){
+  const margin=Math.round((send-FEE)*MARGIN*100)/100,converted=send-FEE-margin;
+  return{send,fee:FEE,margin,converted,get:converted*rate,rate};
+}
+
+let send=2500,q=quote(send),left=TTL,state='ready'; /* ready | expired | loading | sending | sent */
+let lowBalance=false;
+const balance=()=>lowBalance?2160:8412.9;
+const say=t=>{$('#log').textContent=t;};
+
+function render(focus){
+  const stale=state==='expired'||state==='loading',done=state==='sent';
+  const short=!stale&&!done&&state!=='sending'&&balance()<q.send;
+  $('#card').innerHTML=`
+  <div class="hd"><h2>${done?'Transfer sent':'Review transfer'}</h2>${done?`<span class="pill green">${ic('check')}Sent</span>`
+    :stale?`<span class="pill amber">${ic('clock')}Rate expired</span>`
+    :`<span class="meta num">${ic('clock')}<span>Rate held for <span id="left">${left}</span> sec</span></span>`}</div>
+  <div class="panel${stale?' stale':''}">
+    <div class="sec rw"><span class="who blue">${ic('wallet')}</span><div class="gr"><span class="t">${FROM}</span><span class="s">You send</span></div>
+      <div class="val num"><span class="t">−${usd(q.send)}</span><span class="s${short?' bad':''}">Balance ${usd(balance())}</span></div></div>
+    <div class="sec rw">${TO.av?`<img class="who" src="${TO.av}" alt="" width="34" height="34">`:`<span class="who">${TO.ini}</span>`}<div class="gr"><span class="t">${TO.name}</span><span class="s">They get · ${TO.bank}</span></div>
+      <div class="val num"><span class="t${stale?'':' pos'}">+${eur(q.get)}</span><span class="s">1 USD = ${q.rate.toFixed(4)} EUR</span></div></div>
+    <div class="sec bd">
+      <div class="lb"><b class="num">Where ${usd(q.send)} goes</b><span>Arrives ${ARRIVES}</span></div>
+      <div class="bar" aria-hidden="true"><i class="c1"></i><i class="c3"></i><i class="c2"></i></div>
+      <ul class="rows num">
+        <li><i class="c1"></i><span>Converted</span><b>${usd(q.converted)}</b></li>
+        <li><i class="c3"></i><span>Transfer fee</span><b>${usd(q.fee)}</b></li>
+        <li><i class="c2"></i><span>FX margin</span><em>${(MARGIN*100).toFixed(2)}%</em><b>${usd(q.margin)}</b></li>
+      </ul>
+    </div>
+    ${short?`<div class="sec rw"><span class="tile red">${ic('warningCircle')}</span><div class="gr nt"><b class="num">${FROM.split(' ')[0]} is ${usd(q.send-balance())} short</b><span class="s num">Add funds, or send the ${usd(balance())} you have.</span></div></div>`:''}
+  </div>
+  <div class="ft">${done?'<button class="btn secondary" data-act="receipt">View receipt</button><button class="btn primary" data-act="again">Done</button>'
+    :state==='sending'?`<button class="btn primary" disabled>${ic('notch','i spin')}Sending</button>`
+    :state==='loading'?`<button class="btn primary" disabled>${ic('notch','i spin')}Getting rate</button>`
+    :stale?'<button class="btn primary" data-act="refresh">Get new rate</button>'
+    :short?`<button class="btn secondary" data-act="add">Add funds</button><button class="btn primary num" data-act="max">Send ${usd(balance())}</button>`
+    :`<button class="btn primary num" data-act="confirm">Send ${usd(q.send)}</button>`}</div>`;
+  if(focus)$('#card .ft .btn:last-child')?.focus();
+}
+
+/* the clock only runs while the tab is visible, so nobody comes back to a dead rate they never saw */
+setInterval(()=>{
+  if(state!=='ready'||document.hidden)return;
+  left--;
+  if(left<=0){state='expired';render();say('The rate expired. It may have moved.');}
+  else{const el=$('#left');if(el)el.textContent=left;}
+},1000);
+function refresh(amount){
+  state='loading';render();say('');
+  /* demo: your quote request goes here */
+  setTimeout(()=>{rate*=1+(Math.random()-.5)*.002;if(amount)send=amount;q=quote(send);left=TTL;state='ready';render(true);},700);
+}
+$('#card').addEventListener('click',e=>{
+  const act=e.target.closest('[data-act]')?.dataset.act;if(!act)return;
+  if(act==='refresh')refresh();
+  else if(act==='max'){const m=balance();refresh(m);say(`Sending ${usd(m)}, everything in ${FROM}.`);}
+  else if(act==='add')say('Add funds: open your deposit flow here.');
+  else if(act==='confirm'){state='sending';render();say('');
+    /* demo: your send request goes here */
+    setTimeout(()=>{state='sent';render(true);say(`${TO.name} gets ${eur(q.get)} by ${ARRIVES}.`);},900);}
+  else if(act==='receipt')say('View receipt: open the transfer details here.');
+  else if(act==='again')reset();
+});
+function reset(){send=2500;q=quote(send);left=TTL;state='ready';say('');render();}
+$('#lowBtn').addEventListener('click',e=>{lowBalance=!lowBalance;e.currentTarget.setAttribute('aria-pressed',lowBalance);reset();});
+$('#expBtn').addEventListener('click',()=>{if(state==='ready'){state='expired';render();say('The rate expired. It may have moved.');}});
+render();
+}
+</script>
+</body>
+</html>

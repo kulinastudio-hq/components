@@ -1,0 +1,117 @@
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import './swap-review.css';
+
+/* ---------------------------------------------------------------------------
+   Transaction review
+   The last screen before signing a swap. It leads with what you pay and what
+   you get, shows where the money goes, counts down the quote, and offers a
+   smaller amount when there isn't enough left for fees.
+
+   <SwapReview />   → the card. Pass a quote and how long it lives; when it
+                      expires the card asks for a new one through onRefresh.
+   No dependencies besides React. Icons are Phosphor, inlined.
+--------------------------------------------------------------------------- */
+
+const I = {
+  Clock: '<circle cx="128" cy="128" r="96"/><polyline points="128 72 128 128 184 128"/>',
+  GasPump: '<path d="M48,216V56a16,16,0,0,1,16-16h80a16,16,0,0,1,16,16V216"/><line x1="24" y1="216" x2="184" y2="216"/><path d="M160,112h24a16,16,0,0,1,16,16v48a16,16,0,0,0,16,16h0a16,16,0,0,0,16-16V86.63a16,16,0,0,0-4.69-11.32L200,48"/><line x1="128" y1="112" x2="80" y2="112"/>',
+  CircleNotch: '<path d="M168,40a97,97,0,0,1,56,88,96,96,0,0,1-192,0A97,97,0,0,1,88,40"/>',
+} as const;
+const Icon = ({ n, cls = 'i' }: { n: keyof typeof I; cls?: string }) => (
+  <svg className={cls} viewBox="0 0 256 256" aria-hidden="true" dangerouslySetInnerHTML={{ __html: I[n] }} />
+);
+
+export type SwapSide = { symbol: string; amount: number; usd: number; decimals?: number; /** the token's logo, e.g. a web3icons SVG */ icon?: ReactNode; letter?: string; color?: string };
+export type SwapQuote = {
+  /** changes whenever a new quote arrives; restarts the countdown */
+  id: string | number;
+  pay: SwapSide;
+  get: SwapSide;
+  /** dollars */
+  impact: number;
+  fee: number;
+  min: number;
+  slippage: number;
+};
+export type SwapReviewProps = {
+  quote: SwapQuote;
+  /** seconds a quote stays valid */
+  ttl?: number;
+  /** set when the wallet can't cover the network fee after this swap */
+  shortfall?: { left: string; needs: string; maxLabel: string };
+  onRefresh: () => void | Promise<unknown>;
+  onConfirm: () => void;
+  onAddFunds?: () => void;
+  onUseMax?: () => void;
+  accent?: string;
+  onAccent?: string;
+};
+
+const usd = (n: number) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const num = (n: number, d = 2) => n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+
+export function SwapReview({ quote: q, ttl = 12, shortfall, onRefresh, onConfirm, onAddFunds, onUseMax, accent, onAccent }: SwapReviewProps) {
+  const [left, setLeft] = useState(ttl);
+  const [loading, setLoading] = useState(false);
+  const vars = { ...(accent ? { '--accent': accent } : {}), ...(onAccent ? { '--on-accent': onAccent } : {}) } as CSSProperties;
+
+  // a new quote restarts the clock
+  useEffect(() => { setLeft(ttl); }, [q.id, ttl]);
+  // the countdown only runs while the tab is visible, so nobody comes back to a dead quote they never saw
+  useEffect(() => {
+    const t = setInterval(() => { if (!document.hidden) setLeft(v => Math.max(v - 1, 0)); }, 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  const stale = left <= 0 || loading;
+  const low = !stale && !!shortfall;
+  const refresh = async () => { setLoading(true); try { await onRefresh(); } finally { setLoading(false); } };
+  const side = (s: SwapSide, label: string, sign: string, cls = '') => (
+    <div className="sec rw">
+      <span className="coin" style={{ '--c': s.color } as CSSProperties}>{s.icon ?? s.letter ?? s.symbol[0]}</span>
+      <div className="gr"><span className="t">{s.symbol}</span><span className="s">{label}</span></div>
+      <div className="val num"><span className={`t ${cls}`}>{sign}{num(s.amount, s.decimals ?? 2)}</span><span className="s">{usd(s.usd)}</span></div>
+    </div>
+  );
+
+  return (
+    <div className="usr" style={vars}>
+      <section className="card" aria-label="Review swap">
+        <div className="hd">
+          <h2>Review swap</h2>
+          {stale ? <span className="pill amber"><Icon n="Clock" />Quote expired</span>
+            : <span className="meta num"><Icon n="Clock" />Refreshes in {left} sec</span>}
+        </div>
+        <div className={`panel${stale ? ' stale' : ''}`}>
+          {side(q.pay, 'You pay', '−')}
+          {side(q.get, 'You get · estimated', '+', 'pos')}
+          <div className="sec bd">
+            <div className="lb"><b>Where {usd(q.pay.usd + q.fee)} goes</b><span className="num">Min. {num(q.min)} {q.get.symbol} · {q.slippage * 100}% slippage</span></div>
+            <div className="bar" aria-hidden="true"><i className="c1" /><i className="c2" /><i className={`c3${low ? ' short' : ''}`} /></div>
+            <div className="leg num">
+              <div><i className="c1" /><span>Received</span><b>{usd(q.get.usd)}</b></div>
+              <div><i className="c2" /><span>Price impact</span><b>{usd(q.impact)}</b></div>
+              <div><i className={`c3${low ? ' short' : ''}`} /><span>Network fee</span><b className={low ? 'bad' : undefined}>{usd(q.fee)}{low && ' · short'}</b></div>
+            </div>
+          </div>
+          {low && shortfall && (
+            <div className="sec rw">
+              <span className="tile red"><Icon n="GasPump" /></span>
+              <div className="gr nt"><b>Not enough {q.pay.symbol} for fees</b><span className="s num">You’d have {shortfall.left} left, the fee needs {shortfall.needs}.</span></div>
+            </div>
+          )}
+        </div>
+        <div className="ft">
+          {loading ? <button className="btn primary" disabled><Icon n="CircleNotch" cls="i spin" />Getting quote</button>
+            : stale ? <button className="btn primary" onClick={refresh}>Get new quote</button>
+            : low && shortfall ? <>
+              <button className="btn secondary" onClick={onAddFunds}>Add {q.pay.symbol}</button>
+              <button className="btn primary" onClick={onUseMax}>{shortfall.maxLabel}</button>
+            </> : <button className="btn primary" onClick={onConfirm}>Confirm swap</button>}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+export default SwapReview;

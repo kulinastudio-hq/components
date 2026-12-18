@@ -1,0 +1,79 @@
+import { useState } from 'react';
+import { StreakGoal, type StreakDay, type StreakStatus } from './StreakGoal';
+
+/* Sample rules. Swap them for your own: what counts as a day, how freezes are earned, what the rewards are. */
+const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
+const LONG = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const REWARDS: [number, number][] = [[7, 50], [14, 100], [30, 300], [60, 600]];
+type Model = { week: StreakDay[]; t: number; streak: number; best: number; lastRun: number; freezes: number; late: boolean; ended: boolean; saved: string; reward: number; claimed: number };
+const fresh = (): Model => ({ week: ['done', 'done', 'done', null, null, null, null], t: 3, streak: 11, best: 31, lastRun: 0, freezes: 2, late: false, ended: false, saved: '', reward: 0, claimed: 0 });
+
+export default function Example() {
+  const [m, setM] = useState(fresh);
+  const [busy, setBusy] = useState<'lesson' | 'claim' | null>(null);
+  const [last, setLast] = useState('');
+
+  const now = m.week[m.t];
+  const status: StreakStatus = m.reward ? 'reward' : now === 'done' ? 'done' : now === 'frozen' ? 'covered' : m.ended ? 'ended' : m.saved ? 'frozen' : m.late ? 'risk' : 'open';
+  const next = REWARDS.find(r => r[0] > Math.max(m.streak - (m.reward ? 1 : 0), m.claimed)) ?? REWARDS[REWARDS.length - 1];
+  const setDay = (week: StreakDay[], i: number, v: StreakDay) => week.map((d, k) => (k === i ? v : d));
+
+  const nextDay = () => {
+    if (busy) return;
+    setM(s => {
+      let { week, streak, freezes, lastRun, ended, claimed } = s, saved = '';
+      if (!week[s.t]) {
+        if (streak && freezes) { freezes--; week = setDay(week, s.t, 'frozen'); saved = LONG[s.t]; }
+        else { week = setDay(week, s.t, 'missed'); if (streak) { lastRun = streak; streak = 0; claimed = 0; ended = true; } }
+      }
+      const t = s.t + 1;
+      return { ...s, week: t > 6 ? Array<StreakDay>(7).fill(null) : week, t: t > 6 ? 0 : t, streak, freezes, lastRun, ended, claimed, saved, late: false, reward: 0 };
+    });
+    setLast('A new day.');
+  };
+
+  return (
+    <div style={{ display: 'grid', justifyItems: 'center', gap: 16, padding: 24 }}>
+      <div className="usr" style={{ display: 'flex', gap: 6 }}>
+        <button className="chipb" onClick={nextDay}>Next day</button>
+        <button className="chipb" aria-pressed={m.late} onClick={() => setM(s => ({ ...s, late: !s.late }))}>9 PM</button>
+        <button className="chipb" onClick={() => { setM(fresh()); setLast(''); }}>Restart</button>
+      </div>
+      <StreakGoal
+        status={status}
+        week={m.week}
+        today={m.t}
+        streak={m.streak}
+        best={m.best}
+        lastRun={m.lastRun}
+        freezes={m.freezes}
+        missedDay={m.saved}
+        next={{ at: next[0], prize: `${next[1]} credits` }}
+        prize={`${m.reward} credits`}
+        busy={busy}
+        // accent="#cbbcff"  ← re-theme the primary colour
+        onStart={async () => {
+          setBusy('lesson');
+          await wait(700); // open the real lesson here, and continue when it is finished
+          setBusy(null);
+          setM(s => {
+            const streak = s.streak + 1, hit = REWARDS.find(r => r[0] === streak && r[0] > s.claimed);
+            return { ...s, week: setDay(s.week, s.t, 'done'), streak, best: Math.max(s.best, streak), ended: false, saved: '', reward: hit ? hit[1] : 0 };
+          });
+          setLast('Lesson done.');
+        }}
+        onFreeze={() => { setM(s => ({ ...s, freezes: s.freezes - 1, week: setDay(s.week, s.t, 'frozen') })); setLast('Freeze used. Today is covered.'); }}
+        onClaim={async () => {
+          setBusy('claim');
+          await wait(800); // your reward request goes here
+          setBusy(null); setLast(`${m.reward} credits added to your balance.`); setM(s => ({ ...s, reward: 0, claimed: s.streak }));
+        }}
+        onLater={() => { setM(s => ({ ...s, reward: 0, claimed: s.streak })); setLast('Saved. Claim it any time from Rewards.'); }}
+        onMore={() => setLast('Practise more: open another lesson here.')}
+        onCalendar={() => setLast('View calendar: open the full month here.')}
+        onHistory={() => setLast('View history: open past streaks here.')}
+      />
+      <p style={{ color: '#85888D', fontSize: 12, margin: 0, minHeight: 20 }}>{last}</p>
+    </div>
+  );
+}

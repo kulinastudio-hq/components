@@ -1,0 +1,124 @@
+import { type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import './network-select.css';
+
+/* ---------------------------------------------------------------------------
+   Network selector
+   A network picker that shows the fee and time on every row, marks the best
+   choice from where the recipient has received before, and warns before you
+   send on a network they don't use.
+
+   bestNetwork()       → the cheapest network the recipient already uses
+   <NetworkSelect />   → the card. Controlled: pass value and onChange.
+   No dependencies besides React. Icons are Phosphor, inlined.
+--------------------------------------------------------------------------- */
+
+const I = {
+  Check: '<polyline points="40 144 96 200 224 72"/>',
+  Warning: '<circle cx="128" cy="128" r="96"/><line x1="128" y1="80" x2="128" y2="136"/><circle class="f" cx="128" cy="172" r="12"/>',
+} as const;
+const Icon = ({ n }: { n: keyof typeof I }) => (
+  <svg className="i" viewBox="0 0 256 256" aria-hidden="true" dangerouslySetInnerHTML={{ __html: I[n] }} />
+);
+
+export type Network = {
+  id: string;
+  name: string;
+  /** fee in dollars */
+  fee?: number;
+  time?: string;
+  /** the recipient has received on this network before */
+  used?: boolean;
+  /** set when the network can't be picked; shown on the row */
+  reason?: string;
+  /** the network's logo, e.g. a web3icons SVG. Falls back to a letter on a coloured coin. */
+  icon?: ReactNode;
+  letter?: string;
+  color?: string;
+};
+
+const usd = (n: number) => '$' + n.toFixed(2);
+
+/** The cheapest network the recipient already uses, or the cheapest overall. */
+export function bestNetwork(networks: Network[]): Network | undefined {
+  return networks.filter(n => !n.reason)
+    .sort((a, b) => (b.used ? 1 : 0) - (a.used ? 1 : 0) || (a.fee ?? 0) - (b.fee ?? 0))[0];
+}
+
+export type NetworkSelectProps = {
+  networks: Network[];
+  value: string;
+  onChange: (id: string) => void;
+  recipient?: string;
+  /** shown in the header, e.g. "250 USDC" */
+  amount?: string;
+  /** token logo shown beside the amount */
+  amountIcon?: ReactNode;
+  onContinue?: (network: Network) => void;
+  accent?: string;
+  onAccent?: string;
+};
+
+export function NetworkSelect({ networks, value, onChange, recipient = 'The recipient', amount, amountIcon, onContinue, accent, onAccent }: NetworkSelectProps) {
+  const open = networks.filter(n => !n.reason);
+  const best = bestNetwork(networks);
+  const sel = networks.find(n => n.id === value) ?? best;
+  const off = !!sel && open.some(n => n.used) && !sel.used;
+  const vars = { ...(accent ? { '--accent': accent } : {}), ...(onAccent ? { '--on-accent': onAccent } : {}) } as CSSProperties;
+
+  // radio group keys: arrows move and select, skipping networks that can't be picked
+  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    const d = ({ ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 } as Record<string, number>)[e.key];
+    if (!d || !open.length) return;
+    e.preventDefault();
+    const i = open.findIndex(n => n.id === value);
+    const next = open[(i + d + open.length) % open.length];
+    onChange(next.id);
+    e.currentTarget.querySelector<HTMLElement>(`[data-id="${next.id}"]`)?.focus();
+  };
+
+  return (
+    <div className="uns" style={vars}>
+      <section className="card" aria-label="Choose network">
+        <div className="hd"><h2>Choose network</h2>{amount && <span className="meta">{amountIcon && <span className="coin sm">{amountIcon}</span>}{amount}</span>}</div>
+        <div className="panel nets" role="radiogroup" aria-label="Network" onKeyDown={onKey}>
+          {networks.map(n => {
+            const on = n.id === sel?.id;
+            const sub = n.reason || (n.used ? `${recipient} receives here` : on && off ? `${recipient} hasn’t received here` : '');
+            return (
+              <button key={n.id} className={`net${on && off ? ' off' : ''}`} role="radio" aria-checked={on} aria-disabled={n.reason ? true : undefined}
+                tabIndex={on ? 0 : -1} data-id={n.id} onClick={() => !n.reason && onChange(n.id)}>
+                <span className="coin" style={{ '--c': n.color } as CSSProperties}>{n.icon ?? n.letter ?? n.name[0]}</span>
+                <span className="gr">
+                  <span className="name"><span className="t">{n.name}</span>{n === best && <span className="pill green">Best</span>}</span>
+                  {sub && <span className="s">{sub}</span>}
+                </span>
+                <span className="fee num">
+                  <span className="t">{n.reason || n.fee == null ? '—' : usd(n.fee)}</span>
+                  {!n.reason && n.time && <span className="s">{n.time}</span>}
+                </span>
+                <span className="radio"><Icon n="Check" /></span>
+              </button>
+            );
+          })}
+          {off && sel && best && (
+            <div className="note">
+              <span className="tile amber"><Icon n="Warning" /></span>
+              <div className="gr nt">
+                <b>Funds could get stuck</b>
+                <span className="s">Sending on a network the recipient doesn’t use can lose funds. {best.name} also saves {usd((sel.fee ?? 0) - (best.fee ?? 0))}.</span>
+              </div>
+            </div>
+          )}
+        </div>
+        <div className="ft">
+          {off && sel && best ? <>
+            <button className="btn secondary" onClick={() => onContinue?.(sel)}>Keep {sel.name}</button>
+            <button className="btn primary" onClick={() => onChange(best.id)}>Switch to {best.name}</button>
+          </> : sel && <button className="btn primary" onClick={() => onContinue?.(sel)}>Continue on {sel.name}</button>}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+export default NetworkSelect;

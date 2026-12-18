@@ -1,0 +1,59 @@
+import { useState } from 'react';
+import { TransferReview, type TransferQuote } from './TransferReview';
+
+/* Sample avatars: 80px WebP data URIs. Use your own image URLs. */
+const AV = {
+  lea: 'data:image/webp;base64,UklGRhAEAABXRUJQVlA4IAQEAABwFQCdASpQAFAAPoU4l0elI6IhMzM/MKAQiUAWJLoq79Vs3cqEGP0zoCqB2V/XTcEA5Z2fMoxgx4lDIRslK62M8X1XvOul+yXF3cLxtGuGXhnNUmjftcMeHnmjeosWSGUpXIxXDh3Th2BnuusmSLKDNiLYsEyG+eBYHAgD5cUhCcclMqmMQ8ORWjEUl3gXETMt21ygsH0plT6bte/FJXJak/WKv+5sX2nUJqiqss4N9gaaZAAA/vpUqT/pa/6NRwG9pr6UHXHL1Z5T51L++6FiGfY8V58Am5OxRfgkti9v16I0jiaITF0oRadqdKOsDK1pNr5RHrOt7T/QkvGh9lXKn7Q1KaHaRKOWd4WS9cw7KYVt/sqW/XHgJwmpvUHDmlReqqbdoln/09bk3r6BRW0UG6hZa9syCDDiJdA7EJyPWmKxyy6qeDFqvCfcOIgy4c+DzyWa6JzdwFNJyfx9TFe5wIUb5hguzHAFLrVcDCUJLMJt77ikSXbmh84jrM2WbvCjt3Np+2ZspV8mbCmb4eLilWHQiniqGdSc42zJZQPkLCziLSTPaLkmsyUW+qCaU8bv/1yY2LMEcXmaglPtvuIMNMsLRbzAoNc1TjbsTPj7JM0WS1N8VTwmFNxikJIM8dTDSvxexzDOhaoRiY4WDPGO1BIh2rvk0CR3wbGr6VC3vyP0JNkvG+KDyjL/Ubz3qw5vBn97psI+3waVySRv9c5WyCG1cVS/1iZEqMAB71NJatz4W1stkzn2AcMX8VBd4b1WejIhpswsTw+Wn92yvU7Q2jcjY0eSCOdgliSnpzLMKFlfCGIDhfMVKyuOyTcz0KUtJpU84dNSS/bYYPcF50SHpxhGb20Hr2RKeeQF4UCvIC0bb7uDkk1oNkD/NgmGJaJ2S2OcQl6NL5k49jLF+LUMraIXKmBpg86ZxVfsu/cZYbj2SYDEg4z1DQ9fJMQNDEovdHkSLV6f2g34jIeIL2HNHnjswTh3iWG7J1xOI/A58GnhmMk25ieDfx3j+5WUnA0ekBDnEtfkhzKmWhmhhSZChLsXn//jv8Rvij0MT3NZtCn3+0bcz/MQcu8eisgAwfKib5ztSCIuuaFISl5VpIgoep/vgo/k3Oi15KRt+VD8N5rYGTAdgSfdmlvdLHnkSF+LvFDvw59afy4MzdV9iolhFJm1/Es3m3p8Rc579FxvJrPBYYVPcf1yS/ReaUDQahpNWs1bC6W2AdkjnvjvPPtc+uOTzg3Z8cwkIF4SiFlKYF1qtCja7xV8y9Jqju+IOgyz7FdOg6yxFNDoBMcNdRCDhDg1Ehs4rHeRG3+x8DkU5gnS/vuWMb1srz/6ZunCi27FdcrGai8HgeDaCl5DE7/HX0AAAA==',
+};
+
+/* Sample data. Nothing is sent. */
+const FEE = 12.5, MARGIN = 0.00193;
+const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
+let rate = 0.9204;
+let n = 0;
+function makeQuote(send: number): TransferQuote {
+  const margin = Math.round((send - FEE) * MARGIN * 100) / 100, converted = send - FEE - margin;
+  return { id: ++n, send, fee: FEE, margin, marginRate: MARGIN, converted, get: converted * rate, rate };
+}
+
+export default function Example() {
+  const [lowBalance, setLowBalance] = useState(false);
+  const [quote, setQuote] = useState(() => makeQuote(2500));
+  const [status, setStatus] = useState<'review' | 'sending' | 'sent'>('review');
+  const [last, setLast] = useState('');
+  const balance = lowBalance ? 2160 : 8412.9;
+  const refresh = async (amount = quote.send) => {
+    await wait(700); // your quote request goes here
+    rate *= 1 + (Math.random() - 0.5) * 0.002;
+    setQuote(makeQuote(amount));
+  };
+  const reset = () => { setQuote(makeQuote(2500)); setStatus('review'); setLast(''); };
+
+  return (
+    <div style={{ display: 'grid', justifyItems: 'center', gap: 16, padding: 24 }}>
+      <div className="usr">
+        <button className="chipb" aria-pressed={lowBalance} onClick={() => { setLowBalance(v => !v); reset(); }}>Low balance</button>
+      </div>
+      <TransferReview
+        quote={quote}
+        from={{ label: 'Checking ··2502', balance }}
+        to={{ name: 'Léa Martin', initials: 'LM', avatar: AV.lea, bank: 'BNP ··5148' }}
+        arrives="Thu, Dec 19"
+        ttl={30}
+        status={status}
+        // accent="#cbbcff"  ← re-theme the primary colour
+        onRefresh={() => refresh()}
+        onConfirm={async () => {
+          setStatus('sending');
+          await wait(900); // your send request goes here
+          setStatus('sent'); setLast('Léa Martin gets her money by Thu, Dec 19.');
+        }}
+        onAddFunds={() => setLast('Add funds: open your deposit flow here.')}
+        onSendMax={() => { setLast('Sending everything in Checking.'); refresh(balance); }}
+        onViewReceipt={() => setLast('View receipt: open the transfer details here.')}
+        onDone={reset}
+      />
+      <p style={{ color: '#85888D', fontSize: 12, margin: 0, minHeight: 20 }}>{last}</p>
+    </div>
+  );
+}

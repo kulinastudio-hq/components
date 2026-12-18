@@ -1,0 +1,410 @@
+import {
+  useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode,
+} from 'react';
+import { createPortal } from 'react-dom';
+import './invite-people.css';
+
+/* ---------------------------------------------------------------------------
+   Invite people
+   Paste a whole list or type one email at a time. Each address becomes a chip
+   that tells you what will happen to it, and every problem comes with the fix
+   beside it. Pick a role, share a link instead, send with progress.
+   No dependencies besides React. Icons are Phosphor paths, inlined.
+--------------------------------------------------------------------------- */
+
+const I = {
+  X: 'M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z',
+  CaretDown: 'M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z',
+  CheckCircle: 'M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z',
+  WarningCircle: 'M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm-8-80V80a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,172Z',
+  Warning: 'M236.8,188.09,149.35,36.22h0a24.76,24.76,0,0,0-42.7,0L19.2,188.09a23.51,23.51,0,0,0,0,23.72A24.35,24.35,0,0,0,40.55,224h174.9a24.35,24.35,0,0,0,21.33-12.19A23.51,23.51,0,0,0,236.8,188.09ZM222.93,203.8a8.5,8.5,0,0,1-7.48,4.2H40.55a8.5,8.5,0,0,1-7.48-4.2,7.59,7.59,0,0,1,0-7.72L120.52,44.21a8.75,8.75,0,0,1,15,0l87.45,151.87A7.59,7.59,0,0,1,222.93,203.8ZM120,144V104a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,180Z',
+  Check: 'M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z',
+  Link: 'M165.66,90.34a8,8,0,0,1,0,11.32l-64,64a8,8,0,0,1-11.32-11.32l64-64A8,8,0,0,1,165.66,90.34ZM215.6,40.4a56,56,0,0,0-79.2,0L106.34,70.45a8,8,0,0,0,11.32,11.32l30.06-30a40,40,0,0,1,56.57,56.56l-30.07,30.06a8,8,0,0,0,11.31,11.32L215.6,119.6a56,56,0,0,0,0-79.2ZM138.34,174.22l-30.06,30.06a40,40,0,1,1-56.56-56.57l30.05-30.05a8,8,0,0,0-11.32-11.32L40.4,136.4a56,56,0,0,0,79.2,79.2l30.06-30.07a8,8,0,0,0-11.32-11.31Z',
+  Gear: 'M128,80a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Zm109.94-52.79a8,8,0,0,0-3.89-5.4l-29.83-17-.12-33.62a8,8,0,0,0-2.83-6.08,111.91,111.91,0,0,0-36.72-20.67,8,8,0,0,0-6.46.59L128,41.85,97.88,25a8,8,0,0,0-6.47-.6A112.1,112.1,0,0,0,54.73,45.15a8,8,0,0,0-2.83,6.07l-.15,33.65-29.83,17a8,8,0,0,0-3.89,5.4,106.47,106.47,0,0,0,0,41.56,8,8,0,0,0,3.89,5.4l29.83,17,.12,33.62a8,8,0,0,0,2.83,6.08,111.91,111.91,0,0,0,36.72,20.67,8,8,0,0,0,6.46-.59L128,214.15,158.12,231a7.91,7.91,0,0,0,3.9,1,8.09,8.09,0,0,0,2.57-.42,112.1,112.1,0,0,0,36.68-20.73,8,8,0,0,0,2.83-6.07l.15-33.65,29.83-17a8,8,0,0,0,3.89-5.4A106.47,106.47,0,0,0,237.94,107.21Zm-15,34.91-28.57,16.25a8,8,0,0,0-3,3c-.58,1-1.19,2.06-1.81,3.06a7.94,7.94,0,0,0-1.22,4.21l-.15,32.25a95.89,95.89,0,0,1-25.37,14.3L134,199.13a8,8,0,0,0-3.91-1h-.19c-1.21,0-2.43,0-3.64,0a8.08,8.08,0,0,0-4.1,1l-28.84,16.1A96,96,0,0,1,67.88,201l-.11-32.2a8,8,0,0,0-1.22-4.22c-.62-1-1.23-2-1.8-3.06a8.09,8.09,0,0,0-3-3.06l-28.6-16.29a90.49,90.49,0,0,1,0-28.26L61.67,97.63a8,8,0,0,0,3-3c.58-1,1.19-2.06,1.81-3.06a7.94,7.94,0,0,0,1.22-4.21l.15-32.25a95.89,95.89,0,0,1,25.37-14.3L122,56.87a8,8,0,0,0,4.1,1c1.21,0,2.43,0,3.64,0a8.08,8.08,0,0,0,4.1-1l28.84-16.1A96,96,0,0,1,188.12,55l.11,32.2a8,8,0,0,0,1.22,4.22c.62,1,1.23,2,1.8,3.06a8.09,8.09,0,0,0,3,3.06l28.6,16.29A90.49,90.49,0,0,1,222.9,142.12Z',
+  UserCircle: 'M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24ZM74.08,197.5a64,64,0,0,1,107.84,0,87.83,87.83,0,0,1-107.84,0ZM96,120a32,32,0,1,1,32,32A32,32,0,0,1,96,120Zm97.76,66.41a79.66,79.66,0,0,0-36.06-28.75,48,48,0,1,0-59.4,0,79.66,79.66,0,0,0-36.06,28.75,88,88,0,1,1,131.52,0Z',
+  UserPlus: 'M256,136a8,8,0,0,1-8,8H232v16a8,8,0,0,1-16,0V144H200a8,8,0,0,1,0-16h16V112a8,8,0,0,1,16,0v16h16A8,8,0,0,1,256,136Zm-57.87,58.85a8,8,0,0,1-12.26,10.3C165.75,181.19,138.09,168,108,168s-57.75,13.19-77.87,37.15a8,8,0,0,1-12.25-10.3c14.94-17.78,33.52-30.41,54.17-37.17a68,68,0,1,1,71.9,0C164.6,164.44,183.18,177.07,198.13,194.85ZM108,152a52,52,0,1,0-52-52A52.06,52.06,0,0,0,108,152Z',
+} as const;
+type IconName = keyof typeof I;
+export const Icon = ({ n, cls = 'i' }: { n: IconName; cls?: string }) => (
+  <svg className={cls} viewBox="0 0 256 256" aria-hidden="true"><path d={I[n]} /></svg>
+);
+
+/* ---------- types ---------- */
+export type Person = { name?: string; email: string; avatar?: string };
+export type Member = Person & { role: string; pending?: boolean };
+export type Role = { name: string; description: string; icon?: IconName };
+export type Invite = { email: string; role: string };
+
+export type InviteDialogProps = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  /** emails on this domain join with the chosen role; others join as guestRole */
+  domain: string;
+  workspaceName?: string;
+  /** current members: their emails are skipped, pending ones too */
+  members: Member[];
+  /** people to suggest as you type */
+  directory?: Person[];
+  roles?: Role[];
+  defaultRole?: string;
+  /** role for people outside the domain, unless "Make <role>" is pressed */
+  guestRole?: string;
+  /** send the invites; call progress(done) as each one goes out. Resolve when done. */
+  onSend: (invites: Invite[], progress: (done: number) => void) => Promise<void> | void;
+  /** link for "Copy link" */
+  inviteLink?: (expiry: string) => string;
+  /** emails to start with, e.g. from a CSV import */
+  defaultEmails?: string[];
+  /** press I to open */
+  shortcut?: boolean;
+  accent?: string;
+  onAccent?: string;
+};
+
+const ROLES: Role[] = [
+  { name: 'Admin', icon: 'Gear', description: 'Manage billing, members and all settings' },
+  { name: 'Member', icon: 'UserCircle', description: 'Create and edit everything in shared projects' },
+  { name: 'Guest', icon: 'UserPlus', description: 'Only sees projects they’re invited to. Default for outside emails.' },
+];
+const EXPIRY = ['1 day', '7 days', '30 days', 'Never'];
+const valid = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
+const initials = (s: string) => { const n = s.split('@')[0].split(/[._\s-]/).filter(Boolean); return ((n[0] || '?')[0] + (n[1] ? n[1][0] : '')).toUpperCase(); };
+export const Avatar = ({ p, lg }: { p?: Person; lg?: boolean }) =>
+  p?.avatar ? <img className={`av${lg ? ' lg' : ''}`} src={p.avatar} alt="" /> : <span className={`av${lg ? ' lg' : ''}`}>{initials(p?.name || p?.email || '?')}</span>;
+
+/** Split pasted text into emails: commas, semicolons, new lines, "Name <email>". */
+export function parseList(t: string): string[] {
+  const out: string[] = [];
+  for (const seg of t.split(/[,;\n]+/)) {
+    const s = seg.trim(); if (!s) continue;
+    const ang = s.match(/<([^>]+)>/); if (ang) { out.push(ang[1]); continue; }
+    const parts = s.split(/\s+/), mails = parts.filter(p => p.includes('@'));
+    if (mails.length) out.push(...mails); else if (parts.length === 1) out.push(s);
+  }
+  return out;
+}
+
+type Chip = { id: number; email: string; asMember?: boolean };
+type Kind = 'bad' | 'out' | 'mem' | 'pending' | 'ok';
+let uid = 0;
+
+/* ===================================================================== */
+
+export function InviteDialog({
+  open, onOpenChange, domain, workspaceName = 'your workspace', members, directory = [], roles = ROLES,
+  defaultRole = 'Member', guestRole = 'Guest', onSend, inviteLink, defaultEmails = [], shortcut = true, accent, onAccent,
+}: InviteDialogProps) {
+  const vars = { ...(accent ? { '--accent': accent } : {}), ...(onAccent ? { '--on-accent': onAccent } : {}) } as CSSProperties;
+  const [chips, setChips] = useState<Chip[]>(() => toChips(defaultEmails, []));
+  const [role, setRole] = useState(defaultRole);
+  const [expiry, setExpiry] = useState('7 days');
+  const [phase, setPhase] = useState<'form' | 'sending' | 'sent'>('form');
+  const [sent, setSent] = useState<Invite[]>([]);
+  const [progress, setProgress] = useState(0);
+  const [selChip, setSelChip] = useState<number | null>(null);
+  const [text, setText] = useState('');
+  const [sugOn, setSugOn] = useState(-1);
+  const [sugOpen, setSugOpen] = useState(false);
+  const [menu, setMenu] = useState<{ btn: HTMLElement; k: 'role' | 'exp'; on: number; viaKey: boolean } | null>(null);
+  const [copied, setCopied] = useState<string | null>(null);
+  const [entering, setEntering] = useState<number[]>([]);
+  const [leaving, setLeaving] = useState<number[]>([]);
+  const [shake, setShake] = useState<{ id: number; n: number } | null>(null);
+  const [resent, setResent] = useState<string[]>([]);
+  const [say, setSay] = useState('');
+  const [mounted, setMounted] = useState(false);
+  const dlgRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const inpRef = useRef<HTMLInputElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const doneRef = useRef<HTMLButtonElement>(null);
+  const lastFocus = useRef<Element | null>(null);
+  useEffect(() => setMounted(true), []);
+  const reduced = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function toChips(list: string[], existing: Chip[]) {
+    const out: Chip[] = [];
+    for (const raw of list) {
+      const e = raw.trim().replace(/^.*<(.+)>$/, '$1').replace(/^mailto:/i, '').replace(/[<>"'(),;]/g, '').toLowerCase();
+      if (!e || existing.some(c => c.email === e) || out.some(c => c.email === e)) continue;
+      out.push({ id: ++uid, email: e });
+    }
+    return out;
+  }
+
+  /* ---------- what each chip means ---------- */
+  const kind = (c: Chip): Kind => {
+    if (!valid(c.email)) return 'bad';
+    const m = members.find(x => x.email === c.email);
+    if (m) return m.pending ? 'pending' : 'mem';
+    if (!c.email.endsWith('@' + domain) && !c.asMember) return 'out';
+    return 'ok';
+  };
+  const live = chips.filter(c => !leaving.includes(c.id));
+  const invitable = live.filter(c => ['ok', 'out'].includes(kind(c)));
+  const bad = live.filter(c => kind(c) === 'bad'), out = live.filter(c => kind(c) === 'out'), skip = live.filter(c => ['mem', 'pending'].includes(kind(c)));
+  const person = (e: string): Person | undefined => directory.find(p => p.email === e) ?? members.find(p => p.email === e);
+
+  /* ---------- adding & removing ---------- */
+  const addEmails = (list: string[]) => {
+    const fresh = toChips(list, chips);
+    const dup = list.map(r => r.trim().toLowerCase()).map(e => chips.find(c => c.email === e)).find(Boolean);
+    setSelChip(null);
+    if (fresh.length) { setChips(cs => [...cs, ...fresh]); setEntering(fresh.map(c => c.id)); setSay(`${fresh.length} added.`); }
+    if (dup) { setShake(s => ({ id: dup.id, n: (s?.n ?? 0) + 1 })); setSay(`${dup.email} is already in the list`); }
+  };
+  const removeChip = (id: number, focus = true) => {
+    if (selChip === id) setSelChip(null);
+    if (reduced()) setChips(cs => cs.filter(c => c.id !== id));
+    else { setLeaving(l => [...l, id]); setTimeout(() => { setChips(cs => cs.filter(c => c.id !== id)); setLeaving(l => l.filter(x => x !== id)); }, 130); }
+    if (focus) inpRef.current?.focus();
+  };
+  const fixChip = (id: number) => {
+    const c = chips.find(x => x.id === id); if (!c) return;
+    if (text.trim()) addEmails([text]);
+    setChips(cs => cs.filter(x => x.id !== id)); setText(c.email);
+    requestAnimationFrame(() => { const inp = inpRef.current; if (!inp) return; inp.focus(); const at = c.email.indexOf('@'); inp.setSelectionRange(at > -1 ? c.email.length : 0, c.email.length); });
+    setSay(`Editing ${c.email}`);
+  };
+  useLayoutEffect(() => { if (entering.length) requestAnimationFrame(() => requestAnimationFrame(() => setEntering([]))); }, [entering]);
+
+  /* ---------- suggestions ---------- */
+  const q = text.trim().toLowerCase();
+  const pool = [...directory, ...members.filter(m => !directory.some(d => d.email === m.email))];
+  const sugList = !q || !sugOpen ? [] : pool.filter(p => !chips.some(c => c.email === p.email) &&
+    (p.email.startsWith(q) || (p.name ?? '').toLowerCase().split(' ').some(w => w.startsWith(q)) || (p.name ?? '').toLowerCase().startsWith(q))).slice(0, 5);
+  const sugIdx = sugList.length ? Math.min(Math.max(sugOn, 0), sugList.length - 1) : -1;
+
+  /* ---------- open / close ---------- */
+  useEffect(() => {
+    if (!open) return;
+    lastFocus.current = document.activeElement;
+    if (!matchMedia('(max-width:560px)').matches) setTimeout(() => inpRef.current?.focus(), 30); else dlgRef.current?.focus({ preventScroll: true });
+  }, [open]);
+  const close = () => {
+    if (!open || phase === 'sending') return;
+    setMenu(null); setSugOpen(false); onOpenChange(false);
+    if (phase === 'sent') { setChips([]); setPhase('form'); }
+    const lf = lastFocus.current as HTMLElement | null; if (lf?.isConnected) lf.focus({ preventScroll: true });
+  };
+
+  /* ---------- send ---------- */
+  const send = async () => {
+    let list = invitable;
+    if (text.trim()) { const extra = toChips([text], chips); list = [...list, ...extra.filter(c => ['ok', 'out'].includes(kind(c)))]; setChips(cs => [...cs, ...extra]); setText(''); }
+    if (!list.length || bad.length) return;
+    const invites = list.map(c => ({ email: c.email, role: kind(c) === 'out' ? guestRole : role }));
+    setPhase('sending'); setProgress(0); setSugOpen(false); setMenu(null); setSay(`Sending ${invites.length} invites`);
+    await onSend(invites, d => setProgress(d));
+    setProgress(invites.length);
+    await new Promise(r => setTimeout(r, reduced() ? 0 : 260));
+    setSent(invites); setChips(cs => cs.filter(c => !list.some(l => l.id === c.id) && kind(c) === 'bad'));
+    setPhase('sent'); setSay(`${invites.length} invites sent`);
+  };
+  useEffect(() => { if (phase === 'sent') doneRef.current?.focus({ preventScroll: true }); }, [phase]);
+
+  /* ---------- view swap: height eases, new view fades up ---------- */
+  const viewKey = phase === 'sent' ? 'sent' : 'form';
+  const lastH = useRef(0), lastView = useRef(viewKey);
+  useLayoutEffect(() => {
+    const st = stageRef.current; if (!st) return;
+    const v = st.querySelector<HTMLElement>('.view');
+    const nh = v?.offsetHeight ?? 0;
+    if (lastView.current !== viewKey && lastH.current && !reduced()) {
+      st.style.height = lastH.current + 'px'; void st.offsetWidth; st.style.height = nh + 'px';
+      v?.classList.add('pre'); requestAnimationFrame(() => requestAnimationFrame(() => v?.classList.remove('pre')));
+      setTimeout(() => { st.style.height = ''; }, 340);
+    }
+    lastH.current = nh; lastView.current = viewKey;
+  });
+
+  /* ---------- menus ---------- */
+  const menuItems = menu?.k === 'role' ? roles.map(r => r.name) : EXPIRY;
+  const openMenu = (btn: HTMLElement, k: 'role' | 'exp', viaKey: boolean) => {
+    setSugOpen(false);
+    setMenu(m => (m && m.btn === btn ? null : { btn, k, viaKey, on: Math.max(0, (k === 'role' ? roles.map(r => r.name) : EXPIRY).indexOf(k === 'role' ? role : expiry)) }));
+  };
+  const pickMenu = (v: string) => {
+    if (!menu) return;
+    if (menu.k === 'role') { setRole(v); setSay(`New invites join as ${v}`); } else setExpiry(v);
+    const b = menu.btn; setMenu(null); b.focus();
+  };
+  useLayoutEffect(() => {
+    const el = menuRef.current; if (!el || !menu) return;
+    el.style.width = menu.k === 'role' ? '300px' : '180px';
+    const r = menu.btn.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
+    const x = Math.min(Math.max(12, r.right - w), innerWidth - w - 12); let y = r.bottom + 6; const up = y + h > innerHeight - 12; if (up) y = r.top - h - 6;
+    el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.transformOrigin = `${r.right - x - 12}px ${up ? '100%' : '0'}`;
+    if (menu.viaKey) el.querySelectorAll<HTMLElement>('[data-v]')[menu.on]?.focus();
+  });
+  useEffect(() => {
+    if (!menu) return;
+    const down = (e: PointerEvent) => { const t = e.target as Node; if (!menuRef.current?.contains(t) && !menu.btn.contains(t)) setMenu(null); };
+    document.addEventListener('pointerdown', down, true); return () => document.removeEventListener('pointerdown', down, true);
+  }, [menu]);
+
+  /* ---------- copy link ---------- */
+  const copyLink = async () => {
+    const url = inviteLink ? inviteLink(expiry) : `${location.origin}/join/${Math.random().toString(36).slice(2, 10)}`;
+    let ok = false;
+    try { await navigator.clipboard.writeText(url); ok = true; } catch { /* blocked */ }
+    setCopied(ok ? 'Copied' : 'Link ready'); setSay(ok ? 'Invite link copied' : 'Copying is blocked here');
+    setTimeout(() => setCopied(null), 1800);
+  };
+
+  /* ---------- keyboard: menus, Escape, focus trap, I to open ---------- */
+  const keyRef = useRef<(e: KeyboardEvent) => void>(() => {});
+  keyRef.current = e => {
+    if (menu) {
+      const it = [...(menuRef.current?.querySelectorAll<HTMLElement>('[data-v]') ?? [])];
+      if (e.key === 'Escape') { e.preventDefault(); const b = menu.btn; setMenu(null); b.focus(); return; }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const on = (menu.on + (e.key === 'ArrowDown' ? 1 : -1) + it.length) % it.length; setMenu({ ...menu, on }); it[on]?.focus(); return; }
+      if ((e.key === 'Enter' || e.key === ' ') && menuRef.current?.contains(document.activeElement)) { e.preventDefault(); pickMenu(menuItems[menu.on]); return; }
+    }
+    if (open) {
+      if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+      if (e.key === 'Tab' && dlgRef.current) {
+        const f = [...dlgRef.current.querySelectorAll<HTMLElement>('button:not(:disabled),input')].filter(x => x.offsetParent && x.tabIndex > -1);
+        if (!f.length) return; const a = f[0], z = f[f.length - 1];
+        if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+      }
+      return;
+    }
+    const t = e.target as HTMLElement;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+    if (shortcut && !e.metaKey && !e.ctrlKey && !e.altKey && (e.key === 'i' || e.key === 'I')) { e.preventDefault(); onOpenChange(true); }
+  };
+  useEffect(() => { const h = (e: KeyboardEvent) => keyRef.current(e); document.addEventListener('keydown', h); return () => document.removeEventListener('keydown', h); }, []);
+
+  /* ---------- input handlers ---------- */
+  const onInput = (v: string) => {
+    setSelChip(null);
+    if (/[\s,;]/.test(v)) { const parts = v.split(/[\s,;]+/); const last = parts.pop() ?? ''; addEmails(parts); v = last; }
+    setText(v); setSugOn(0); setSugOpen(true);
+  };
+  const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    const has = sugList.length > 0;
+    if (e.key === 'ArrowDown' && has) { e.preventDefault(); setSugOn((sugIdx + 1) % sugList.length); return; }
+    if (e.key === 'ArrowUp' && has) { e.preventDefault(); setSugOn((sugIdx - 1 + sugList.length) % sugList.length); return; }
+    if ((e.key === 'Enter' || e.key === 'Tab') && has && sugIdx > -1 && !(e.key === 'Enter' && (e.metaKey || e.ctrlKey))) { e.preventDefault(); addEmails([sugList[sugIdx].email]); setText(''); setSugOpen(false); return; }
+    if (e.key === 'Enter' || (e.key === 'Tab' && text.trim())) {
+      if (text.trim()) { e.preventDefault(); addEmails([text]); setText(''); setSugOpen(false); return; }
+      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && invitable.length) { e.preventDefault(); send(); return; }
+    }
+    if (e.key === 'Escape' && has) { e.preventDefault(); e.stopPropagation(); e.nativeEvent.stopImmediatePropagation(); setSugOpen(false); return; }
+    if (e.key === 'Backspace' && !text && live.length) {
+      e.preventDefault(); const last = live[live.length - 1];
+      if (selChip === last.id) removeChip(last.id); else { setSelChip(last.id); setSay(`${last.email} selected, press Backspace again to remove`); }
+    }
+  };
+
+  /* ---------- views ---------- */
+  const CAR = <Icon n="CaretDown" cls="i car" />;
+  const why: Record<Kind, string> = { bad: 'not a valid email, click to edit', out: `outside ${domain}, joins as ${guestRole}`, mem: 'already a member, will be skipped', pending: 'already invited, will be skipped', ok: `will join as ${role}` };
+  const C = 2 * Math.PI * 6;
+  const sending = phase === 'sending';
+  let view: ReactNode;
+  if (phase !== 'sent') view = <>
+    <div className="box">
+      <div className="bh"><span style={{ color: 'var(--t1)', fontSize: 14, fontWeight: 500 }}>Email addresses</span>
+        <span className="num">{live.length ? (invitable.length === live.length ? `${live.length} added` : `${live.length} added · ${invitable.length} will be invited`) : ''}</span></div>
+      <div className={`field${bad.length ? ' bad' : ''}${sending ? ' lock' : ''}`}
+        onMouseDown={e => { const t = e.target as HTMLElement; if (t.classList.contains('field') || t.classList.contains('chips')) { e.preventDefault(); inpRef.current?.focus(); } }}>
+        <div className="chips" role="list">
+          {chips.map(c => {
+            const k = kind(c), p = person(c.email);
+            const lead = k === 'bad' ? <Icon n="WarningCircle" cls="i ci" /> : k === 'out' ? <Icon n="Warning" cls="i ci" /> : k === 'mem' || k === 'pending' ? <Icon n="CheckCircle" cls="i ci" /> : <Avatar p={p ?? c} />;
+            const cls = ['chip', k, selChip === c.id && 'sel', entering.includes(c.id) && 'enter', leaving.includes(c.id) && 'gone', shake?.id === c.id && 'shake'].filter(Boolean).join(' ');
+            return (
+              <span key={shake?.id === c.id ? `${c.id}-${shake.n}` : c.id} className={cls} role="listitem" title={why[k]}
+                onClick={() => k === 'bad' && fixChip(c.id)}>
+                {lead}<span className="t">{c.email}</span><span className="sr" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)' }}>, {why[k]}</span>
+                <button className="cx" aria-label={`Remove ${c.email}`} tabIndex={-1} onClick={e => { e.stopPropagation(); removeChip(c.id); }}><Icon n="X" cls="" /></button>
+              </span>
+            );
+          })}
+          <input ref={inpRef} className="inp" type="text" inputMode="email" autoComplete="off" autoCapitalize="off" spellCheck={false}
+            aria-label="Email addresses" aria-autocomplete="list" placeholder={chips.length ? '' : 'Add emails, paste a list or press Enter after each'}
+            value={text} onChange={e => onInput(e.target.value)} onKeyDown={onKeyDown}
+            onPaste={e => { const t = e.clipboardData.getData('text'); if (/[\s,;\n]/.test(t.trim())) { e.preventDefault(); addEmails(parseList(text + ' ' + t)); setText(''); setSugOpen(false); } }}
+            onBlur={() => setTimeout(() => { if (document.activeElement !== inpRef.current) { setSugOpen(false); if (inpRef.current?.value.trim() && phase === 'form') { addEmails([inpRef.current.value]); setText(''); } } }, 120)} />
+        </div>
+        <button className="sel-r" aria-haspopup="menu" aria-expanded={menu?.k === 'role'} onClick={e => openMenu(e.currentTarget, 'role', e.detail === 0)}><span>{role}</span>{CAR}</button>
+        <div className="sug" role="listbox" aria-label={`People in ${workspaceName}`} data-open={sugList.length ? '' : undefined} onMouseDown={e => e.preventDefault()}>
+          {sugList.map((p, i) => { const m = members.find(x => x.email === p.email); return (
+            <button key={p.email} className="sg" role="option" tabIndex={-1} aria-selected={i === sugIdx} data-on={i === sugIdx ? '' : undefined}
+              onPointerMove={() => i !== sugIdx && setSugOn(i)} onClick={() => { addEmails([p.email]); setText(''); setSugOpen(false); inpRef.current?.focus(); }}>
+              <Avatar p={p} /><b>{p.name}</b><span>{m ? (m.pending ? 'Invited' : 'Member') : p.email}</span>
+            </button>); })}
+        </div>
+      </div>
+      <div className="issues" data-open={!sending && (bad.length || out.length || skip.length) ? '' : undefined}><div><div className="ilist">
+        {bad.length > 0 && <div className="is r"><Icon n="WarningCircle" /><span className="m">{bad.length} {bad.length > 1 ? 'aren’t valid emails' : 'isn’t a valid email'} <span>· {bad.map(c => c.email).join(', ')}</span></span><button className="btn ghost" onClick={() => fixChip(bad[0].id)}>Fix</button></div>}
+        {out.length > 0 && <div className="is a"><Icon n="Warning" /><span className="m">{out.length} {out.length > 1 ? 'are' : 'is'} outside {domain} <span>· join{out.length > 1 ? '' : 's'} as {guestRole}</span></span>
+          <button className="btn ghost" onClick={() => { setChips(cs => cs.map(c => (kind(c) === 'out' ? { ...c, asMember: true } : c))); setSay(`Outside emails will join as ${role}`); inpRef.current?.focus(); }}>Make {role}</button></div>}
+        {skip.length > 0 && <div className="is g"><Icon n="CheckCircle" /><span className="m">{skip.length} {skip.length > 1 ? 'are' : 'is'} already {skip.every(c => kind(c) === 'pending') ? 'invited' : 'a member'} <span>· skipped</span></span>
+          <button className="btn ghost" onClick={() => { skip.forEach(c => removeChip(c.id, false)); inpRef.current?.focus(); }}>Remove</button></div>}
+      </div></div></div>
+      <div className="divider" />
+      <div className="share">
+        <div><b>Or share an invite link</b><small>Anyone with the link joins as {role}{expiry === 'Never' ? '' : ` · expires in ${expiry}`}</small></div>
+        <button className="sel-r" aria-haspopup="menu" aria-expanded={menu?.k === 'exp'} onClick={e => openMenu(e.currentTarget, 'exp', e.detail === 0)}><span>{expiry}</span>{CAR}</button>
+        <button className="btn secondary copy" data-done={copied ? '' : undefined} onClick={copyLink}><span className="ico"><Icon n="Link" cls="i a" /><Icon n="Check" cls="i b" /></span><span>{copied ?? 'Copy link'}</span></button>
+      </div>
+    </div>
+    <div className="df">
+      <span className={`st${bad.length && !sending ? ' warn' : ''}`}>
+        {sending ? <><svg className="pie" viewBox="0 0 16 16" aria-hidden="true"><circle className="bg" cx="8" cy="8" r="6" /><circle className="fg" cx="8" cy="8" r="6" strokeDasharray={C} strokeDashoffset={C * (1 - progress / Math.max(1, invitable.length))} /></svg><span className="num">Sending {invitable.length} invite{invitable.length > 1 ? 's' : ''}…</span></>
+          : bad.length ? `Fix or remove ${bad.length} invalid email${bad.length > 1 ? 's' : ''} to send` : ''}
+      </span>
+      <button className="btn ghost" disabled={sending} onClick={close}>Cancel</button>
+      <button className={`btn primary${sending ? ' wait' : ''}`} disabled={sending || !invitable.length || bad.length > 0} onClick={send}>
+        {sending ? 'Sending…' : invitable.length ? `Send ${invitable.length} invite${invitable.length > 1 ? 's' : ''}` : 'Send invites'}
+      </button>
+    </div>
+  </>;
+  else view = <>
+    <div className="box">
+      <div className="banner"><Icon n="CheckCircle" /><span className="num">{sent.length} invite{sent.length > 1 ? 's' : ''} sent. They expire in {expiry}.</span></div>
+      <div style={{ marginTop: 6 }}>
+        {sent.map((s, i) => (
+          <div key={s.email} className="sent" style={{ animation: reduced() ? undefined : `uip-up .3s var(--out) ${120 + i * 45}ms both` }}>
+            <Avatar p={person(s.email) ?? s} lg /><div className="who"><b>{s.email}</b><span>{s.role} · Invite pending</span></div>
+            <button className="btn ghost" disabled={resent.includes(s.email)} onClick={() => { setResent(r => [...r, s.email]); setSay(`Invite resent to ${s.email}`); setTimeout(() => setResent(r => r.filter(x => x !== s.email)), 4000); }}>{resent.includes(s.email) ? 'Sent' : 'Resend'}</button>
+          </div>
+        ))}
+      </div>
+    </div>
+    <div className="df"><button className="btn secondary" onClick={() => { setPhase('form'); requestAnimationFrame(() => inpRef.current?.focus()); }}>Invite more</button><button ref={doneRef} className="btn primary" onClick={close}>Done</button></div>
+  </>;
+
+  if (!mounted) return null;
+  return createPortal(
+    <div className="uip layer" style={vars}>
+      <>
+        <div className="scrim" data-open={open ? '' : undefined} onClick={close} />
+        <div ref={dlgRef} className="dlg" tabIndex={-1} role="dialog" aria-modal="true" aria-label={`Invite people to ${workspaceName}`} data-open={open ? '' : undefined}>
+          <div className="dh"><div><h2>Invite people to {workspaceName}</h2><p>They’ll get an email and join with the role you pick.</p></div>
+            <button className="x" aria-label="Close" onClick={close}><Icon n="X" /></button></div>
+          <div ref={stageRef} className="stage"><div key={viewKey} className="view">{view}</div></div>
+        </div>
+        <div ref={menuRef} className="menu" role="menu" data-open={menu ? '' : undefined}>
+          {menu?.k === 'role' && roles.map((r, i) => (
+            <button key={r.name} className="ro" role="menuitemradio" aria-checked={r.name === role} data-v={r.name} tabIndex={-1} data-on={i === menu.on ? '' : undefined}
+              onPointerMove={() => i !== menu.on && setMenu({ ...menu, on: i })} onClick={() => pickMenu(r.name)}>
+              {r.icon && <Icon n={r.icon} />}<div><b>{r.name}</b><small>{r.description}</small></div><Icon n="Check" cls="i ok" />
+            </button>
+          ))}
+          {menu?.k === 'exp' && EXPIRY.map((v, i) => (
+            <button key={v} className="mi2" role="menuitemradio" aria-checked={v === expiry} data-v={v} tabIndex={-1} data-on={i === menu.on ? '' : undefined}
+              onPointerMove={() => i !== menu.on && setMenu({ ...menu, on: i })} onClick={() => pickMenu(v)}>{v}<Icon n="Check" cls="i ok" /></button>
+          ))}
+        </div>
+        <div aria-live="polite" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)' }}>{say}</div>
+      </>
+    </div>,
+    document.body,
+  );
+}
+
+export default InviteDialog;

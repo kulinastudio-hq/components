@@ -1,0 +1,124 @@
+import type { CSSProperties } from 'react';
+import './setup-checklist.css';
+
+/* ---------------------------------------------------------------------------
+   Getting-started checklist
+   A setup checklist that shows one step at a time. The step to do now is open
+   with its time cost and its own button, finished steps fade back, and the
+   whole card folds into a pill when you want it out of the way.
+
+   <SetupChecklist />   → the card, or the pill when `collapsed` is true.
+                          You own which steps are done; it draws the rest.
+   No dependencies besides React. Icons are Phosphor, inlined.
+--------------------------------------------------------------------------- */
+
+const I = {
+  checkCircle: '<circle cx="128" cy="128" r="96"/><polyline points="88 136 112 160 168 104"/>',
+  gift: '<rect x="32" y="80" width="192" height="48" rx="8"/><path d="M208,128v72a8,8,0,0,1-8,8H56a8,8,0,0,1-8-8V128"/><line x1="128" y1="80" x2="128" y2="208"/><path d="M128,80S110.4,32,84,32a24,24,0,0,0,0,48Z"/><path d="M128,80s17.6-48,44-48a24,24,0,0,1,0,48Z"/>',
+  caretDown: '<polyline points="208 96 128 176 48 96"/>',
+  notch: '<path d="M168,40a97,97,0,0,1,56,88,96,96,0,0,1-192,0A97,97,0,0,1,88,40"/>',
+} as const;
+const Icon = ({ n, cls = 'i' }: { n: keyof typeof I; cls?: string }) => (
+  <svg className={cls} viewBox="0 0 256 256" aria-hidden="true" dangerouslySetInnerHTML={{ __html: I[n] }} />
+);
+
+export type SetupStep = {
+  id: string;
+  label: string;
+  /** one line shown while the step is open */
+  description: string;
+  minutes: number;
+  /** the button label for this step, e.g. "Connect calendar" */
+  action: string;
+  /** the label while it runs, e.g. "Connecting" */
+  busyLabel?: string;
+};
+export type SetupChecklistProps = {
+  title?: string;
+  steps: SetupStep[];
+  /** ids of finished steps */
+  done: string[];
+  /** id of the open step. Defaults to the first one not done */
+  current?: string;
+  collapsed?: boolean;
+  /** true while the open step's action is running */
+  busy?: boolean;
+  /** e.g. { title: "Finish setup, get 500 credits", detail: "Added to your balance when you finish the last step." } */
+  reward: { title: string; detail: string };
+  /** shown once every step is done */
+  rewarded: { title: string; detail: string };
+  /** label of the main button once everything is done */
+  finishLabel?: string;
+  onSelect: (id: string) => void;
+  onAction: (id: string) => void;
+  onSkip: () => void;
+  onExpand: () => void;
+  onHide?: () => void;
+  onFinish?: () => void;
+  accent?: string;
+  onAccent?: string;
+};
+
+export function SetupChecklist({ title = 'Get started', steps, done, current, collapsed, busy, reward, rewarded, finishLabel = 'Continue', onSelect, onAction, onSkip, onExpand, onHide, onFinish, accent, onAccent }: SetupChecklistProps) {
+  const vars = { ...(accent ? { '--accent': accent } : {}), ...(onAccent ? { '--on-accent': onAccent } : {}) } as CSSProperties;
+  const n = steps.filter(s => done.includes(s.id)).length, all = n === steps.length;
+  const cur = steps.find(s => s.id === current && !done.includes(s.id)) ?? steps.find(s => !done.includes(s.id));
+  const left = steps.filter(s => !done.includes(s.id)).reduce((a, s) => a + s.minutes, 0);
+
+  if (collapsed) return (
+    <div className="usr" style={vars}>
+      <button className="mini swap" onClick={onExpand} aria-label="Open the setup checklist">
+        <span className="x">{title}</span><span className="pill blue"><i className="dt" />{n} of {steps.length}</span><Icon n="caretDown" />
+      </button>
+    </div>
+  );
+
+  return (
+    <div className="usr" style={vars}>
+      <section className="card" aria-label={title}>
+        <div className="hd">
+          <h2>{title}</h2>
+          <span className={`pill ${all ? 'green' : n ? 'blue' : 'nd'}`}>{n > 0 && <i className="dt" />}{all ? 'All done' : `${n} of ${steps.length}`}</span>
+        </div>
+        <div className="panel">
+          <div className="sec prog">
+            <div className="lb"><b>Setup</b><span className="num">{all ? '' : `About ${left} min left`}</span></div>
+            <div className="segs" role="progressbar" aria-label="Setup steps done" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={n}>
+              {steps.map((s, i) => <i key={s.id} className={i < n ? 'on' : undefined} />)}
+            </div>
+            <ol className="list">
+              {steps.map(s => {
+                const d = done.includes(s.id), open = s.id === cur?.id;
+                return (
+                  <li key={s.id}>
+                    <button className={`it${d ? ' done' : ''}${open ? ' cur' : ''}`} disabled={d || busy} aria-current={open ? 'step' : undefined} onClick={() => { if (!open) onSelect(s.id); }}>
+                      <span className="mk">{d ? <Icon n="checkCircle" cls="i pop" /> : <i className="ring" />}</span>
+                      <span className="tx"><span className="lbl">{s.label}</span><span className="desc"><span>{s.description}</span></span></span>
+                      <span className="tm num">{s.minutes} min</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+          <div className="sec rw swap" key={all ? 'all' : 'todo'}>
+            <span className={`tile ${all ? 'green' : 'purple'}`}><Icon n={all ? 'checkCircle' : 'gift'} /></span>
+            <div className="gr nt"><b>{(all ? rewarded : reward).title}</b><span className="s">{(all ? rewarded : reward).detail}</span></div>
+          </div>
+        </div>
+        <div className="ft">
+          {all || !cur ? <>
+            <button className="btn secondary" onClick={onHide}>Hide checklist</button>
+            <button className="btn primary" onClick={onFinish}>{finishLabel}</button>
+          </> : <>
+            <button className="btn secondary" onClick={onSkip} disabled={busy}>Skip for now</button>
+            {busy ? <button className="btn primary" disabled><Icon n="notch" cls="i spin" />{cur.busyLabel ?? 'Working'}</button>
+              : <button className="btn primary" onClick={() => onAction(cur.id)}>{cur.action}</button>}
+          </>}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+export default SetupChecklist;

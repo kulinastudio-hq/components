@@ -1,0 +1,448 @@
+import {
+  useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState,
+  type CSSProperties, type ReactNode,
+} from 'react';
+import { createPortal } from 'react-dom';
+import './bulk-action-bar.css';
+
+/* ---------------------------------------------------------------------------
+   Bulk action bar
+   One floating bar that changes shape as you work: it counts what you picked,
+   shows progress while a job runs, and owns the result, undo included.
+
+   useBulkSelection()  → selection state for your table (click, Shift-click,
+                         select page, select all matching)
+   <BulkActionBar />   → the bar: actions, menus, progress, results, undo
+   No dependencies besides React. Icons are Phosphor paths, inlined.
+--------------------------------------------------------------------------- */
+
+const P = {
+  Archive: 'M224,48H32A16,16,0,0,0,16,64V88a16,16,0,0,0,16,16v88a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V104a16,16,0,0,0,16-16V64A16,16,0,0,0,224,48ZM208,192H48V104H208ZM224,88H32V64H224V88ZM96,136a8,8,0,0,1,8-8h48a8,8,0,0,1,0,16H104A8,8,0,0,1,96,136Z',
+  Undo: 'M224,128a96,96,0,0,1-94.71,96H128A95.38,95.38,0,0,1,62.1,197.8a8,8,0,0,1,11-11.63A80,80,0,1,0,71.43,71.39a3.07,3.07,0,0,1-.26.25L44.59,96H72a8,8,0,0,1,0,16H24a8,8,0,0,1-8-8V56a8,8,0,0,1,16,0V85.8L60.25,60A96,96,0,0,1,224,128Z',
+  Check: 'M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z',
+  CheckCircle: 'M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z',
+  DotsThree: 'M140,128a12,12,0,1,1-12-12A12,12,0,0,1,140,128Zm56-12a12,12,0,1,0,12,12A12,12,0,0,0,196,116ZM60,116a12,12,0,1,0,12,12A12,12,0,0,0,60,116Z',
+  Export: 'M216,112v96a16,16,0,0,1-16,16H56a16,16,0,0,1-16-16V112A16,16,0,0,1,56,96H80a8,8,0,0,1,0,16H56v96H200V112H176a8,8,0,0,1,0-16h24A16,16,0,0,1,216,112ZM93.66,69.66,120,43.31V136a8,8,0,0,0,16,0V43.31l26.34,26.35a8,8,0,0,0,11.32-11.32l-40-40a8,8,0,0,0-11.32,0l-40,40A8,8,0,0,0,93.66,69.66Z',
+  Tag: 'M243.31,136,144,36.69A15.86,15.86,0,0,0,132.69,32H40a8,8,0,0,0-8,8v92.69A15.86,15.86,0,0,0,36.69,144L136,243.31a16,16,0,0,0,22.63,0l84.68-84.68a16,16,0,0,0,0-22.63Zm-96,96L48,132.69V48h84.69L232,147.31ZM96,84A12,12,0,1,1,84,72,12,12,0,0,1,96,84Z',
+  Trash: 'M216,48H176V40a24,24,0,0,0-24-24H104A24,24,0,0,0,80,40v8H40a8,8,0,0,0,0,16h8V208a16,16,0,0,0,16,16H192a16,16,0,0,0,16-16V64h8a8,8,0,0,0,0-16ZM96,40a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8v8H96Zm96,168H64V64H192ZM112,104v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Zm48,0v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Z',
+  UserPlus: 'M256,136a8,8,0,0,1-8,8H232v16a8,8,0,0,1-16,0V144H200a8,8,0,0,1,0-16h16V112a8,8,0,0,1,16,0v16h16A8,8,0,0,1,256,136Zm-57.87,58.85a8,8,0,0,1-12.26,10.3C165.75,181.19,138.09,168,108,168s-57.75,13.19-77.87,37.15a8,8,0,0,1-12.25-10.3c14.94-17.78,33.52-30.41,54.17-37.17a68,68,0,1,1,71.9,0C164.6,164.44,183.18,177.07,198.13,194.85ZM108,152a52,52,0,1,0-52-52A52.06,52.06,0,0,0,108,152Z',
+  WarningCircle: 'M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm-8-80V80a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,172Z',
+  X: 'M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z',
+} as const;
+export type IconName = keyof typeof P;
+export const Icon = ({ n, cls = 'i' }: { n: IconName; cls?: string }) => (
+  <svg className={cls} viewBox="0 0 256 256" aria-hidden="true"><path d={P[n]} /></svg>
+);
+
+/* ---------- selection hook ---------- */
+export type CheckState = 'false' | 'true' | 'mixed';
+export type BulkSelection<Id> = {
+  ids: Id[];
+  /** every selected id that's on this page */
+  selected: Id[];
+  /** true when "select all N" is on, meaning every matching row, not just this page */
+  all: boolean;
+  total: number;
+  count: number;
+  isSelected: (id: Id) => boolean;
+  /** click a row; pass range: true for Shift-click */
+  toggle: (id: Id, range?: boolean) => void;
+  togglePage: () => void;
+  selectAll: () => void;
+  selectPageOnly: () => void;
+  set: (ids: Id[]) => void;
+  clear: () => void;
+  headState: CheckState;
+};
+
+export function useBulkSelection<Id>(pageIds: Id[], total: number, initial: Id[] = []): BulkSelection<Id> {
+  const [sel, setSel] = useState<Set<Id>>(() => new Set(initial));
+  const [all, setAll] = useState(false);
+  const anchor = useRef<Id | null>(initial[initial.length - 1] ?? null);
+
+  // drop ids that left the page
+  useEffect(() => {
+    setSel(s => { const keep = new Set([...s].filter(id => pageIds.includes(id))); return keep.size === s.size ? s : keep; });
+  }, [pageIds]);
+
+  const selected = pageIds.filter(id => sel.has(id));
+  const n = pageIds.length;
+  const count = all ? total : selected.length;
+  return {
+    ids: pageIds, selected, all, total, count,
+    isSelected: id => sel.has(id),
+    toggle: (id, range) => {
+      setAll(false);
+      setSel(s => {
+        const next = new Set(s);
+        const a = anchor.current;
+        if (range && a != null && pageIds.includes(a)) {
+          const i = pageIds.indexOf(a), j = pageIds.indexOf(id), on = !s.has(id);
+          for (let k = Math.min(i, j); k <= Math.max(i, j); k++) on ? next.add(pageIds[k]) : next.delete(pageIds[k]);
+        } else next.has(id) ? next.delete(id) : next.add(id);
+        return next;
+      });
+      anchor.current = id;
+    },
+    togglePage: () => { setAll(false); setSel(selected.length >= n && n ? new Set() : new Set(pageIds)); },
+    selectAll: () => { setAll(true); setSel(new Set(pageIds)); },
+    selectPageOnly: () => setAll(false),
+    set: ids => { setAll(false); setSel(new Set(ids)); },
+    clear: () => { setAll(false); setSel(new Set()); },
+    headState: !selected.length ? 'false' : selected.length >= n && n ? 'true' : 'mixed',
+  };
+}
+
+/* ---------- actions ---------- */
+export type RunContext<Id> = {
+  ids: Id[];
+  /** true when the user chose "select all N" */
+  all: boolean;
+  count: number;
+  /** report progress for long jobs; the bar shows a pie and "x of y" */
+  progress: (done: number, total?: number) => void;
+  /** true after the user pressed Stop */
+  stopped: () => boolean;
+};
+export type RunResult<Id> = {
+  message: string;
+  /** offer Undo (and ⌘Z) for this result */
+  undo?: () => void;
+  /** rows that failed; the bar turns into a warning with "View N" */
+  failed?: Id[];
+  reason?: string;
+  /** an extra button on the result, e.g. Download CSV */
+  extra?: { label: string; icon?: IconName; onClick: () => void };
+};
+export type MenuItem = { key: string; label: string; icon?: IconName; /** image URL */ avatar?: string };
+export type BulkAction<Id> = {
+  key: string;
+  label: string;
+  icon: IconName;
+  /** hide on narrow screens (still reachable from More) */
+  wide?: boolean;
+  danger?: boolean;
+  /** "Archiving" → shows "Archiving 12 invoices…" while the job runs */
+  busyLabel?: string;
+  /** open a menu first; multi = checkboxes with Apply */
+  menu?: { title?: string; items: MenuItem[]; multi?: boolean };
+  run: (ctx: RunContext<Id>, picked?: string | string[]) => RunResult<Id> | Promise<RunResult<Id>>;
+};
+
+export type BulkActionBarProps<Id> = {
+  selection: BulkSelection<Id>;
+  actions: BulkAction<Id>[];
+  /** quieter actions, shown under ⋯ */
+  more?: BulkAction<Id>[];
+  /** singular noun for messages: "invoice" */
+  noun?: string;
+  /** called when the user asks to see failed rows (after selecting them) */
+  onViewFailed?: (ids: Id[]) => void;
+  shortcuts?: boolean;
+  accent?: string;
+  onAccent?: string;
+  locale?: string;
+};
+
+/* ---------- odometer ---------- */
+function Odometer({ text }: { text: string }) {
+  const digits = [...text].filter(c => /\d/.test(c)).length;
+  let k = 0;
+  return (
+    <b className="odo num" aria-hidden="true" key={text.length}>
+      {[...text].map((c, i) => {
+        if (!/\d/.test(c)) return <span className="sep2" key={i}>{c}</span>;
+        const pos = k++;
+        return <span className="col" key={i}><span className="reel" style={{ translate: `0 ${-Number(c) * 20}px`, transitionDelay: `${(digits - 1 - pos) * 30}ms` }}>
+          {'0123456789'.split('').map(d => <span key={d}>{d}</span>)}</span></span>;
+      })}
+    </b>
+  );
+}
+
+export function Checkbox({ state, label, onClick, tabIndex }: { state: CheckState; label: string; onClick?: () => void; tabIndex?: number }) {
+  return (
+    <button className="cbx" role="checkbox" aria-checked={state} aria-label={label} tabIndex={tabIndex} onClick={e => { e.stopPropagation(); onClick?.(); }}>
+      <span className="dash" /><Icon n="Check" cls="" />
+    </button>
+  );
+}
+
+type Job<Id> = { id: number; mode: 'busy' | 'done' | 'error'; verb: string; total: number; done: number; stop: boolean; result?: RunResult<Id> };
+type Menu<Id> = { btn: HTMLElement; action?: BulkAction<Id>; kind: 'action' | 'more'; on: number; picked: Set<string>; viaKey: boolean };
+
+/* ===================================================================== */
+
+export function BulkActionBar<Id>({
+  selection, actions, more = [], noun = 'item', onViewFailed, shortcuts = true, accent, onAccent, locale,
+}: BulkActionBarProps<Id>) {
+  const fmt = useCallback((n: number) => n.toLocaleString(locale), [locale]);
+  const plural = (n: number, w = noun) => `${fmt(n)} ${w}${n === 1 ? '' : 's'}`;
+  const vars = { ...(accent ? { '--accent': accent } : {}), ...(onAccent ? { '--on-accent': onAccent } : {}) } as CSSProperties;
+
+  const [job, setJob] = useState<Job<Id> | null>(null);
+  const [menu, setMenu] = useState<Menu<Id> | null>(null);
+  const [say, setSay] = useState('');
+  const [mounted, setMounted] = useState(false);
+  const jid = useRef(0);
+  const jobRef = useRef<Job<Id> | null>(null); jobRef.current = job;
+  const undoRef = useRef<(() => void) | null>(null);
+  const layerRef = useRef<HTMLDivElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
+  const binRef = useRef<HTMLDivElement>(null);
+  const rowRef = useRef<HTMLDivElement>(null);
+  const popRef = useRef<HTMLDivElement>(null);
+  const tipRef = useRef<HTMLDivElement>(null);
+  useEffect(() => setMounted(true), []);
+  const reduced = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const sel = selection;
+  const n = sel.ids.length;
+
+  /* ---------- run an action ---------- */
+  const run = async (a: BulkAction<Id>, picked?: string | string[]) => {
+    setMenu(null);
+    const id = ++jid.current;
+    const ctx: RunContext<Id> = {
+      ids: sel.selected, all: sel.all, count: sel.count,
+      progress: (done, total) => setJob(j => (j && j.id === id ? { ...j, done, total: total ?? j.total } : j)),
+      stopped: () => !!jobRef.current && jobRef.current.id === id && jobRef.current.stop,
+    };
+    const out = a.run(ctx, picked);
+    let res: RunResult<Id>;
+    if (out instanceof Promise) {
+      setJob({ id, mode: 'busy', verb: a.busyLabel ?? a.label, total: sel.count, done: 0, stop: false });
+      setSay(`${a.busyLabel ?? a.label} ${plural(sel.count)}`);
+      res = await out;
+    } else res = out;
+    undoRef.current = res.undo ?? null;
+    sel.clear();
+    setJob({ id, mode: res.failed?.length ? 'error' : 'done', verb: '', total: 0, done: 0, stop: false, result: res });
+    setSay(res.message);
+  };
+  const dismiss = () => { setJob(null); undoRef.current = null; };
+  const undo = () => {
+    const f = undoRef.current; if (!f || job?.mode === 'busy') return;
+    undoRef.current = null; f(); setJob(null); sel.clear(); setSay('Undone');
+  };
+
+  /* result auto-dismiss: 6s (10s for errors), pauses on hover and in a hidden tab */
+  useEffect(() => {
+    if (!job || job.mode === 'busy') return;
+    let left = job.mode === 'error' ? 10000 : 6000, start = Date.now();
+    let t = setTimeout(dismiss, left);
+    const pause = () => { clearTimeout(t); left -= Date.now() - start; };
+    const resume = () => { start = Date.now(); clearTimeout(t); t = setTimeout(dismiss, left); };
+    const vis = () => (document.hidden ? pause() : resume());
+    const bar = barRef.current;
+    bar?.addEventListener('pointerenter', pause); bar?.addEventListener('pointerleave', resume);
+    document.addEventListener('visibilitychange', vis);
+    return () => { clearTimeout(t); bar?.removeEventListener('pointerenter', pause); bar?.removeEventListener('pointerleave', resume); document.removeEventListener('visibilitychange', vis); };
+  }, [job?.id, job?.mode]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // picking rows again leaves the result
+  useEffect(() => { if (sel.selected.length && job && job.mode !== 'busy') setJob(null); }, [sel.selected.length]); // eslint-disable-line
+
+  /* ---------- what the bar shows ---------- */
+  const view: 'some' | 'page' | 'all' | 'busy' | 'done' | 'error' | null =
+    job ? job.mode : !sel.selected.length ? null : sel.all ? 'all' : sel.selected.length >= n ? 'page' : 'some';
+  const key = view === 'busy' || view === 'done' || view === 'error' ? view + job!.id : view;
+  const open = !!view;
+
+  const close = (label = 'Clear selection') => <>
+    <button className="ba icon" aria-label={label} data-tip={label} data-key="Esc" onClick={() => (job ? dismiss() : sel.clear())}><Icon n="X" /></button>
+    {shortcuts && <kbd className="kbd">Esc</kbd>}
+  </>;
+  const actionBtn = (a: BulkAction<Id>) => (
+    <button key={a.key} className={`ba lab${a.wide ? ' wide' : ''}${a.danger ? ' danger' : ''}`} data-tip={a.label}
+      aria-haspopup={a.menu ? 'menu' : undefined} aria-expanded={a.menu ? menu?.action === a : undefined}
+      onClick={e => (a.menu ? toggleMenu(e.currentTarget, 'action', a, e.detail === 0) : run(a))}>
+      <Icon n={a.icon} /><span className="lbl">{a.label}</span>
+    </button>
+  );
+  const normal = actions.filter(a => !a.danger), danger = actions.filter(a => a.danger);
+  const actionButtons = <>
+    {normal.map(actionBtn)}
+    {more.length > 0 && <button className="ba icon" aria-label="More actions" data-tip="More" aria-haspopup="menu" aria-expanded={menu?.kind === 'more'}
+      onClick={e => toggleMenu(e.currentTarget, 'more', undefined, e.detail === 0)}><Icon n="DotsThree" /></button>}
+    {danger.length > 0 && <span className="sep" aria-hidden="true" />}
+    {danger.map(actionBtn)}
+  </>;
+
+  let row: ReactNode = null;
+  if (view === 'some') row = <>
+    <span className="lead"><Checkbox state="mixed" label="Select page" onClick={sel.togglePage} /><span><Odometer text={fmt(sel.selected.length)} /> selected</span></span>
+    {actionButtons}{close()}
+  </>;
+  else if (view === 'page') row = <>
+    <span className="lead"><Checkbox state="true" label="Clear selection" onClick={sel.togglePage} /><span className="num">All {n} on this page</span></span>
+    {sel.total > n && <button className="ba link" onClick={() => { sel.selectAll(); setSay(`All ${plural(sel.total)} selected`); }}><span className="long">Select all {fmt(sel.total)}</span><span className="short">All {fmt(sel.total)}</span></button>}
+    {actionButtons}{close()}
+  </>;
+  else if (view === 'all') row = <>
+    <span className="lead"><Checkbox state="true" label="Clear selection" onClick={sel.togglePage} /><span className="num">All {fmt(sel.total)} selected</span></span>
+    <button className="ba link" onClick={sel.selectPageOnly}><span className="long">Select page only</span><span className="short">Page only</span></button>
+    {actionButtons}{close()}
+  </>;
+  else if (view === 'busy') {
+    const C = 2 * Math.PI * 6, j = job!;
+    row = <>
+      <span className="lead"><svg className="pie" viewBox="0 0 16 16" aria-hidden="true"><circle className="bg" cx="8" cy="8" r="6" /><circle className="fg" cx="8" cy="8" r="6" strokeDasharray={C} strokeDashoffset={C * (1 - (j.total ? j.done / j.total : 0))} /></svg><span>{j.verb} {plural(j.total)}…</span></span>
+      <span className="sub num">{fmt(j.done)} of {fmt(j.total)}</span>
+      <button className="ba" onClick={() => setJob(x => x && { ...x, stop: true })}>Stop</button>
+    </>;
+  } else if (view === 'done') {
+    const r = job!.result!;
+    row = <>
+      <span className="lead"><Icon n="CheckCircle" cls="i ok" /><span>{r.message}</span></span>
+      {r.undo && <><button className="ba sec" onClick={undo}><Icon n="Undo" />Undo</button>{shortcuts && <kbd className="kbd">⌘Z</kbd>}</>}
+      {r.extra && <button className="ba sec" onClick={r.extra.onClick}>{r.extra.icon && <Icon n={r.extra.icon} />}{r.extra.label}</button>}
+      {close('Dismiss')}
+    </>;
+  } else if (view === 'error') {
+    const r = job!.result!;
+    row = <>
+      <span className="lead"><Icon n="WarningCircle" cls="i warn" /><span className="num">{r.message}</span></span>
+      {r.reason && <span className="sub reason">{r.reason}</span>}
+      <button className="ba link" onClick={() => { const ids = r.failed!; setJob(null); sel.set(ids); onViewFailed?.(ids); }}>View {fmt(r.failed!.length)}</button>
+      {r.undo && <button className="ba sec" onClick={undo}><Icon n="Undo" />Undo</button>}
+      {close('Dismiss')}
+    </>;
+  }
+
+  /* ---------- morph: crossfade rows, animate width ---------- */
+  const lastKey = useRef<string | null>(null), lastHTML = useRef(''), wasOpen = useRef(false);
+  useLayoutEffect(() => {
+    const bin = binRef.current, r = rowRef.current; if (!bin) return;
+    if (!r) { lastKey.current = null; wasOpen.current = false; return; }
+    const opening = !wasOpen.current;
+    if (key !== lastKey.current && lastKey.current && !opening && !reduced()) {
+      const g = document.createElement('div'); g.className = 'row out'; g.innerHTML = lastHTML.current; g.setAttribute('aria-hidden', 'true');
+      bin.appendChild(g); setTimeout(() => g.remove(), 140);
+      r.classList.add('pre'); requestAnimationFrame(() => requestAnimationFrame(() => r.classList.remove('pre')));
+    }
+    if (opening) { bin.setAttribute('data-instant', ''); bin.style.width = r.offsetWidth + 'px'; void bin.offsetWidth; bin.removeAttribute('data-instant'); }
+    else bin.style.width = r.offsetWidth + 'px';
+    lastKey.current = key; lastHTML.current = r.innerHTML; wasOpen.current = true;
+  });
+  useEffect(() => {
+    const onR = () => { const bin = binRef.current, r = rowRef.current; if (bin && r) { bin.setAttribute('data-instant', ''); bin.style.width = r.offsetWidth + 'px'; void bin.offsetWidth; bin.removeAttribute('data-instant'); } };
+    addEventListener('resize', onR); return () => removeEventListener('resize', onR);
+  }, []);
+  useEffect(() => { if (key !== lastKey.current) setMenu(null); }, [key]);
+
+  /* ---------- menus that open upward ---------- */
+  function toggleMenu(btn: HTMLElement, kind: 'action' | 'more', action?: BulkAction<Id>, viaKey = false) {
+    setMenu(m => (m && m.btn === btn ? null : { btn, kind, action, on: viaKey ? 0 : -1, picked: new Set(), viaKey }));
+  }
+  useLayoutEffect(() => {
+    const pop = popRef.current; if (!pop || !menu) return;
+    const r = menu.btn.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+    const x = Math.min(Math.max(12, r.left + r.width / 2 - w / 2), innerWidth - w - 12);
+    pop.style.left = x + 'px'; pop.style.top = r.top - h - 10 + 'px'; pop.style.transformOrigin = `${r.left + r.width / 2 - x}px 100%`;
+    if (menu.on >= 0) pop.querySelectorAll<HTMLElement>('.mi')[menu.on]?.focus({ preventScroll: true });
+  });
+  useEffect(() => {
+    if (!menu) return;
+    const down = (e: PointerEvent) => { const t = e.target as Node; if (!popRef.current?.contains(t) && !menu.btn.contains(t)) setMenu(null); };
+    document.addEventListener('pointerdown', down, true); return () => document.removeEventListener('pointerdown', down, true);
+  }, [menu]);
+  const items: { key: string; label: string; icon?: IconName; avatar?: string; onPick: () => void; check?: boolean }[] =
+    !menu ? [] : menu.kind === 'more'
+      ? more.map(a => ({ key: a.key, label: a.label, icon: a.icon, onPick: () => (a.menu ? toggleMenu(menu.btn, 'action', a) : run(a)) }))
+      : menu.action!.menu!.items.map(it => ({
+        ...it, check: menu.action!.menu!.multi ? menu.picked.has(it.key) : undefined,
+        onPick: () => {
+          if (menu.action!.menu!.multi) setMenu(m => { if (!m) return m; const p = new Set(m.picked); p.has(it.key) ? p.delete(it.key) : p.add(it.key); return { ...m, picked: p }; });
+          else run(menu.action!, it.key);
+        },
+      }));
+
+  /* ---------- keyboard ---------- */
+  const keyRef = useRef<(e: KeyboardEvent) => void>(() => {});
+  keyRef.current = e => {
+    if (menu) {
+      if (e.key === 'Escape') { e.preventDefault(); const b = menu.btn; setMenu(null); b.focus(); return; }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const L = items.length; if (L) setMenu({ ...menu, on: (menu.on + (e.key === 'ArrowDown' ? 1 : -1) + L) % L }); return; }
+      if (e.key === 'Enter' && menu.on > -1 && popRef.current?.contains(document.activeElement)) { e.preventDefault(); items[menu.on]?.onPick(); return; }
+    }
+    const t = e.target as HTMLElement;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+    const mod = e.metaKey || e.ctrlKey;
+    if (e.key === 'Escape') { if (job && job.mode !== 'busy') dismiss(); else if (sel.selected.length && !job) sel.clear(); return; }
+    if (!shortcuts) return;
+    if (mod && e.key.toLowerCase() === 'z') { if (undoRef.current) { e.preventDefault(); undo(); } return; }
+    if (mod && e.key.toLowerCase() === 'a') { e.preventDefault(); if (job?.mode !== 'busy') { setJob(null); sel.set(sel.ids); } }
+  };
+  useEffect(() => { const h = (e: KeyboardEvent) => keyRef.current(e); document.addEventListener('keydown', h); return () => document.removeEventListener('keydown', h); }, []);
+
+  /* ---------- tooltips: 400ms open, 300ms skip window, 100ms close; skipped when the label shows ---------- */
+  useEffect(() => {
+    const tip = tipRef.current; if (!tip) return;
+    let tT: ReturnType<typeof setTimeout> | undefined, tipFor: Element | null = null, lastClose = 0;
+    const mine = (el: Element) => !!layerRef.current?.contains(el);
+    const show = (el: HTMLElement, instant: boolean) => {
+      clearTimeout(tT); tipFor = el;
+      const lbl = el.querySelector<HTMLElement>('.lbl'); if (lbl && lbl.offsetParent) { tipFor = null; return; }
+      tip.replaceChildren(el.dataset.tip ?? '');
+      if (el.dataset.key) { const k = document.createElement('kbd'); k.className = 'kbd'; k.textContent = el.dataset.key; tip.append(k); }
+      instant ? tip.setAttribute('data-instant', '') : tip.removeAttribute('data-instant');
+      const r = el.getBoundingClientRect(), w = tip.offsetWidth;
+      tip.style.left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), innerWidth - w - 8) + 'px'; tip.style.top = r.top - 36 + 'px';
+      tip.setAttribute('data-show', '');
+    };
+    const hide = (now: boolean) => { clearTimeout(tT); const go = () => { if (tip.hasAttribute('data-show')) lastClose = Date.now(); tip.removeAttribute('data-show'); tipFor = null; }; now ? go() : (tT = setTimeout(go, 100)); };
+    const over = (e: PointerEvent) => {
+      const el = (e.target as Element).closest<HTMLElement>('[data-tip]');
+      if (!el || !mine(el) || el === tipFor || e.pointerType !== 'mouse' || popRef.current?.hasAttribute('data-open')) return;
+      clearTimeout(tT); const skip = Date.now() - lastClose < 300 || tip.hasAttribute('data-show'); tipFor = el;
+      tT = setTimeout(() => show(el, skip), skip ? 0 : 400);
+    };
+    const out = (e: PointerEvent) => { const el = (e.target as Element).closest('[data-tip]'); if (el && mine(el) && !el.contains(e.relatedTarget as Node)) hide(false); };
+    const fin = (e: FocusEvent) => { const el = (e.target as Element).closest<HTMLElement>('[data-tip]'); if (el && mine(el) && el.matches(':focus-visible')) show(el, true); };
+    const fout = (e: FocusEvent) => { if ((e.target as Element).closest('[data-tip]')) hide(true); };
+    const down = () => hide(true);
+    document.addEventListener('pointerover', over); document.addEventListener('pointerout', out);
+    document.addEventListener('focusin', fin); document.addEventListener('focusout', fout); document.addEventListener('pointerdown', down, true);
+    return () => {
+      clearTimeout(tT); document.removeEventListener('pointerover', over); document.removeEventListener('pointerout', out);
+      document.removeEventListener('focusin', fin); document.removeEventListener('focusout', fout); document.removeEventListener('pointerdown', down, true);
+    };
+  }, [mounted]);
+
+  if (!mounted) return null;
+  const multi = menu?.kind === 'action' && menu.action?.menu?.multi;
+  return createPortal(
+    <div ref={layerRef} className="ubb" style={vars}>
+      <div ref={barRef} className="bb" role="toolbar" aria-label="Bulk actions" data-open={open ? '' : undefined}>
+        <div ref={binRef} className="bbin">
+          {row && <div ref={rowRef} key={key ?? 'none'} className="row">{row}</div>}
+        </div>
+      </div>
+      <div className="sr" aria-live="polite" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)' }}>{say}</div>
+      <div ref={popRef} className="pop" role="menu" data-open={menu ? '' : undefined} data-instant={menu?.viaKey ? '' : undefined}>
+        {menu && <>
+          {menu.kind === 'action' && menu.action?.menu?.title && <div className="ph">{menu.action.menu.title}</div>}
+          {items.map((it, i) => (
+            <button key={it.key} className="mi" role={multi ? 'menuitemcheckbox' : 'menuitem'} aria-checked={multi ? !!it.check : undefined}
+              data-on={i === menu.on ? '' : undefined}
+              onPointerMove={() => { if (menu.on !== i) setMenu({ ...menu, on: i }); }}
+              onClick={it.onPick}>
+              {multi ? <span className="cbx" aria-checked={it.check ? 'true' : 'false'} aria-hidden="true"><span className="dash" /><Icon n="Check" cls="" /></span>
+                : it.avatar ? <img className="av" src={it.avatar} alt="" width={22} height={22} /> : it.icon ? <Icon n={it.icon} /> : null}
+              {it.label}
+            </button>
+          ))}
+          {multi && <div className="pf">
+            <button className="ba" onClick={() => setMenu(null)}>Cancel</button>
+            <button className="ba pri" disabled={!menu.picked.size} onClick={() => run(menu.action!, [...menu.picked])}>Apply{menu.picked.size ? ` (${menu.picked.size})` : ''}</button>
+          </div>}
+        </>}
+      </div>
+      <div ref={tipRef} className="tip" role="tooltip" />
+    </div>,
+    document.body,
+  );
+}
+
+export default BulkActionBar;

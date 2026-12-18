@@ -1,0 +1,38 @@
+import { useState } from 'react';
+import { TransactionsTable, type Txn } from './TransactionsTable';
+
+/* Sample avatars: 80px WebP data URIs. Use your own image URLs. */
+const AV = {
+  maya: 'data:image/webp;base64,UklGRrADAABXRUJQVlA4IKQDAACQFACdASpQAFAAPoU0lkelIyIhNHYPGKAQiUAXZnvqcySsP9yRbLVdNZFuBMl9WGmwBr4/DRa0d2vEYFeqAUZKXhlU4Ah3E1cBEYGt+zakft5reMVHKTQ9j8XkqCtWqrnnD75HrC6JUb3/tFgPNPvqenwcvUo8hJJDE7Eonq1Bh8A8pY51RJoGBYLvylyCJDMBwhkdn4QIt7DgRoHOJGiD5FjRHWQ4WR9kDJ/rAAD+zs7Wt4tjxUImELzxZylsmApVM69DyqM3A429sq+/5oGS1gVh/ZBkB+iNbwIEWIWcW2EufGk7H5C10XatKSbnfNIkzRRfQjTrx/ZcksfJQzLQurwlvPmiSzRYorGNEkejDHihaDo7ZnFU7sJa6XO4A3R/SQVlcKXEPnR1dExkhSql/4iDmJh1DuwR55/29H6R2I7rGYVM5OYcTXJc95IHEJlIYKKhryHnA+95IinYBrHLEZ0r5bMvkUbbrug5iSOStQ6BCbtP4W43lS9VEyb9q6Gt89nU+XavfYy3PFOf35QKe3BQVrOn1ckaWzlLQzm+hUJ47Y2FP/8Mb7rbdgrZ4YXK59yT0CJX7bLqwNLuW2jrZ1zCAaO42GJMHa73Q6Z/4lecw3yybDcHlsiJ2LKJ2TvdT0O8z8sy6MvWDc/+Qeie0pZEq/ut+BZPE/ETaA5aX8sfOapc6y1bjw1rct8G7jNHVXc/wfqZm+0HUvUuUjbV+GnsNdSYBo+VrGdlqJrLPxKpcnVBo2YWKIUhvvcJDJUO7UU4Tk4dghx6/z7yfYAvYU+t0mPpEv86EuTrqp1W2MDE5r+MPxroGQ6vXsrWVILCCSzmxTp4BQYJ9iVon5m0qAM9RxCs8MU5DjrPzUBPz0gqyNAmfSPPChiAEt9RKUty0mSGmMwbLNTFJIiWZLU2ntmBivwqlahRg9kG+7s/LNuhtgVkPK8FBaLuUHkJCMUi3Xu1D4bNpocXFLhCO4fvRZw+IsH5D2DCFZBs9/f/Mq6dY+qG5OfdD1vfSOXbDZ2ijqFNLzGbhgKDIW7VYM/Qtt6hoTAv/vR8vmk6PnKj3c1U+wIH1QMHAVNvzPUaQVUNJrLMq+v4oDpGiCznABu0Ok4hsoshYM3Th3uR+uVk1NxgfnIPO47EOSN0KTukiAC9w51RmApFSzY/aIhNETi2yTCbW3iMvBbrOsLL65ftUNNix+0Z0Qn3aUW3n7fpUrtBgRVIshua/JW83gj5qsnUSQAAAA==',
+};
+
+/* Sample data. Swap for your own ledger. */
+const TX: Txn[] = [
+  { id: 1, day: 'Today · Dec 17', name: 'Northwind Traders', sub: 'Wire in · Checking ··2502', category: 'Revenue', status: 'pending', amount: 5000 },
+  { id: 2, day: 'Today · Dec 17', name: 'Google Workspace', sub: 'Card ··9932', category: 'Software', status: 'settled', amount: -172.5 },
+  { id: 3, day: 'Today · Dec 17', name: 'Linear', sub: 'Card ··9932 · Declined by bank', category: 'Software', status: 'failed', amount: -240 },
+  { id: 4, day: 'Yesterday · Dec 16', name: 'Stripe payout', sub: 'ACH in · Checking ··2502', category: 'Revenue', status: 'settled', amount: 14200 },
+  { id: 5, day: 'Yesterday · Dec 16', name: 'Acme Cloud Ltd.', sub: 'Wire out · Checking ··2502', category: 'Infrastructure', status: 'settled', amount: -3400 },
+  { id: 6, day: 'Yesterday · Dec 16', name: 'Maya Chen', avatar: AV.maya, sub: 'Reimbursement · ACH out', category: 'Travel', status: 'settled', amount: -301.65 },
+];
+
+export default function Example() {
+  const [last, setLast] = useState('');
+  return (
+    <div style={{ display: 'grid', justifyItems: 'center', gap: 16, padding: 24 }}>
+      <TransactionsTable
+        transactions={TX}
+        range="Dec 16 – 17"
+        account="Checking ··2502"
+        total={128}
+        // accent="#cbbcff"  ← re-theme the primary colour
+        onExport={ids => setLast(ids ? `Exported ${ids.length} transactions as CSV.` : 'Exported 128 transactions as CSV.')}
+        onCategorize={ids => setLast(`Categorize ${ids.length}: open your category picker here.`)}
+        onViewAll={() => setLast('View all: open the full ledger here.')}
+        onImport={() => setLast('Import CSV: open your file picker here.')}
+        onAddFunds={() => setLast('Add funds: open your deposit flow here.')}
+      />
+      <p style={{ color: '#85888D', fontSize: 12, margin: 0, minHeight: 20 }}>{last}</p>
+    </div>
+  );
+}

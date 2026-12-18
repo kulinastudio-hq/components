@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cash-flow forecast prototype</title>
+<meta name="claude:search" content="A working prototype of a cash-flow forecast chart for a finance dashboard. A balance line runs over daily money-in and money-out bars, the past is solid and the next two weeks are dashed, a buffer line warns before the balance runs low, and pointing at a day swaps the header for that day's numbers. Similar to cash-flow views in Xero, Mercury and Monarch.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--accent:#fff;--on-accent:#111;--accent-h:color-mix(in oklab,var(--accent) 90%,#000);--page:#08090A;--canvas:#0D0E10;--surface:#161719;--raised:#212326;--hover:#2A2C30;--active:#33363A;--line:rgb(255 255 255/.1);--div:rgb(255 255 255/.07);--hair:1px;--mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,monospace;--ring:rgb(255 255 255/.09);--ring2:rgb(255 255 255/.16);--t1:#F4F5F7;--t2:#94979C;--t3:#85888D;--t4:#5E6065;--strong:#C4C6CA;--red:#F4858A;--redbg:#3B1C1D;--redbg2:#4A2325;--green:#44C77E;--greenbg:#152C1E;--amber:#D89F3C;--amberbg:#302413;--blue:#83ABF3;--bluebg:#19263F;--purple:#B896F3;--purplebg:#2A203B;--out:cubic-bezier(.22,1,.36,1);--pop:cubic-bezier(.24,1.34,.38,1)}
+@media (min-resolution:2dppx){:root{--hair:.5px}}
+body{margin:0;background:var(--page);color:var(--t1);font:14px/20px Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none;overflow-x:clip}
+*{box-sizing:border-box;min-width:0}
+b,strong{font-weight:500}
+button,input{font:inherit;color:inherit;letter-spacing:inherit}
+button{-webkit-tap-highlight-color:transparent}
+.num{font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid rgb(255 255 255/.55);outline-offset:2px}
+svg.i{width:16px;height:16px;flex:none;display:block;fill:none;stroke:currentColor;stroke-width:16;stroke-linecap:round;stroke-linejoin:round}
+svg.i .f{fill:currentColor;stroke:none}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-property:opacity,background-color,color,box-shadow!important;transition-delay:0s!important}}
+</style>
+<!--lib-embed--><script>{const h=location.hash,r=document.documentElement,set=(a,o)=>{r.style.setProperty('--accent',a);r.style.setProperty('--on-accent',o)};if(h.startsWith('#embed')){r.classList.add('embed');const m=h.match(/#embed-([0-9a-f]{6})-([0-9a-f]{6})/i);if(m)set('#'+m[1],'#'+m[2]);addEventListener('message',e=>{if(e.source===parent&&e.data&&e.data.libAccent)set(...e.data.libAccent)})}}</script><style>.embed main>header{display:none}.embed main{padding:24px 20px 40px!important}</style><!--/lib-embed-->
+</head>
+<body>
+
+<style>
+main{max-width:860px;margin:0 auto;padding:48px 24px 120px}
+header h1{margin:0;font-size:32px;line-height:1.1;font-weight:500;letter-spacing:-.02em}
+header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-width:68ch}
+.try{display:flex;flex-wrap:wrap;gap:8px 18px;margin:16px 0 32px;color:var(--t2)}
+.try span{display:inline-flex;align-items:center;gap:6px}
+.kbd{display:inline-block;min-width:20px;height:18px;padding:0 5px;border-radius:6px;background:var(--active);font:500 12px/18px var(--mono);color:var(--t2);text-align:center;flex:none}
+@media (pointer:coarse){.try .k{display:none}}
+.demo{display:flex;flex-direction:column;align-items:center;gap:16px}
+.ctl{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.fld{width:100%;max-width:404px;height:40px;padding:0 16px;border:0;outline:0;border-radius:999px;background:var(--raised);color:var(--t1);font:12px var(--mono);transition:box-shadow .15s ease}
+.fld::placeholder{color:var(--t2)}
+.fld:focus{box-shadow:inset 0 0 0 1px var(--t2),0 0 0 3px rgb(255 255 255/.08)}
+@media (pointer:coarse){.fld{font-size:16px}}
+.log{min-height:20px;margin:0;color:var(--t3);font-size:12px;text-align:center}
+</style>
+<style>
+.card{width:100%;max-width:404px;display:flex;flex-direction:column;gap:14px;padding:20px 4px 4px;background:var(--canvas);border-radius:28px;box-shadow:inset 0 0 0 1px var(--ring)}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:22px;padding:0 16px}
+.hd h2{margin:0;font-size:16px;line-height:20px;font-weight:500;letter-spacing:-.011em}
+.meta{display:inline-flex;align-items:center;gap:6px;color:var(--t2);font-size:12px;line-height:16px;white-space:nowrap}
+.panel{background:var(--surface);border-radius:24px;padding:4px 16px}
+.sec{padding:14px 0;border-bottom:var(--hair) solid var(--div)}
+.sec:last-child{border-bottom:0}
+.rw{display:flex;align-items:center;gap:12px}
+.gr{flex:1;display:flex;flex-direction:column;gap:3px}
+.t{font-size:16px;line-height:20px;font-weight:500;letter-spacing:-.011em}
+.s{color:var(--t2);font-size:12px;line-height:16px}
+.lb{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;line-height:16px}
+.lb b{font-weight:500}
+.lb span{color:var(--t2);text-align:right}
+.nt b{display:block;font-size:14px;line-height:18px;font-weight:500}
+.pill{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px 0 7px;border-radius:999px;background:var(--raised);color:var(--t2);font-size:12px;font-weight:500;white-space:nowrap}
+.pill .i{width:12px;height:12px}
+.pill .dt{width:6px;height:6px;border-radius:50%;background:currentColor}
+.tile{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex:none;background:var(--raised);color:var(--t2)}
+.green{background:var(--greenbg);color:var(--green)}
+.amber{background:var(--amberbg);color:var(--amber)}
+.red{background:var(--redbg);color:var(--red)}
+.blue{background:var(--bluebg);color:var(--blue)}
+.coin{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:14px;line-height:1;font-weight:500;color:#111;background:var(--c,var(--strong))}
+.coin.sm{width:16px;height:16px;font-size:10px}
+.ft{display:flex;gap:8px;padding:2px 4px 4px}
+.btn{position:relative;flex:1;height:44px;padding:0 18px;border:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out,scale .1s ease-out}
+.btn:active{scale:.97}
+.primary{background:var(--accent);color:var(--on-accent)}
+.primary:hover{background:var(--accent-h)}
+.secondary{background:var(--raised);color:var(--t1)}
+.secondary:hover{background:var(--hover)}
+.ghost{background:none;color:var(--t2)}
+.ghost:hover{background:var(--raised);color:var(--t1)}
+.danger{background:var(--redbg);color:var(--red)}
+.danger:hover{background:var(--redbg2)}
+.btn:disabled{background:var(--raised);color:var(--t4);pointer-events:none}
+.chipb{position:relative;height:32px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
+.chipb::before{content:"";position:absolute;inset:-4px 0}
+.chipb:hover,.chipb[aria-pressed=true],.chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}
+.chipb .i{width:14px;height:14px}
+.spin{animation:w3-spin .9s linear infinite}
+@keyframes w3-spin{to{rotate:360deg}}
+.card{max-width:640px}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding:16px 0}
+.top>div{display:flex;flex-direction:column;gap:4px}
+.tot{display:flex;align-items:baseline;font-size:28px;line-height:34px;font-weight:500;letter-spacing:-.02em}
+.tot span{color:var(--t2)}
+.val{align-items:flex-end;gap:3px;text-align:right}
+.pos{color:var(--green)}
+.neg{color:var(--red)}
+.fc{display:flex;flex-direction:column;gap:14px}
+.fh{display:flex;align-items:center;justify-content:space-between;gap:6px 14px;flex-wrap:wrap;min-height:16px;font-size:12px;line-height:16px}
+.fh b{font-weight:500}
+.key{display:flex;align-items:center;gap:14px;color:var(--t2)}
+.key span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.key i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.key i.ln{width:10px;height:2px;border-radius:1px}
+.key b{color:var(--t1)}
+.plot{position:relative;border-radius:8px;outline-offset:6px;touch-action:pan-y;cursor:crosshair}
+.plot svg{display:block;width:100%;height:auto;overflow:visible}
+.plot .col{fill:var(--raised);opacity:0}
+.plot .col.on{opacity:1}
+.plot .zero,.plot .now{stroke:var(--div);stroke-width:1;vector-effect:non-scaling-stroke}
+.plot .buf{stroke:var(--t4);stroke-width:1;stroke-dasharray:3 4;vector-effect:non-scaling-stroke}
+.plot.low .buf{stroke:var(--amber)}
+.plot .in{fill:var(--green)}
+.plot .out{fill:var(--t2)}
+.plot .later{opacity:.4}
+.plot .bal{fill:none;stroke:var(--t1);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.plot .bal.later{opacity:1;stroke-dasharray:4 4}
+.plot .mk{fill:var(--t1);stroke:var(--surface);stroke-width:2;vector-effect:non-scaling-stroke}
+.plot .mk.bad{fill:var(--red)}
+.plot .cur{opacity:0}
+.plot .cur.on{opacity:1}
+.bufl{position:absolute;left:0;font:12px/16px var(--mono);color:var(--t2);pointer-events:none}
+.low .bufl{color:var(--amber)}
+.xl{position:relative;height:16px;margin-top:8px;font:12px/16px var(--mono);color:var(--t2)}
+.xl span{position:absolute;top:0;translate:-50% 0;white-space:nowrap}
+.xl span:first-child{translate:0 0}
+.xl span:last-child{translate:-100% 0}
+.xl .now{color:var(--t1)}
+@media (max-width:520px){.key .opt{display:none}.tot{font-size:24px;line-height:30px}.ft{flex-wrap:wrap}}
+</style>
+<main>
+<header>
+  <h1>Cash-flow forecast</h1>
+  <p>A forecast that shows what is coming, not only what happened. The balance line is solid for the past and dashed for the next 14 days, a buffer line warns before money runs low, and pointing at any day swaps the header for that day’s numbers so nothing covers the chart. Everything below works.</p>
+  <div class="try">
+    <span>Point at any day, or focus the chart and use <kbd class="kbd k">←</kbd><kbd class="kbd k">→</kbd></span>
+    <span>Turn on Tax bill to see the shortfall warning</span>
+    <span>Then press Move money to fix it</span>
+  </div>
+</header>
+<div class="demo">
+  <div class="ctl">
+    <button class="chipb" id="taxBtn" aria-pressed="false">Tax bill on Dec 29</button>
+  </div>
+  <section class="card" id="card" aria-label="Cash flow"></section>
+  <p class="log" id="log" aria-live="polite"></p>
+</div>
+</main>
+
+<script>
+{
+const I={
+shield:'<path d="M40,114.79V56a8,8,0,0,1,8-8H208a8,8,0,0,1,8,8v58.77c0,84.18-71.31,112.07-85.54,116.8a7.54,7.54,0,0,1-4.92,0C111.31,226.86,40,199,40,114.79Z"/><polyline points="88 136 112 160 168 104"/>',
+warning:'<path d="M142.41,40.22l87.46,151.87C236,202.79,228.08,216,215.46,216H40.54C27.92,216,20,202.79,26.13,192.09L113.59,40.22C119.89,29.26,136.11,29.26,142.41,40.22Z"/><line x1="128" y1="136" x2="128" y2="104"/><circle class="f" cx="128" cy="176" r="12"/>'
+};
+const ic=(n,c='i')=>`<svg class="${c}" viewBox="0 0 256 256" aria-hidden="true">${I[n]}</svg>`;
+const $=s=>document.querySelector(s);
+const usd=n=>'$'+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const signed=n=>(n<0?'−':'+')+usd(n);
+
+/* ---------- sample data: 7 days of history, then 14 days of expected money ---------- */
+const START=new Date(2026,11,11),TODAY=6,BUFFER=10000,BALANCE=48210.55; /* balance at the end of today */
+const DAYS=()=>[
+  {out:1000},{in:6000,out:500},{out:3000},{},{in:2000,out:800},{},{in:5000,out:200},
+  {out:1200},{in:3000},{out:4000},{},{in:8000,out:600},{},{},
+  {in:2000,out:1000},{out:500},{out:9500,note:'Payroll'},{in:6000},{out:900},{},{in:4500,out:1530.55}
+];
+let days=DAYS(),tax=false,focus=null;
+const say=t=>{$('#log').textContent=t;};
+const date=i=>new Date(START.getFullYear(),START.getMonth(),START.getDate()+i);
+const md=i=>date(i).toLocaleDateString('en-US',{month:'short',day:'numeric'});
+const wmd=i=>date(i).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+
+/* closing balance for every day, worked back and forward from today's real balance */
+function closing(){
+  let b=BALANCE;for(let i=0;i<=TODAY;i++)b-=(days[i].in||0)-(days[i].out||0);
+  return days.map(d=>b+=(d.in||0)-(d.out||0));
+}
+
+const W=600,H=192,N=21,P=W/N,BW=14,BASE=148,TOP=60000;
+const y=v=>96-Math.max(0,Math.min(TOP,v))/TOP*88;
+const x=i=>i*P+P/2;
+
+function render(){
+  const bal=closing(),end=bal[N-1],diff=end-BALANCE;
+  let lowAt=-1,minAt=TODAY+1;
+  for(let i=TODAY+1;i<N;i++){if(lowAt<0&&bal[i]<BUFFER)lowAt=i;if(bal[i]<bal[minAt])minAt=i;}
+  const low=lowAt>=0,why=days[minAt].note;
+  const [whole,cents]=usd(end).split('.');
+  const max=Math.max(...days.map(d=>Math.max(d.in||0,d.out||0))),sc=40/max;
+  const path=(a,b)=>bal.slice(a,b+1).map((v,k)=>`${k?'L':'M'}${x(a+k).toFixed(1)} ${y(v).toFixed(1)}`).join(' ');
+  const note=low?['amber','warning',`Dips to ${usd(bal[lowAt])} on ${md(lowAt)}`,`That’s ${usd(BUFFER-bal[lowAt])} under your buffer${days[lowAt].note?`, after a ${usd(days[lowAt].out)} ${days[lowAt].note.toLowerCase()}`:''}.`]
+    :['green','shield',`Stays above your ${usd(BUFFER).slice(0,-3)} buffer`,`Lowest point is ${usd(bal[minAt])} on ${md(minAt)}${why?`, after ${why.toLowerCase()}`:''}.`];
+  $('#card').innerHTML=`
+  <div class="hd"><h2>Cash flow</h2><span class="pill ${low?'amber':'green'}"><i class="dt"></i>${low?`Low on ${md(lowAt)}`:'On track'}</span></div>
+  <div class="panel">
+    <div class="sec top">
+      <div><span class="s">Projected balance · ${md(N-1)}</span><div class="tot num">${whole}<span>.${cents}</span></div></div>
+      <div class="val num"><span class="t ${diff<0?'neg':'pos'}">${signed(diff)}</span><span class="s">vs today</span></div>
+    </div>
+    <div class="sec fc">
+      <div class="fh num" id="fh"></div>
+      <div>
+        <div class="plot${low?' low':''}" id="plot" tabindex="0" role="group" aria-label="Balance for the last 7 days and the next 14. Use the left and right arrow keys to read each day.">
+          <svg viewBox="0 0 ${W} ${H}" aria-hidden="true">
+            <rect class="col" id="col" y="0" width="${P.toFixed(2)}" height="${H}" rx="8"/>
+            <line class="zero" x1="0" x2="${W}" y1="${BASE}" y2="${BASE}"/>
+            <line class="buf" x1="0" x2="${W}" y1="${y(BUFFER).toFixed(1)}" y2="${y(BUFFER).toFixed(1)}"/>
+            <line class="now" x1="${(TODAY+1)*P}" x2="${(TODAY+1)*P}" y1="0" y2="${H}"/>
+            ${days.map((d,i)=>{const l=i>TODAY?' later':'',bx=(i*P+(P-BW)/2).toFixed(1);let s='';
+              if(d.in){const h=Math.max(2,d.in*sc);s+=`<rect class="in${l}" x="${bx}" y="${(BASE-h-1.5).toFixed(1)}" width="${BW}" height="${h.toFixed(1)}" rx="3"/>`;}
+              if(d.out){const h=Math.max(2,d.out*sc);s+=`<rect class="out${l}" x="${bx}" y="${BASE+2}" width="${BW}" height="${h.toFixed(1)}" rx="3"/>`;}
+              return s;}).join('')}
+            <path class="bal" d="${path(0,TODAY)}"/>
+            <path class="bal later" d="${path(TODAY,N-1)}"/>
+            <circle class="mk" cx="${x(TODAY).toFixed(1)}" cy="${y(bal[TODAY]).toFixed(1)}" r="4"/>
+            ${low?`<circle class="mk bad" cx="${x(lowAt).toFixed(1)}" cy="${y(bal[lowAt]).toFixed(1)}" r="4"/>`:''}
+            <circle class="mk cur" id="cur" r="4"/>
+          </svg>
+          <span class="bufl" style="top:${((y(BUFFER)+4)/H*100).toFixed(2)}%">Buffer ${'$'+BUFFER/1000}k</span>
+        </div>
+        <div class="xl" aria-hidden="true">${[[0,md(0)],[TODAY,'Today'],[13,md(13)],[N-1,md(N-1)]].map(([i,l])=>`<span${i===TODAY?' class="now"':''} style="left:${i===0?0:i===N-1?100:(x(i)/W*100).toFixed(2)}%">${l}</span>`).join('')}</div>
+      </div>
+    </div>
+    <div class="sec rw"><span class="tile ${note[0]}">${ic(note[1])}</span><div class="gr nt"><b class="num">${note[2]}</b><span class="s num">${note[3]}</span></div></div>
+  </div>
+  <div class="ft">${low?`<button class="btn secondary" data-act="see" data-i="${lowAt}">See ${md(lowAt)}</button><button class="btn primary" data-act="move" data-i="${lowAt}">Move money</button>`
+    :'<button class="btn ghost" data-act="add">Add expected payment</button><button class="btn secondary" data-act="break">View breakdown</button>'}</div>`;
+  render.bal=bal;head();
+  const plot=$('#plot');
+  /* no delay on a chart: the readout follows the pointer straight away */
+  plot.addEventListener('pointermove',e=>{const r=plot.getBoundingClientRect();point(Math.max(0,Math.min(N-1,Math.floor((e.clientX-r.left)/r.width*N))));});
+  plot.addEventListener('pointerleave',()=>{if(document.activeElement!==plot)point(null);});
+  plot.addEventListener('blur',()=>point(null));
+  plot.addEventListener('keydown',e=>{
+    if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();point(Math.max(0,Math.min(N-1,(focus??TODAY)+(e.key==='ArrowRight'?1:-1))));}
+    else if(e.key==='Home'){e.preventDefault();point(0);}else if(e.key==='End'){e.preventDefault();point(N-1);}
+    else if(e.key==='Escape')point(null);
+  });
+}
+/* the header doubles as the readout, so nothing floats over the data */
+function head(){
+  const bal=render.bal,i=focus;
+  if(i==null){$('#fh').innerHTML=`<b>Last 7 days and next 14</b><div class="key"><span><i class="ln" style="--c:var(--t1)"></i>Balance</span><span class="opt"><i style="--c:var(--green)"></i>Money in</span><span class="opt"><i style="--c:var(--t2)"></i>Money out</span></div>`;return;}
+  const d=days[i];
+  $('#fh').innerHTML=`<b>${wmd(i)}${i===TODAY?' · Today':i>TODAY?' · Projected':''}</b><div class="key" aria-live="polite">${d.in?`<span class="opt">${d.inNote||'In'} ${signed(d.in)}</span>`:''}${d.out?`<span class="opt">${d.note||'Out'} ${signed(-d.out)}</span>`:''}<span><b>Closes at ${usd(bal[i])}</b></span></div>`;
+}
+function point(i){
+  if(i===focus)return;focus=i;
+  const col=$('#col'),cur=$('#cur');
+  col.classList.toggle('on',i!=null);cur.classList.toggle('on',i!=null);
+  if(i!=null){col.setAttribute('x',(i*P).toFixed(2));cur.setAttribute('cx',x(i).toFixed(1));cur.setAttribute('cy',y(render.bal[i]).toFixed(1));}
+  head();
+}
+
+$('#card').addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;const act=b.dataset.act,i=+b.dataset.i;
+  if(act==='see'){$('#plot').focus();point(i);}
+  else if(act==='move'){
+    /* demo: bring in enough the day before to clear the buffer, rounded up to the next $1,000 */
+    const need=Math.ceil((BUFFER-render.bal[i])/1000)*1000;
+    days[i-1]={...days[i-1],in:(days[i-1].in||0)+need,inNote:'From Savings'};
+    focus=null;render();say(`Moved ${usd(need)} from Savings to arrive ${md(i-1)}.`);$('#card .ft .btn:last-child')?.focus();
+  }
+  else if(act==='add')say('Add expected payment: open your form here.');
+  else if(act==='break')say('View breakdown: open the day-by-day table here.');
+});
+$('#taxBtn').addEventListener('click',e=>{
+  tax=!tax;e.currentTarget.setAttribute('aria-pressed',tax);days=DAYS();
+  if(tax)days[18]={out:42000,note:'Tax payment'};
+  focus=null;say('');render();
+});
+render();
+}
+</script>
+</body>
+</html>

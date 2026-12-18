@@ -1,0 +1,60 @@
+import { useState } from 'react';
+import { CancelFlow, type CancelStep, type CancelReason } from './CancelFlow';
+
+/* Sample data. Nothing is charged or cancelled. */
+const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
+const REASONS: CancelReason[] = [
+  { id: 'price', label: 'Too expensive', offer: 'discount' },
+  { id: 'unused', label: 'Not using it enough', offer: 'pause' },
+  { id: 'feature', label: 'Missing a feature' },
+  { id: 'switch', label: 'Switching to another tool' },
+  { id: 'other', label: 'Something else' },
+];
+
+export default function Example() {
+  const [step, setStep] = useState<CancelStep>('reason');
+  const [reason, setReason] = useState<string | null>(null);
+  const [months, setMonths] = useState(1);
+  const [busy, setBusy] = useState<'claim' | 'pause' | 'cancel' | null>(null);
+  const [last, setLast] = useState('');
+
+  const restart = (msg = '') => { setStep('reason'); setReason(null); setMonths(1); setLast(msg); };
+  const run = async (act: 'claim' | 'pause' | 'cancel', next: CancelStep, msg: string) => {
+    setBusy(act); setLast('');
+    await wait(800); // your billing request goes here
+    setBusy(null); setStep(next); setLast(msg);
+  };
+
+  return (
+    <div style={{ display: 'grid', justifyItems: 'center', gap: 16, padding: 24 }}>
+      <div className="usr" style={{ display: 'flex', gap: 6 }}>
+        <button className="chipb" onClick={() => restart()}>Restart</button>
+      </div>
+      <CancelFlow
+        plan={{ name: 'Pro', price: 20, ends: 'Jan 4', credits: '1,840', freeCredits: '200' }}
+        reasons={REASONS}
+        perks={['4,000 credits every month', 'Image and voice generation', 'Priority speed at peak hours']}
+        discount={{ pct: 50, bills: 3, until: 'Mar 4', after: 'Apr 4' }}
+        pauseOptions={[{ months: 1, resumes: 'Feb 4' }, { months: 2, resumes: 'Mar 4' }, { months: 3, resumes: 'Apr 4' }]}
+        step={step}
+        reason={reason}
+        pauseMonths={months}
+        today={new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+        busy={busy}
+        // accent="#cbbcff"  ← re-theme the primary colour
+        onReason={setReason}
+        onPauseMonths={setMonths}
+        onContinue={() => setStep(REASONS.find(r => r.id === reason)?.offer ? 'offer' : 'confirm')}
+        onDecline={() => setStep('confirm')}
+        onClaim={() => run('claim', 'saved', 'Discount applied. Your next bill is $10.00.')}
+        onPause={() => run('pause', 'paused', `Pro is paused for ${months} month${months > 1 ? 's' : ''}.`)}
+        onCancel={() => run('cancel', 'cancelled', 'Pro is cancelled. You keep it until Jan 4.')}
+        onKeep={() => restart('Kept Pro: close the dialog here.')}
+        onResume={() => restart('Pro resumed. Nothing changed.')}
+        onDone={() => setLast('Done: close the dialog here.')}
+        onManage={() => setLast('Manage plan: open billing here.')}
+      />
+      <p style={{ color: '#85888D', fontSize: 12, margin: 0, minHeight: 20 }}>{last}</p>
+    </div>
+  );
+}

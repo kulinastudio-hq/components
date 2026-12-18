@@ -1,0 +1,140 @@
+import { useEffect, useState, type CSSProperties } from 'react';
+import './transfer-review.css';
+
+/* ---------------------------------------------------------------------------
+   Transfer review
+   The last screen before money leaves. It leads with what you send and what
+   they get, shows every fee up front, holds the rate on a visible clock, and
+   offers a smaller amount when the account is short.
+
+   <TransferReview />   → the card. Pass a quote and how long its rate is
+                          held; when it expires the card asks for a new one
+                          through onRefresh.
+   No dependencies besides React. Icons are Phosphor, inlined.
+--------------------------------------------------------------------------- */
+
+const I = {
+  clock: '<circle cx="128" cy="128" r="96"/><polyline points="128 72 128 128 184 128"/>',
+  wallet: '<path d="M40,56V184a16,16,0,0,0,16,16H216a8,8,0,0,0,8-8V80a8,8,0,0,0-8-8H56A16,16,0,0,1,40,56h0A16,16,0,0,1,56,40H192"/><circle class="f" cx="180" cy="132" r="12"/>',
+  warningCircle: '<circle cx="128" cy="128" r="96"/><line x1="128" y1="136" x2="128" y2="80"/><circle class="f" cx="128" cy="172" r="12"/>',
+  notch: '<path d="M168,40a97,97,0,0,1,56,88,96,96,0,0,1-192,0A97,97,0,0,1,88,40"/>',
+  check: '<polyline points="40 144 96 200 224 72"/>',
+} as const;
+const Icon = ({ n, cls = 'i' }: { n: keyof typeof I; cls?: string }) => (
+  <svg className={cls} viewBox="0 0 256 256" aria-hidden="true" dangerouslySetInnerHTML={{ __html: I[n] }} />
+);
+
+export type TransferQuote = {
+  /** changes whenever a new quote arrives; restarts the clock */
+  id: string | number;
+  /** total leaving the account, fees included */
+  send: number;
+  fee: number;
+  /** exchange-rate margin, in the sending currency */
+  margin: number;
+  /** margin as a share of the converted amount, e.g. 0.0019 */
+  marginRate: number;
+  converted: number;
+  /** what the recipient gets, in their currency */
+  get: number;
+  rate: number;
+};
+export type TransferReviewProps = {
+  quote: TransferQuote;
+  from: { label: string; balance: number };
+  to: { name: string; initials: string; /** image URL; falls back to initials */ avatar?: string; bank: string };
+  /** e.g. "Thu, Dec 19" */
+  arrives: string;
+  /** seconds a rate is held */
+  ttl?: number;
+  /** [symbol, code] for each side */
+  sendCurrency?: [string, string];
+  getCurrency?: [string, string];
+  status?: 'review' | 'sending' | 'sent';
+  onRefresh: () => void | Promise<unknown>;
+  onConfirm: () => void;
+  onAddFunds?: () => void;
+  /** send everything in the account instead */
+  onSendMax?: () => void;
+  onViewReceipt?: () => void;
+  onDone?: () => void;
+  accent?: string;
+  onAccent?: string;
+};
+
+const money = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+export function TransferReview({ quote: q, from, to, arrives, ttl = 30, sendCurrency = ['$', 'USD'], getCurrency = ['€', 'EUR'], status = 'review', onRefresh, onConfirm, onAddFunds, onSendMax, onViewReceipt, onDone, accent, onAccent }: TransferReviewProps) {
+  const [left, setLeft] = useState(ttl);
+  const [loading, setLoading] = useState(false);
+  const vars = { ...(accent ? { '--accent': accent } : {}), ...(onAccent ? { '--on-accent': onAccent } : {}) } as CSSProperties;
+  const s = (n: number) => sendCurrency[0] + money(n);
+
+  // a new quote restarts the clock
+  useEffect(() => { setLeft(ttl); }, [q.id, ttl]);
+  // the clock only runs while the tab is visible, so nobody comes back to a dead rate they never saw
+  useEffect(() => {
+    if (status !== 'review') return;
+    const t = setInterval(() => { if (!document.hidden) setLeft(v => Math.max(v - 1, 0)); }, 1000);
+    return () => clearInterval(t);
+  }, [status]);
+
+  const sent = status === 'sent', sending = status === 'sending';
+  const stale = status === 'review' && (left <= 0 || loading);
+  const short = status === 'review' && !stale && from.balance < q.send;
+  const refresh = async () => { setLoading(true); try { await onRefresh(); } finally { setLoading(false); } };
+
+  return (
+    <div className="usr" style={vars}>
+      <section className="card" aria-label="Review transfer">
+        <div className="hd">
+          <h2>{sent ? 'Transfer sent' : 'Review transfer'}</h2>
+          {sent ? <span className="pill green"><Icon n="check" />Sent</span>
+            : stale ? <span className="pill amber"><Icon n="clock" />Rate expired</span>
+            : <span className="meta num"><Icon n="clock" />Rate held for {left} sec</span>}
+        </div>
+        <div className={`panel${stale ? ' stale' : ''}`}>
+          <div className="sec rw">
+            <span className="who blue"><Icon n="wallet" /></span>
+            <div className="gr"><span className="t">{from.label}</span><span className="s">You send</span></div>
+            <div className="val num"><span className="t">−{s(q.send)}</span><span className={`s${short ? ' bad' : ''}`}>Balance {s(from.balance)}</span></div>
+          </div>
+          <div className="sec rw">
+            {to.avatar ? <img className="who" src={to.avatar} alt="" width={34} height={34} /> : <span className="who">{to.initials}</span>}
+            <div className="gr"><span className="t">{to.name}</span><span className="s">They get · {to.bank}</span></div>
+            <div className="val num"><span className={`t${stale ? '' : ' pos'}`}>+{getCurrency[0]}{money(q.get)}</span><span className="s">1 {sendCurrency[1]} = {q.rate.toFixed(4)} {getCurrency[1]}</span></div>
+          </div>
+          <div className="sec bd">
+            <div className="lb"><b className="num">Where {s(q.send)} goes</b><span>Arrives {arrives}</span></div>
+            <div className="bar" aria-hidden="true"><i className="c1" /><i className="c3" /><i className="c2" /></div>
+            <ul className="rows num">
+              <li><i className="c1" /><span>Converted</span><b>{s(q.converted)}</b></li>
+              <li><i className="c3" /><span>Transfer fee</span><b>{s(q.fee)}</b></li>
+              <li><i className="c2" /><span>FX margin</span><em>{(q.marginRate * 100).toFixed(2)}%</em><b>{s(q.margin)}</b></li>
+            </ul>
+          </div>
+          {short && (
+            <div className="sec rw">
+              <span className="tile red"><Icon n="warningCircle" /></span>
+              <div className="gr nt"><b className="num">{from.label.split(' ')[0]} is {s(q.send - from.balance)} short</b><span className="s num">Add funds, or send the {s(from.balance)} you have.</span></div>
+            </div>
+          )}
+        </div>
+        <div className="ft">
+          {sent ? <>
+            <button className="btn secondary" onClick={onViewReceipt}>View receipt</button>
+            <button className="btn primary" onClick={onDone}>Done</button>
+          </> : sending ? <button className="btn primary" disabled><Icon n="notch" cls="i spin" />Sending</button>
+            : loading ? <button className="btn primary" disabled><Icon n="notch" cls="i spin" />Getting rate</button>
+            : stale ? <button className="btn primary" onClick={refresh}>Get new rate</button>
+            : short ? <>
+              <button className="btn secondary" onClick={onAddFunds}>Add funds</button>
+              <button className="btn primary num" onClick={onSendMax}>Send {s(from.balance)}</button>
+            </> : <button className="btn primary num" onClick={onConfirm}>Send {s(q.send)}</button>}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+export default TransferReview;

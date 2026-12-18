@@ -1,0 +1,56 @@
+import { useEffect, useState } from 'react';
+import { NotificationInbox, type Notification } from './NotificationInbox';
+
+/* Sample avatars: 80px WebP data URIs. Use your own image URLs. */
+const AV = {
+  aisha: 'data:image/webp;base64,UklGRoAEAABXRUJQVlA4IHQEAADQFgCdASpQAFAAPpE+mkmloyIhKlQLwLASCUAYVneyStfBCoqtXgZKhaNjV32A1/wEMWeRN8WE7/S5NGkaYOyn7cVy0nCN51qTiMO0W74rlwjpP5oMhcb1lhOi3IxYCcbzV6xJ4+tdkDKtqvQxhv7kGb5ejLe3/78RbbaPoz2o2vjNeFJurSpGpSbW0C/F9MYioTrcw7KZXpqIM68oJv8mHrairrdcw6k/7x54RS3vxOy61TU5TxlUHdkhYQu1qAD+959c6MhGnBRXjwDiwYokmIDfahdWXGOH/VujDXY29PtQqlQMcbAK8WUJkr8CIsL0Op9bo2gFc5Af++P/d3DuXWww6rnXZ1j6mLiauu59OeH5TL1KQ/Lv+962LcHZ2WM4GWfAULx9q0JPxMqu53plnZMycRA4QH30IlQoCdIPRuT7SiRS4xvf8QzVMG61gLHsu28UI1akD6g8fbxVsu1f8CRQ5SQrIihvBEYPt6bO05FaWlFLzfcNATfdn9kJrE3wf9Z0yWuhu6elOJXUT1Ia9jQ3K44LAEVWKILZNbYj32hxWouBzSlUpyYzVWZpNKXRcXLMnpJW+ZQc7HO/cXmjBGDWQu9NeWZ8i7fJn9oipOGE0cQxNkV9FXJytM151scu0EqmKBmbqdyujGyrjdQWVY7ZNyj7hhdBiWien2D0oT6580DdFCZv52b+6f3O4DInNmoZ752MF8NWKi6ue+61i9rWMhtnE41WsUJqr3bRcFfH/D4rIGYZrix/Bpf9GIp6LVy8a6yEw7MEtqqLRu+C/CXqFk5PqXRN5a+b+fhyElGxkWhzve0ER3jTWco5AEiaE2yG0Xzh6kpBcyumNKUnPbvLAZxBXQf23rGCUr5xlkJxPefngvCNUNa4jxpAO1h6Cm1B+GsT0D0n383dSI1m8Umn8axny2oIA2MDADSz+8IrR1ei5WHIX7Ji0QaYGKR4F6+YtcZ8FobqhO4z/gHLAQllI2erlwKRl2WYXfhP+6rbH+2DC3iYc49g2DHRl3vfdEKhBHgHWGPXlZgfwPYJzle7VxtLnTMLflS/rxeVnNLMxjm9Vlo5BNQs2grLg6dB59CqwY1BqRtgLa7zPrTYXnpHBU0FUUrnM1GgPb0iiHiHQDGQ3UNHMJuO1Uwt7YINiZ+l00WOKm8Ki1W8KE0XiS+VBP0Sb9XnO1aAgS3nTFsvxXn+i0rJ1toaNRjiGFxXrWMzcyxFRWoxrBRklgx5nB8Fk4xMdU1qtNmVTGl+60AVSYDeAwB0+FL00DGd67JCCRTnBsuBDIMEBgyZ5tXh2QPe9BDeKo+TKNVerD7c/PQU7dFXYt3//8dt9Sb92yTZ09OduNC6yqyWuIleGlMUx9U8S5Lwq2KeZZ+TpkDliTGN8RwjuRe0dGcnFwiEnzgM8+prW8pUnb7otgANjccCK34lyeNDbVCHz4edT39FyAVL7W82KmrzIGRNoFkZDhBEHt9+4xBVvTYSp0CGAxb6HIaeyf0zquo8jQSXaeV2xyd+AAA=',
+  marco: 'data:image/webp;base64,UklGRvQDAABXRUJQVlA4IOgDAACQFACdASpQAFAAPpE8mUgloyKlr1aqcLASCUAYGpAaGBen4Usd6hMyfsRH53j2DzFU+Czjk38A89t1Lk1/mFja5vnKVVwzFf+Z/ldAe8KVE9oenow/zDqUSut8rGCcoOMkaYJanDTYR/Db9nA15kvrMxtQxUIu/UPoKxX81KkDVxIM4iaTIy4kZhuyqzp1r+biKkU6o0wWkSDfaWNt1HcdI8584KPspL4k7MdkAADgXIvCdR961aHsOX6+S1iWzicbfyx1sO0uW5vwoxeJdIWDwY206FA49J0ioyXRs8ZGfu+mDeotZ1euQ64nuRiWHMTNnEB3ewBffYLob4x10F0OBJvLlhAzsuliTpGX0rhf6kXQxcnHMfsUC8zvi9/jado/HPPIf9CGikKXtFfnI0OFJlYuzwLR71D6oCcP6JBlhC16kKCouJwNV3MzUzbrbjk0V9JpHWAubl7mYZiN+Ihgo0/laiH1Lfk1jLKF7zVgOIr2ljfMc7EerFun5mjywRgnvXPkvTKx6v22Bcg8qmlrQ3ado8ZX9sAYcQKPRiXM8zl440DbX9Caq/AWKme/a3sEzTzKQO9XWSD9PrBvp4uGR+YbR0iODskkurPJPaG5T8R6veZcwz8m203sCQAatxfl5JfsJkrxzcqooiOCfhsowob+YV8d+J8BbbJ6ncVLCshCj/ekTkzIDENAomWAAC49sJqEaL45Sj30IiZ6O4bzLTLNv5LpP4zZQIEIcD9uLftL1Q0uCMmAIDKs385uzSmsPkknpkWn99W19jIokj4EGR95F3oQX5lCr1wuMWsxwJjNdLoB+TihwWjlY9kSGTFqLuK2P6ChiBP228/gQx4ocZjutJc8sjvF4lPTnkOWjSmO6KW4+rmFPKu5wv34SJEHpHbQONLJrqaP+Nmzx/C7DyyXLF/Bb0O5BcThNT7xk2ZGQfDzQrqCGIwjZ21mqu4SdNBcBV6x9cc+sPY7mRMaiHtGxVANYX7e7/s1jDOa8+qAtCsPTBBG7zGwGiNlzjWbclNmO+b7JyTd8RZwZGI4PuseuA8aAbDNnIE3k4nnqBlb7GbbEUJjkRinhvk+90iV+jP9R6GM90v3uAsxQsw+hs/vZqLNysPwGDhwoaVE8TVKFn32c0gZdBYlSb8LG7N84ZtCH98OXu9jTGHx+CNQY47SwLFV7I1lpnWTXtQq8WOVEpAPV6agWj7WRcO37AUAezl/KZZoJmvR/XjGneWJMxXdAj+l01hn9g2XRqASxhLm9wOFx30BCKIHkTb8fzpZ2n6bGxsML1PxkJJLU2hP05exMs9j6q3cfGTiV52Em/MC34VsAAAA',
+  priya: 'data:image/webp;base64,UklGRvgDAABXRUJQVlA4IOwDAACwFQCdASpQAFAAPpE4lkeloyIhMLdt+LASCUAX5fE6PClhRYCIwvp38xzEUVBpuAKwvnRaoPM3YXoEjBnwF/zQnAgK9HqJOvaJ6iFix+B8FeoBdZkeKz9+Q1z7JzUcL8Sr0J5ctmJ97U9twaeK4vBGQU9cXT6lZP5+Jbiuq5GHxYdN94ti30xKaSaEmUgyOlx+y9LwZYskudj+ummsz0dVQy9PdXjRtEwOCuYUAFerh4CQVW6iQAD+/JEZuXWyDzIsLaZ38wm7XkWJ2LmEfTGd0c0CanLMLtwuWtp2s2hMjGKr2E55KCe3xZpmH7HAY0nnpWecvMAbgYjiQeLmNGWO2MjpZ6Is/qf6qB5oug8BOVN2zK3gzQWbRtd4Y2mCaGneWG17LwTkgMQOGxN1mOfx+CzaVlkNn5QOa+UaNzawFv+bQuZrFPUiGl9MKx3CmV9J0bGDOfSCYne3oisU5Bvt9CacvTaOQOE/uwxSJUTtcCaT5cl63YH5sQuZ0r6lgaThU0R7rTYJ5XOhn5BPp5d7oREkDQswBMLpvH+HOFvqzQpyD3+30AHBcNu20LcCuZjkT82H3DoL1iTisrhgkf/VnOnfU6m4PLHdwf7W0Khfcu+IanLg/TSHJSed14/2UByHAbzAM1+UrQpUl2z9MIHv2C09CtCZVyfAOs4k7GEA/6MWbQLJXlJY2qoFGFcywEwOoM/D99AT3Nbadpc4l+TJOfFAeHSCH3iJjT8keyNUfX0XlxP5vqrUONo8YWHY0ncILjstlq+an0U1pM1HaUNZx8sCUWM48YNlhwsBZppALuHQ3iZbi0FsoAbgIqinSsKgjW+Jp3N+9nYu0of9R1lnNzUcBb2zes0ZvVCc6d8Mb4t9jLpI7zpbu1PXcbxFaqvibxyQ3S266fQsrDPippUyRutNRNFtRExTc1TAGWlqKlPUEaka6e/biPX+VaaLDr2MEAw6WHWMMnpeFki2gHEPfVYX0BG6tKXOqWgDwdim1aZelMvnMvdAe8adYFW4J0i5oVShrc/SGbt8Mo8geUSenEuoqRyvLqGZRJa1fuORLeViIJzczbm2qoyvnubbWcU9FMxXo8EnWo+0Dw/kaqw/evDqxBbP1x0j9mefOWEfBNDpc9w0utJaJoirvbJZyjCXlImRfoKsi6U71JGn9/A+8Sm7U5r2NEwFKFvhrX2rlpHNbFagn8mhME9FbkRU3KDNYoLyZNGed3nRm1puiejgOjP1PPYJ7VOESRa1R78qwHAWr4YI8i9dSctk9yl+wvlDty4WnKSnLi7eAytCbT4NXtMYKnxsthpt0x1ZCkOZ39kxM/mTc/Fk4egAAA==',
+  omar: 'data:image/webp;base64,UklGRjwDAABXRUJQVlA4IDADAAAQEgCdASpQAFAAPpFAm0ilo6KhKlQMOLASCWUA0XiNvr0Yotn+HvEXOKCgUvXHeOMGxKUyDlr4lv7Rvm08w//QpwHP8kDSw8FADR6MeCGi9+66o1T1FmpgqJehmwboUKmVvnTaqDiqdiTcj8CEgiYvaV5RdmDqFgPJbE3rxDB4m3IDzyzYQ0CFmSL8LFJig4FuOBF/wDeqoAAA/v1QyJz5nuRC/9cgT0+JwBPufpyOGJaZmwKmmzeDm+TXXtqD5pn9+xUSLj9vZv2bv9G/SIdPe35CI4D9nRIb8ZmeBWIftKUKeZNgfBO+weYcMUHaw69KB35vvhSxxjwghxkaIwPveNnVQvnGH8RdU1i5NXzf4Y5Z5PW7unJlvfKV/9aXXJA6zOGVEc9VLbi7Y4gKx+zYv90Xp83uEMTscYdYIjQNw1LV+XYfqJCt36PcrlV2lE9sIm8WHtMm9oKh9J0mAAtdJ+YT/xaXOhRx93LIDTxjfu8d0iOnidB7UWoCvvkmsSOLXyy6Tt0mq8CUIWsm8vfHVsOumioOsfmjxkNL3ZZhh0rFMdh4K1I2bqAT6qxjCaAYVJ5pJHhZ/BD4mdpmYxDCu/EXc5ykmvM6pMNlmM4aT+fuinPIUZt/XIHfXTyInTwC25XUjAQl6X2HeJ4f5fk84Rp3pe+nuyFBkQzUPThqxiovLC1Y89GpDtgkKaWk9P2cdIneHN/nkadqPPMatP9N4haPp8t4kSYzbBqW9lCT96qO5l4bMaDwoCbxeO3f6MjCz/eUOdrL5epl7kae0o2HdVn5jfusblHFsuNKkAk5PGVLi5YNxw8QNB9fKW88Fx+Y+v4LdibuQNciBixz2OS7TnMtOjEn1tRorzX0JsYTRyEXtg5OiARIwMN57lcn/GlNwy//7BjF7CmRMDunF0hSZHl4iiAuhndDLbW/SmQLu0NnIPz4cx2WJD7gdGA+GJceViLSHzTRDyQ+hr6WiHefXeL/6vjqorUfIFt5/ht0mmz3skV2r6sIyNwUbETOnKo+ee+vX4Zp3UFE5WjwXDaFbCfMratD+ZRHkYdn6jE8h6OQsKpT713Ml4sRUud0AAA=',
+  sara: 'data:image/webp;base64,UklGRjwDAABXRUJQVlA4IDADAADQEQCdASpQAFAAPpE8mEgloyIhMfJK6LASCWQAuzQhqQ84Gy/5njfbnbazca708oTophC1NvgjJfc3lKRgC449MSpm13SE4/HmMS3o0XaXz/sHCeltYBd+woEAfoOxs3Y82AKoeKJ7yN9E4F3Z+T743Yr/iTBxN872O017oF1pR89Z41Gl8gN8NcECdaN4Kth6JeqoQruAAP7qT7l4irfo+TkHcJTks8I7VH+/bTy/yqiCWZ+vh6n6fbhcygJCH9lt62N/i0G6MzawWHEsr/S+CvAyKgV1M/1J7XLtDQJlhrkisWutcA6YIKAQp71iy4LA7Lj8KGibuwQr8w9NxSUH9VWATbToEBVVTSV2Pu6uD/2X0MeMclh51P+YzvnsmlRnBDdjYZpLutjkSp2afBjmBAPfOmiZ+a9/fStaZSzzDejniWi8q6B7kuIYr817E/Uwbe6LMzenMtGvapRrRa2SOfjq5mMmFDoEEAb+yoorRrwZ4398cbbvzLuraKF5cQAAv0SJRQ13emi8p+AHKAeRMy2Px4lHEkHoU4a+Sqld6G7HAgmrYlWtcqeLOsAayQA3q+DGweFJJUTSjAYZbOKwPqgO/ex+rDJWQvfs3PJ9F4mKXUbW+IroZx1FUhgKa6CaZIMeJIX+1ZxfHvRjTo0/SoZaWOAT201CX71F43OjOmmHeYbrij6F0517zUryigSHwczBSGyZvPZK0p+qkaUL25d9WmpxlQUX9P4F16ptzKNRb4VhQw5Jmo9q9sozuGG9ZMxIPQ1PqO2LWUQarhYMzs1giPvZj1rHEUMAfnUAjSR7Ts+hzk/HXu2BmbXP5l3kF7VP6UCcpHINtc+Iz+26+/OnTPlpqx+vOpui2lHPRX2ikw/kjOmuq7WrYjIJZ7Lkc4K/D308ZrPpoPHJbbWsPkWA7fLstF9wmYeBiwrBWeT/fQ1SqUSBoFr7SqCtOfUAzVf3+q9oGkqmvWFRDdYzWFWx3d4QarL333/TYUGqltJG/eyoa9JwqJ74TjaLzuYRxMO+p0y2s4m/XnzOp+CW2jRvN05Tkun06rSatqkNNAQDbVcubUxCr2IEWPwAAAA=',
+};
+
+/* Sample notifications. Nothing is sent or approved. */
+const START: Notification[] = [
+  { id: 1, type: 'mention', who: 'Aisha Khan', avatar: AV.aisha, title: 'Aisha Khan mentioned you in Q4 invoice run', quote: '“@Upnishad can you check the GST on #INV-2041 before we send?”', meta: '2m · Invoices', group: 'Today', read: false },
+  { id: 2, type: 'approval', who: 'Marco Rossi', avatar: AV.marco, title: 'Marco Rossi requested approval for a ₹1,84,000 payout', meta: '25m · Payouts', group: 'Today', read: false, amount: '₹1,84,000' },
+  { id: 3, type: 'system', title: 'Export ready, Invoices Nov 2026.csv (1,240 rows)', meta: '1h · Expires in 24h', group: 'Today', read: false },
+  { id: 4, type: 'mention', who: 'Priya Shah', avatar: AV.priya, title: 'Priya Shah replied in Vendor payout policy', quote: '“Agreed, let’s cap single payouts at ₹5L without a second approver.”', meta: 'Mon · Policies', group: 'Earlier', read: true, noAction: true },
+];
+const INCOMING: Omit<Notification, 'id'>[] = [
+  { type: 'mention', who: 'Omar Farouk', avatar: AV.omar, title: 'Omar Farouk mentioned you in Payout batch #12', quote: '“@Upnishad two vendors are missing PAN, can you take a look?”', meta: 'Just now · Payouts', group: 'Today', read: false },
+  { type: 'approval', who: 'Sara Kim', avatar: AV.sara, title: 'Sara Kim requested approval for a ₹42,500 refund', meta: 'Just now · Refunds', group: 'Today', read: false, amount: '₹42,500' },
+  { type: 'system', title: 'Export ready, Payouts Dec 2026.csv (318 rows)', meta: 'Just now · Expires in 24h', group: 'Today', read: false },
+];
+
+export default function Example() {
+  const [items, setItems] = useState(START);
+  const [loading, setLoading] = useState(true);
+  const [last, setLast] = useState('');
+  const [n, setN] = useState(0);
+  useEffect(() => { const t = setTimeout(() => setLoading(false), 700); return () => clearTimeout(t); }, []);
+  const arrive = () => { setItems(xs => [{ ...INCOMING[n % INCOMING.length], id: 100 + n }, ...xs]); setN(n + 1); };
+
+  return (
+    <div className="uni" style={{ display: 'block' }}>
+      <div className="top">
+        <span className="brand">Acme</span><span style={{ color: '#85888D' }}>/ Payouts</span>
+        <span className="sp" />
+        <NotificationInbox
+          items={items}
+          onItemsChange={setItems}
+          loading={loading}
+          onApprove={x => setLast(`Approved ${x.amount} from ${x.who}.`)}
+          onReview={x => setLast(`Opened the ${x.amount} payout from ${x.who} for review.`)}
+          onReply={(x, text) => setLast(`Replied to ${x.who}: ${text}`)}
+          onDownload={x => setLast(`Downloading ${x.title.split(', ')[1] ?? 'export'}`)}
+          onViewAll={() => setLast('“View all” would open the full notifications page.')}
+        />
+      </div>
+      <div style={{ maxWidth: 920, margin: '0 auto', padding: 24 }}>
+        <div className="note"><span><b>Live demo.</b> Send a notification to see it arrive.</span><span className="sp" /><button className="btn secondary" onClick={arrive}>Send a notification</button></div>
+        <p style={{ color: '#85888D', fontSize: 12, marginTop: 12, minHeight: 20 }}>{last}</p>
+      </div>
+    </div>
+  );
+}

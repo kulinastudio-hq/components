@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cancel and save prototype</title>
+<meta name="claude:search" content="A working prototype of a cancel flow for a paid consumer subscription. It asks why, makes one offer that matches the reason (a discount or a pause), confirms what is lost, and shows what happens next, with the way out visible on every step. Similar to cancel flows in ElevenLabs, Linktree and Mailchimp.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--accent:#fff;--on-accent:#111;--accent-h:color-mix(in oklab,var(--accent) 90%,#000);--page:#08090A;--canvas:#0D0E10;--surface:#161719;--raised:#212326;--hover:#2A2C30;--active:#33363A;--line:rgb(255 255 255/.1);--div:rgb(255 255 255/.07);--hair:1px;--mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,monospace;--ring:rgb(255 255 255/.09);--ring2:rgb(255 255 255/.16);--t1:#F4F5F7;--t2:#94979C;--t3:#85888D;--t4:#5E6065;--strong:#C4C6CA;--red:#F4858A;--redbg:#3B1C1D;--redbg2:#4A2325;--green:#44C77E;--greenbg:#152C1E;--amber:#D89F3C;--amberbg:#302413;--blue:#83ABF3;--bluebg:#19263F;--purple:#B896F3;--purplebg:#2A203B;--out:cubic-bezier(.22,1,.36,1);--pop:cubic-bezier(.24,1.34,.38,1)}
+@media (min-resolution:2dppx){:root{--hair:.5px}}
+body{margin:0;background:var(--page);color:var(--t1);font:14px/20px Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none;overflow-x:clip}
+*{box-sizing:border-box;min-width:0}
+b,strong{font-weight:500}
+button,input{font:inherit;color:inherit;letter-spacing:inherit}
+button{-webkit-tap-highlight-color:transparent}
+.num{font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid rgb(255 255 255/.55);outline-offset:2px}
+svg.i{width:16px;height:16px;flex:none;display:block;fill:none;stroke:currentColor;stroke-width:16;stroke-linecap:round;stroke-linejoin:round}
+svg.i .f{fill:currentColor;stroke:none}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-property:opacity,background-color,color,box-shadow!important;transition-delay:0s!important}}
+</style>
+<!--lib-embed--><script>{const h=location.hash,r=document.documentElement,set=(a,o)=>{r.style.setProperty('--accent',a);r.style.setProperty('--on-accent',o)};if(h.startsWith('#embed')){r.classList.add('embed');const m=h.match(/#embed-([0-9a-f]{6})-([0-9a-f]{6})/i);if(m)set('#'+m[1],'#'+m[2]);addEventListener('message',e=>{if(e.source===parent&&e.data&&e.data.libAccent)set(...e.data.libAccent)})}}</script><style>.embed main>header{display:none}.embed main{padding:24px 20px 40px!important}</style><!--/lib-embed-->
+</head>
+<body>
+
+<style>
+main{max-width:860px;margin:0 auto;padding:48px 24px 120px}
+header h1{margin:0;font-size:32px;line-height:1.1;font-weight:500;letter-spacing:-.02em}
+header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-width:68ch}
+.try{display:flex;flex-wrap:wrap;gap:8px 18px;margin:16px 0 32px;color:var(--t2)}
+.try span{display:inline-flex;align-items:center;gap:6px}
+.kbd{display:inline-block;min-width:20px;height:18px;padding:0 5px;border-radius:6px;background:var(--active);font:500 12px/18px var(--mono);color:var(--t2);text-align:center;flex:none}
+@media (pointer:coarse){.try .k{display:none}}
+.demo{display:flex;flex-direction:column;align-items:center;gap:16px}
+.ctl{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.fld{width:100%;max-width:404px;height:40px;padding:0 16px;border:0;outline:0;border-radius:999px;background:var(--raised);color:var(--t1);font:12px var(--mono);transition:box-shadow .15s ease}
+.fld::placeholder{color:var(--t2)}
+.fld:focus{box-shadow:inset 0 0 0 1px var(--t2),0 0 0 3px rgb(255 255 255/.08)}
+@media (pointer:coarse){.fld{font-size:16px}}
+.log{min-height:20px;margin:0;color:var(--t3);font-size:12px;text-align:center}
+</style>
+<style>
+.card{width:100%;max-width:404px;display:flex;flex-direction:column;gap:14px;padding:20px 4px 4px;background:var(--canvas);border-radius:28px;box-shadow:inset 0 0 0 1px var(--ring)}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:22px;padding:0 16px}
+.hd h2{margin:0;font-size:16px;line-height:20px;font-weight:500;letter-spacing:-.011em}
+.meta{display:inline-flex;align-items:center;gap:6px;color:var(--t2);font-size:12px;line-height:16px;white-space:nowrap}
+.panel{background:var(--surface);border-radius:24px;padding:4px 16px}
+.sec{padding:14px 0;border-bottom:var(--hair) solid var(--div)}
+.sec:last-child{border-bottom:0}
+.rw{display:flex;align-items:center;gap:12px}
+.gr{flex:1;display:flex;flex-direction:column;gap:3px}
+.t{font-size:16px;line-height:20px;font-weight:500;letter-spacing:-.011em}
+.s{color:var(--t2);font-size:12px;line-height:16px}
+.lb{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;line-height:16px}
+.lb b{font-weight:500}
+.lb span{color:var(--t2);text-align:right}
+.nt b{display:block;font-size:14px;line-height:18px;font-weight:500}
+.pill{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px 0 7px;border-radius:999px;background:var(--raised);color:var(--t2);font-size:12px;font-weight:500;white-space:nowrap}
+.pill .i{width:12px;height:12px}
+.pill .dt{width:6px;height:6px;border-radius:50%;background:currentColor}
+.tile{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex:none;background:var(--raised);color:var(--t2)}
+.green{background:var(--greenbg);color:var(--green)}
+.amber{background:var(--amberbg);color:var(--amber)}
+.red{background:var(--redbg);color:var(--red)}
+.blue{background:var(--bluebg);color:var(--blue)}
+.coin{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:14px;line-height:1;font-weight:500;color:#111;background:var(--c,var(--strong))}
+.coin.sm{width:16px;height:16px;font-size:10px}
+.ft{display:flex;gap:8px;padding:2px 4px 4px}
+.btn{position:relative;flex:1;height:44px;padding:0 18px;border:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out,scale .1s ease-out}
+.btn:active{scale:.97}
+.primary{background:var(--accent);color:var(--on-accent)}
+.primary:hover{background:var(--accent-h)}
+.secondary{background:var(--raised);color:var(--t1)}
+.secondary:hover{background:var(--hover)}
+.ghost{background:none;color:var(--t2)}
+.ghost:hover{background:var(--raised);color:var(--t1)}
+.danger{background:var(--redbg);color:var(--red)}
+.danger:hover{background:var(--redbg2)}
+.btn:disabled{background:var(--raised);color:var(--t4);pointer-events:none}
+.chipb{position:relative;height:32px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
+.chipb::before{content:"";position:absolute;inset:-4px 0}
+.chipb:hover,.chipb[aria-pressed=true],.chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}
+.chipb .i{width:14px;height:14px}
+.spin{animation:w3-spin .9s linear infinite}
+@keyframes w3-spin{to{rotate:360deg}}
+.purple{background:var(--purplebg);color:var(--purple)}
+.sky{background:#152934;color:#42B8ED}
+.pill.nd{padding:0 8px}
+.pill,.tile{transition:background-color .2s ease-out,color .2s ease-out}
+.val{display:flex;flex-direction:column;align-items:flex-end;gap:3px;text-align:right}
+.prog{display:flex;flex-direction:column;gap:10px}
+.steps{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;list-style:none}
+.steps li{display:flex;align-items:center;gap:8px;font-size:14px;line-height:18px}
+.steps .x{flex:1}
+.steps time{font:12px var(--mono);color:var(--t2);white-space:nowrap}
+.steps .ok .i{color:var(--green)}
+.steps .todo{color:var(--t2)}
+.dot{width:14px;height:14px;margin:1px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1.5px var(--t4)}
+.segs{display:flex;gap:3px}
+.segs i{flex:1;height:8px;border-radius:4px;background:var(--raised);transition:background-color .35s var(--out)}
+.segs i.on{background:var(--green)}
+.swap{animation:b2c-in .28s var(--out) both}
+@keyframes b2c-in{from{opacity:0;translate:0 4px}}
+.pop{animation:b2c-pop .36s var(--pop) both}
+@keyframes b2c-pop{from{opacity:0;scale:.6}}
+.stage{width:100%;display:flex;flex-direction:column;align-items:center}
+.panel{transition:height .32s var(--out)}
+.panel.sizing{overflow:hidden}
+.intro b{display:block;font-size:14px;line-height:18px}
+.intro .s{display:block;margin-top:2px}
+.sec.pick{padding:8px 0}
+.opts{display:flex;flex-direction:column;margin:0;padding:0;border:0}
+.opt{position:relative;display:flex;align-items:center;gap:10px;min-height:32px;margin:0 -8px;padding:0 8px;border-radius:8px;font-size:14px;line-height:18px;cursor:pointer;transition:background-color .15s ease-out}
+.opt:hover{background:var(--raised)}
+.opt .x{flex:1}
+.opt time{font:12px var(--mono);color:var(--t2)}
+.rd{width:16px;height:16px;border-radius:50%;flex:none;display:grid;place-items:center;box-shadow:inset 0 0 0 1.5px var(--t2);transition:box-shadow .15s ease-out}
+.rd::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--t1);scale:0;transition:scale .22s var(--pop)}
+.opt input:checked+.rd{box-shadow:inset 0 0 0 1.5px var(--t1)}
+.opt input:checked+.rd::after{scale:1}
+.opt input:checked~.x{font-weight:500}
+.opt input:focus-visible+.rd{outline:2px solid rgb(255 255 255/.55);outline-offset:2px}
+.strike{text-decoration:line-through}
+.steps .lose .i{color:var(--t2)}
+</style>
+<main>
+<header>
+  <h1>Cancel and save</h1>
+  <p>A cancel flow that tries to keep the customer without trapping them. It asks why, makes one offer that fits the answer, says exactly what is lost and when, and keeps the way out on every step. Everything below works.</p>
+  <div class="try">
+    <span>Pick Too expensive, then Continue, to get the discount offer</span>
+    <span>Pick Not using it enough to get the pause offer instead</span>
+    <span>Pick any other reason to skip straight to the confirm step</span>
+    <span><span class="k"><kbd class="kbd">↑↓</kbd></span>move between reasons</span>
+  </div>
+</header>
+<div class="demo">
+  <div class="ctl"><button class="chipb" id="restart">Restart</button></div>
+  <div class="stage" id="stage"></div>
+  <p class="log" id="log" aria-live="polite"></p>
+</div>
+</main>
+
+<script>
+{
+const I={
+tag:'<path d="M42.34,138.34A8,8,0,0,1,40,132.69V40h92.69a8,8,0,0,1,5.65,2.34l99.32,99.32a8,8,0,0,1,0,11.31L153,237.66a8,8,0,0,1-11.31,0Z"/><circle class="f" cx="84" cy="84" r="12"/>',
+pause:'<rect x="152" y="40" width="56" height="176" rx="8"/><rect x="48" y="40" width="56" height="176" rx="8"/>',
+clock:'<circle cx="128" cy="128" r="96"/><polyline points="128 72 128 128 184 128"/>',
+lightning:'<polygon points="160 16 144 96 208 120 96 240 112 160 48 136 160 16"/>',
+calendar:'<rect x="40" y="40" width="176" height="176" rx="8"/><line x1="176" y1="24" x2="176" y2="56"/><line x1="80" y1="24" x2="80" y2="56"/><line x1="40" y1="88" x2="216" y2="88"/>',
+warning:'<path d="M142.41,40.22l87.46,151.87C236,202.79,228.08,216,215.46,216H40.54C27.92,216,20,202.79,26.13,192.09L113.59,40.22C119.89,29.26,136.11,29.26,142.41,40.22Z"/><line x1="128" y1="136" x2="128" y2="104"/><circle class="f" cx="128" cy="176" r="12"/>',
+checkCircle:'<circle cx="128" cy="128" r="96"/><polyline points="88 136 112 160 168 104"/>',
+check:'<polyline points="40 144 96 200 224 72"/>',
+x:'<line x1="200" y1="56" x2="56" y2="200"/><line x1="200" y1="200" x2="56" y2="56"/>',
+undo:'<polyline points="24 56 24 104 72 104"/><path d="M67.59,192A88,88,0,1,0,65.77,65.77L24,104"/>',
+notch:'<path d="M168,40a97,97,0,0,1,56,88,96,96,0,0,1-192,0A97,97,0,0,1,88,40"/>'
+};
+const ic=(n,c='i')=>`<svg class="${c}" viewBox="0 0 256 256" aria-hidden="true">${I[n]}</svg>`;
+const $=s=>document.querySelector(s);
+const usd=n=>'$'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const say=t=>{$('#log').textContent=t;};
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const today=()=>new Date().toLocaleDateString('en-US',{month:'short',day:'numeric'});
+
+/* ---------- sample data: swap for your own plan, reasons and offers ---------- */
+const PLAN={name:'Pro',price:20,ends:'Jan 4',credits:'1,840',free:'200'};
+const REASONS=[
+  {id:'price',label:'Too expensive',offer:'discount'},
+  {id:'unused',label:'Not using it enough',offer:'pause'},
+  {id:'feature',label:'Missing a feature'},
+  {id:'switch',label:'Switching to another tool'},
+  {id:'other',label:'Something else'}
+];
+const PERKS=['4,000 credits every month','Image and voice generation','Priority speed at peak hours'];
+const PAUSES=[{months:1,resumes:'Feb 4'},{months:2,resumes:'Mar 4'},{months:3,resumes:'Apr 4'}];
+const DISCOUNT={pct:50,bills:3,until:'Mar 4',after:'Apr 4'};
+
+let step='reason',reason=null,months=1,busy='',first=true; /* reason | offer | confirm | cancelled | saved | paused */
+const offer=()=>REASONS.find(r=>r.id===reason)?.offer;
+const steps=()=>!reason||offer()?3:2;
+const note=(tone,icon,a,b)=>`<div class="sec rw"><span class="tile ${tone}">${ic(icon)}</span><div class="gr nt"><b>${a}</b><span class="s">${b}</span></div></div>`;
+const lead=(tone,icon,a,b,va,vb,strike)=>`<div class="sec rw"><span class="tile ${tone}">${ic(icon)}</span><div class="gr"><span class="t">${a}</span><span class="s">${b}</span></div>${va?`<div class="val num"><span class="t">${va}</span><span class="s${strike?' strike':''}">${vb}</span></div>`:''}</div>`;
+const list=(head,side,rows)=>`<div class="sec prog"><div class="lb"><b>${head}</b>${side?`<span>${side}</span>`:''}</div><ul class="steps">${rows}</ul></div>`;
+const btn=(kind,act,label,spin)=>busy===act?`<button class="btn ${kind}" disabled>${ic('notch','i spin')}${spin}</button>`:`<button class="btn ${kind}" data-act="${act}"${busy?' disabled':''}>${label}</button>`;
+const pauseLabel=()=>`Pause ${months} month${months>1?'s':''}`;
+
+function view(){
+  const half=usd(PLAN.price*(1-DISCOUNT.pct/100)),full=usd(PLAN.price),P=PAUSES.find(p=>p.months===months);
+  if(step==='reason')return{title:`Cancel ${PLAN.name}`,pill:['',`Step 1 of ${steps()}`],
+    html:`<div class="sec intro"><b id="q">What made you want to leave?</b><span class="s">Your answer decides what we show next.</span></div>
+      <div class="sec pick"><fieldset class="opts" aria-labelledby="q">${REASONS.map(r=>`<label class="opt"><input class="sr" type="radio" name="reason" value="${r.id}"${r.id===reason?' checked':''}><span class="rd"></span><span class="x">${r.label}</span></label>`).join('')}</fieldset></div>`,
+    ft:`<button class="btn secondary" data-act="keep">Keep ${PLAN.name}</button><button class="btn primary" data-act="continue"${reason?'':' disabled'}>Continue</button>`};
+  if(step==='offer'&&offer()==='discount')return{title:'Before you go',pill:['','Step 2 of 3'],
+    html:lead('green','tag',`${DISCOUNT.pct}% off for ${DISCOUNT.bills} months`,`Then ${full} a month again`,half,full,true)
+      +list('You keep',`Everything in ${PLAN.name}`,PERKS.map(p=>`<li class="ok">${ic('check')}<span class="x">${p}</span></li>`).join(''))
+      +note('','clock',`Starts with your ${PLAN.ends} bill`,`Cancel any time. The discount ends after ${DISCOUNT.bills} bills.`),
+    ft:btn('secondary','decline','No thanks, continue')+btn('primary','claim',`Claim ${DISCOUNT.pct}% off`,'Applying')};
+  if(step==='offer')return{title:'Before you go',pill:['','Step 2 of 3'],
+    html:lead('blue','pause','Pause instead of cancelling','No charge while paused. Your work stays.')
+      +`<div class="sec prog"><div class="lb"><b id="pq">Pause for</b><span>Resumes automatically</span></div><fieldset class="opts" aria-labelledby="pq">${PAUSES.map(p=>`<label class="opt"><input class="sr" type="radio" name="months" value="${p.months}"${p.months===months?' checked':''}><span class="rd"></span><span class="x">${p.months} month${p.months>1?'s':''}</span><time>${p.resumes}</time></label>`).join('')}</fieldset></div>`
+      +note('green','lightning','Unused credits wait for you',`${PLAN.credits} credits carry over when you come back.`),
+    ft:btn('secondary','decline','No thanks, continue')+btn('primary','pause',pauseLabel(),'Pausing')};
+  if(step==='confirm')return{title:`Cancel ${PLAN.name}`,pill:['',`Step ${steps()} of ${steps()}`],
+    html:lead('','calendar',`${PLAN.name} ends ${PLAN.ends}`,'You are paid up until then',usd(0),'due today')
+      +list(`You lose on ${PLAN.ends}`,`${PERKS.length} things`,[`${PLAN.credits} unused credits`,...PERKS.slice(1)].map(p=>`<li class="lose">${ic('x')}<span class="x">${p}</span></li>`).join(''))
+      +note('amber','warning','Your projects stay on the Free plan',`Free includes ${PLAN.free} credits a month.`),
+    ft:btn('secondary','keep',`Keep ${PLAN.name}`)+btn('danger','cancel',`Cancel ${PLAN.name}`,'Cancelling')};
+  if(step==='cancelled')return{title:`${PLAN.name} cancelled`,pill:['',`Ends ${PLAN.ends}`],
+    html:lead('','checkCircle',`You have ${PLAN.name} until ${PLAN.ends}`,'No more charges after today')
+      +list('What happens next','',`<li class="ok">${ic('checkCircle')}<span class="x">Cancellation confirmed</span><time>${today()}</time></li><li class="todo"><i class="dot"></i><span class="x">${PLAN.name} ends, Free starts</span><time>${PLAN.ends}</time></li><li class="todo"><i class="dot"></i><span class="x">Unused credits expire</span><time>${PLAN.ends}</time></li>`)
+      +note('blue','undo','Changed your mind?',`Resume before ${PLAN.ends} and nothing changes.`),
+    ft:btn('secondary','resume',`Resume ${PLAN.name}`)+btn('primary','done','Done')};
+  if(step==='saved')return{title:`You kept ${PLAN.name}`,pill:['green','Discount applied',1],
+    html:lead('green','tag',`${DISCOUNT.pct}% off for ${DISCOUNT.bills} months`,`Applies to your next ${DISCOUNT.bills} bills`,half,`next bill ${PLAN.ends}`)
+      +list('Your next bills','',`<li><span class="x">${PLAN.ends} to ${DISCOUNT.until}</span><time>${half}</time></li><li class="todo"><span class="x">From ${DISCOUNT.after}</span><time>${full}</time></li>`)
+      +note('green','checkCircle','Nothing else changes','You keep your credits, projects and settings.'),
+    ft:btn('secondary','manage','Manage plan')+btn('primary','done','Done')};
+  return{title:`${PLAN.name} paused`,pill:['blue','Paused',1],
+    html:lead('blue','pause',`Paused until ${P.resumes}`,'No charges until then',usd(0),'while paused')
+      +list('What happens next','',`<li class="ok">${ic('checkCircle')}<span class="x">Pause confirmed</span><time>${today()}</time></li><li class="todo"><i class="dot"></i><span class="x">${PLAN.name} pauses</span><time>${PLAN.ends}</time></li><li class="todo"><i class="dot"></i><span class="x">${PLAN.name} resumes, billing restarts</span><time>${P.resumes}</time></li>`)
+      +note('green','lightning',`${PLAN.credits} credits are waiting`,'They come back with your plan.'),
+    ft:btn('secondary','resume','Resume now')+btn('primary','done','Done')};
+}
+
+$('#stage').innerHTML=`<section class="card" aria-label="Cancel plan"><div class="hd"><h2 id="title"></h2><span id="pill"></span></div><div class="panel" id="panel"></div><div class="ft" id="ft"></div></section>`;
+
+/* swap=true replaces the step and animates the panel to its new height */
+function render(swap,focus){
+  const v=view(),p=$('#panel'),h0=p.offsetHeight;
+  $('#title').textContent=v.title;
+  $('#pill').className=`pill ${v.pill[0]}${v.pill[2]?'':' nd'}`;
+  $('#pill').innerHTML=(v.pill[2]?'<i class="dt"></i>':'')+v.pill[1];
+  $('#ft').innerHTML=v.ft;
+  if(swap||first){
+    p.innerHTML=`<div class="${first?'':'swap'}">${v.html}</div>`;
+    if(!first&&!calm){const h1=p.offsetHeight;p.classList.add('sizing');p.style.height=h0+'px';p.offsetHeight;p.style.height=h1+'px';
+      clearTimeout(p._t);p._t=setTimeout(()=>{p.style.height='';p.classList.remove('sizing');},340);}
+    first=false;
+  }
+  if(focus)$('#ft .btn:last-child')?.focus();
+}
+const go=(s,msg)=>{step=s;busy='';render(true,true);say(msg||'');};
+/* demo: your billing request goes here */
+const run=(act,then)=>{busy=act;render(false);say('');setTimeout(then,800);};
+const restart=msg=>{step='reason';reason=null;months=1;busy='';render(true);say(msg||'');};
+
+$('#stage').addEventListener('change',e=>{
+  if(e.target.name==='reason'){reason=e.target.value;$('#pill').textContent=`Step 1 of ${steps()}`;$('#ft [data-act="continue"]').disabled=false;}
+  if(e.target.name==='months'){months=+e.target.value;$('#ft [data-act="pause"]').textContent=pauseLabel();}
+});
+$('#stage').addEventListener('click',e=>{
+  const act=e.target.closest('[data-act]')?.dataset.act;if(!act)return;
+  if(act==='continue')go(offer()?'offer':'confirm');
+  else if(act==='decline')go('confirm');
+  else if(act==='claim')run(act,()=>go('saved',`Discount applied. Your next bill is ${usd(PLAN.price*(1-DISCOUNT.pct/100))}.`));
+  else if(act==='pause')run(act,()=>go('paused',`${PLAN.name} is paused for ${months} month${months>1?'s':''}.`));
+  else if(act==='cancel')run(act,()=>go('cancelled',`${PLAN.name} is cancelled. You keep it until ${PLAN.ends}.`));
+  else if(act==='keep')restart(`Kept ${PLAN.name}: close the dialog here.`);
+  else if(act==='resume')restart(`${PLAN.name} resumed. Nothing changed.`);
+  else if(act==='manage')say('Manage plan: open billing here.');
+  else if(act==='done')say('Done: close the dialog here.');
+});
+$('#restart').addEventListener('click',()=>restart());
+render();
+}
+</script>
+</body>
+</html>

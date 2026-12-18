@@ -1,0 +1,45 @@
+import { useState } from 'react';
+import { PaymentApproval, type ApprovalStatus } from './PaymentApproval';
+
+/* Sample data. Nothing is paid. */
+const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
+const stamp = (d: Date) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+
+export default function Example() {
+  const [status, setStatus] = useState<ApprovalStatus>('needs');
+  const [busy, setBusy] = useState(false);
+  const [at, setAt] = useState('');
+  const [last, setLast] = useState('');
+
+  return (
+    <div style={{ display: 'grid', justifyItems: 'center', gap: 16, padding: 24 }}>
+      <div className="usr" style={{ display: 'flex', gap: 6 }}>
+        <button className="chipb" onClick={() => { setStatus('needs'); setLast(''); }}>Restart</button>
+        <button className="chipb" onClick={() => { if (status === 'needs') setStatus('expired'); }}>Let the deadline pass</button>
+      </div>
+      <PaymentApproval
+        payment={{ payee: 'Acme Cloud', initials: 'AC', reference: 'INV-2041 · Wire from Checking', amount: 12400, due: 'Dec 20', deadline: 'Dec 19' }}
+        history={[
+          { text: 'Requested by Maya Chen', time: 'Dec 16 14:02' },
+          { text: 'Approved by Ravi Shah', time: 'Dec 17 09:15', approval: true },
+        ]}
+        needed={2}
+        status={status}
+        decidedAt={at}
+        requester="Maya"
+        busy={busy}
+        // accent="#cbbcff"  ← re-theme the primary colour
+        onApprove={async () => {
+          setBusy(true);
+          await wait(800); // your approve request goes here
+          setBusy(false); setAt(stamp(new Date())); setStatus('approved'); setLast('Approved. $12,400.00 goes out on Dec 20.');
+        }}
+        onReject={() => { setAt(stamp(new Date())); setStatus('rejected'); setLast('Rejected. Maya has been told.'); }}
+        onViewInvoice={() => setLast('View invoice: open the PDF here.')}
+        onDone={() => setLast('Done: close the card here.')}
+        onRequestAgain={() => setLast('Asked Maya to resubmit.')}
+      />
+      <p style={{ color: '#85888D', fontSize: 12, margin: 0, minHeight: 20 }}>{last}</p>
+    </div>
+  );
+}

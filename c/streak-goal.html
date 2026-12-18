@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Streak and daily goal prototype</title>
+<meta name="claude:search" content="A working prototype of a streak card for a daily-habit product. It shows the current run, this week day by day, freezes and the next reward, with states for not done yet, at risk, done, saved by a freeze, ended and reward unlocked. Similar to streaks in Duolingo and Babbel.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--accent:#fff;--on-accent:#111;--accent-h:color-mix(in oklab,var(--accent) 90%,#000);--page:#08090A;--canvas:#0D0E10;--surface:#161719;--raised:#212326;--hover:#2A2C30;--active:#33363A;--line:rgb(255 255 255/.1);--div:rgb(255 255 255/.07);--hair:1px;--mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,monospace;--ring:rgb(255 255 255/.09);--ring2:rgb(255 255 255/.16);--t1:#F4F5F7;--t2:#94979C;--t3:#85888D;--t4:#5E6065;--strong:#C4C6CA;--red:#F4858A;--redbg:#3B1C1D;--redbg2:#4A2325;--green:#44C77E;--greenbg:#152C1E;--amber:#D89F3C;--amberbg:#302413;--blue:#83ABF3;--bluebg:#19263F;--purple:#B896F3;--purplebg:#2A203B;--out:cubic-bezier(.22,1,.36,1);--pop:cubic-bezier(.24,1.34,.38,1)}
+@media (min-resolution:2dppx){:root{--hair:.5px}}
+body{margin:0;background:var(--page);color:var(--t1);font:14px/20px Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none;overflow-x:clip}
+*{box-sizing:border-box;min-width:0}
+b,strong{font-weight:500}
+button,input{font:inherit;color:inherit;letter-spacing:inherit}
+button{-webkit-tap-highlight-color:transparent}
+.num{font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid rgb(255 255 255/.55);outline-offset:2px}
+svg.i{width:16px;height:16px;flex:none;display:block;fill:none;stroke:currentColor;stroke-width:16;stroke-linecap:round;stroke-linejoin:round}
+svg.i .f{fill:currentColor;stroke:none}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-property:opacity,background-color,color,box-shadow!important;transition-delay:0s!important}}
+</style>
+<!--lib-embed--><script>{const h=location.hash,r=document.documentElement,set=(a,o)=>{r.style.setProperty('--accent',a);r.style.setProperty('--on-accent',o)};if(h.startsWith('#embed')){r.classList.add('embed');const m=h.match(/#embed-([0-9a-f]{6})-([0-9a-f]{6})/i);if(m)set('#'+m[1],'#'+m[2]);addEventListener('message',e=>{if(e.source===parent&&e.data&&e.data.libAccent)set(...e.data.libAccent)})}}</script><style>.embed main>header{display:none}.embed main{padding:24px 20px 40px!important}</style><!--/lib-embed-->
+</head>
+<body>
+
+<style>
+main{max-width:860px;margin:0 auto;padding:48px 24px 120px}
+header h1{margin:0;font-size:32px;line-height:1.1;font-weight:500;letter-spacing:-.02em}
+header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-width:68ch}
+.try{display:flex;flex-wrap:wrap;gap:8px 18px;margin:16px 0 32px;color:var(--t2)}
+.try span{display:inline-flex;align-items:center;gap:6px}
+.kbd{display:inline-block;min-width:20px;height:18px;padding:0 5px;border-radius:6px;background:var(--active);font:500 12px/18px var(--mono);color:var(--t2);text-align:center;flex:none}
+@media (pointer:coarse){.try .k{display:none}}
+.demo{display:flex;flex-direction:column;align-items:center;gap:16px}
+.ctl{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.fld{width:100%;max-width:404px;height:40px;padding:0 16px;border:0;outline:0;border-radius:999px;background:var(--raised);color:var(--t1);font:12px var(--mono);transition:box-shadow .15s ease}
+.fld::placeholder{color:var(--t2)}
+.fld:focus{box-shadow:inset 0 0 0 1px var(--t2),0 0 0 3px rgb(255 255 255/.08)}
+@media (pointer:coarse){.fld{font-size:16px}}
+.log{min-height:20px;margin:0;color:var(--t3);font-size:12px;text-align:center}
+</style>
+<style>
+.card{width:100%;max-width:404px;display:flex;flex-direction:column;gap:14px;padding:20px 4px 4px;background:var(--canvas);border-radius:28px;box-shadow:inset 0 0 0 1px var(--ring)}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:22px;padding:0 16px}
+.hd h2{margin:0;font-size:16px;line-height:20px;font-weight:500;letter-spacing:-.011em}
+.meta{display:inline-flex;align-items:center;gap:6px;color:var(--t2);font-size:12px;line-height:16px;white-space:nowrap}
+.panel{background:var(--surface);border-radius:24px;padding:4px 16px}
+.sec{padding:14px 0;border-bottom:var(--hair) solid var(--div)}
+.sec:last-child{border-bottom:0}
+.rw{display:flex;align-items:center;gap:12px}
+.gr{flex:1;display:flex;flex-direction:column;gap:3px}
+.t{font-size:16px;line-height:20px;font-weight:500;letter-spacing:-.011em}
+.s{color:var(--t2);font-size:12px;line-height:16px}
+.lb{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;line-height:16px}
+.lb b{font-weight:500}
+.lb span{color:var(--t2);text-align:right}
+.nt b{display:block;font-size:14px;line-height:18px;font-weight:500}
+.pill{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px 0 7px;border-radius:999px;background:var(--raised);color:var(--t2);font-size:12px;font-weight:500;white-space:nowrap}
+.pill .i{width:12px;height:12px}
+.pill .dt{width:6px;height:6px;border-radius:50%;background:currentColor}
+.tile{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex:none;background:var(--raised);color:var(--t2)}
+.green{background:var(--greenbg);color:var(--green)}
+.amber{background:var(--amberbg);color:var(--amber)}
+.red{background:var(--redbg);color:var(--red)}
+.blue{background:var(--bluebg);color:var(--blue)}
+.coin{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:14px;line-height:1;font-weight:500;color:#111;background:var(--c,var(--strong))}
+.coin.sm{width:16px;height:16px;font-size:10px}
+.ft{display:flex;gap:8px;padding:2px 4px 4px}
+.btn{position:relative;flex:1;height:44px;padding:0 18px;border:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out,scale .1s ease-out}
+.btn:active{scale:.97}
+.primary{background:var(--accent);color:var(--on-accent)}
+.primary:hover{background:var(--accent-h)}
+.secondary{background:var(--raised);color:var(--t1)}
+.secondary:hover{background:var(--hover)}
+.ghost{background:none;color:var(--t2)}
+.ghost:hover{background:var(--raised);color:var(--t1)}
+.danger{background:var(--redbg);color:var(--red)}
+.danger:hover{background:var(--redbg2)}
+.btn:disabled{background:var(--raised);color:var(--t4);pointer-events:none}
+.chipb{position:relative;height:32px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
+.chipb::before{content:"";position:absolute;inset:-4px 0}
+.chipb:hover,.chipb[aria-pressed=true],.chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}
+.chipb .i{width:14px;height:14px}
+.spin{animation:w3-spin .9s linear infinite}
+@keyframes w3-spin{to{rotate:360deg}}
+.purple{background:var(--purplebg);color:var(--purple)}
+.sky{background:#152934;color:#42B8ED}
+.pill.nd{padding:0 8px}
+.pill,.tile{transition:background-color .2s ease-out,color .2s ease-out}
+.val{display:flex;flex-direction:column;align-items:flex-end;gap:3px;text-align:right}
+.prog{display:flex;flex-direction:column;gap:10px}
+.steps{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;list-style:none}
+.steps li{display:flex;align-items:center;gap:8px;font-size:14px;line-height:18px}
+.steps .x{flex:1}
+.steps time{font:12px var(--mono);color:var(--t2);white-space:nowrap}
+.steps .ok .i{color:var(--green)}
+.steps .todo{color:var(--t2)}
+.dot{width:14px;height:14px;margin:1px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1.5px var(--t4)}
+.segs{display:flex;gap:3px}
+.segs i{flex:1;height:8px;border-radius:4px;background:var(--raised);transition:background-color .35s var(--out)}
+.segs i.on{background:var(--green)}
+.swap{animation:b2c-in .28s var(--out) both}
+@keyframes b2c-in{from{opacity:0;translate:0 4px}}
+.pop{animation:b2c-pop .36s var(--pop) both}
+@keyframes b2c-pop{from{opacity:0;scale:.6}}
+.stage{width:100%;display:flex;flex-direction:column;align-items:center}
+.tot{display:flex;flex-direction:column;gap:4px;padding:16px 0}
+.amt{font-size:28px;line-height:34px;font-weight:500;letter-spacing:-.02em}
+.amt span{color:var(--t2)}
+.week{display:flex;justify-content:space-between;margin:0;padding:0;list-style:none}
+.day{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;line-height:16px;color:var(--t2)}
+.day.now{color:var(--t1);font-weight:500}
+.cir{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--t4);color:var(--t2);transition:background-color .25s ease-out,border-color .25s ease-out,color .25s ease-out}
+.pt{width:6px;height:6px;border-radius:50%;background:var(--t1);transition:background-color .25s ease-out}
+.day.now .cir{border-style:dashed;border-color:var(--t1)}
+.day.risk .cir{border-color:var(--amber)}
+.day.risk .pt{background:var(--amber)}
+.day.done .cir{border-style:solid;border-color:transparent;background:var(--greenbg);color:var(--green)}
+.day.frozen .cir{border-style:solid;border-color:transparent;background:#152934;color:#42B8ED}
+.day.missed .cir{border-style:solid;border-color:transparent;background:var(--raised);color:var(--t2)}
+.steps b{font-weight:500}
+.steps .fz .i{color:#42B8ED}
+.steps .gf .i{color:var(--purple)}
+.fold{display:grid;grid-template-rows:0fr;transition:grid-template-rows .32s var(--out)}
+.fold.open{grid-template-rows:1fr}
+.fold>div{min-height:0;overflow:hidden}
+.fold .sec{border-bottom:var(--hair) solid var(--div)}
+</style>
+<main>
+<header>
+  <h1>Streak and daily goal</h1>
+  <p>A streak card that is honest about where you stand. It shows this week day by day, warns only when the streak is really at risk, lets a freeze cover a missed day, and treats a broken streak as a fresh start instead of a failure. Everything below works.</p>
+  <div class="try">
+    <span>Press Start lesson to finish today</span>
+    <span>Press Next day a few times without a lesson to spend freezes, then lose the streak</span>
+    <span>Turn on 9 PM to see the at-risk state</span>
+    <span>Keep a streak to 14 days to unlock the reward</span>
+  </div>
+</header>
+<div class="demo">
+  <div class="ctl"><button class="chipb" id="next">Next day</button><button class="chipb" id="late" aria-pressed="false">9 PM</button><button class="chipb" id="restart">Restart</button></div>
+  <div class="stage" id="stage"></div>
+  <p class="log" id="log" aria-live="polite"></p>
+</div>
+</main>
+
+<script>
+{
+const I={
+fire:'<path d="M128,24s72,52,72,124a72,72,0,0,1-144,0c0-25.6,12.8-49.6,30.4-66.4,0,0,8,22.4,25.6,30.4C120,88,128,56,128,24Z"/><path d="M128,220a28,28,0,0,1-28-28c0-20,28-40,28-40s28,20,28,40A28,28,0,0,1,128,220Z"/>',
+clock:'<circle cx="128" cy="128" r="96"/><polyline points="128 72 128 128 184 128"/>',
+snowflake:'<line x1="128" y1="24" x2="128" y2="232"/><polyline points="104 44 128 68 152 44"/><polyline points="104 212 128 188 152 212"/><line x1="37.9" y1="76" x2="218.1" y2="180"/><polyline points="43.2 106.8 76 98 67.2 65.2"/><polyline points="188.8 190.8 180 158 212.8 149.2"/><line x1="37.9" y1="180" x2="218.1" y2="76"/><polyline points="67.2 190.8 76 158 43.2 149.2"/><polyline points="212.8 106.8 180 98 188.8 65.2"/>',
+undo:'<polyline points="24 56 24 104 72 104"/><path d="M67.59,192A88,88,0,1,0,65.77,65.77L24,104"/>',
+gift:'<rect x="32" y="80" width="192" height="48" rx="8"/><path d="M208,128v72a8,8,0,0,1-8,8H56a8,8,0,0,1-8-8V128"/><line x1="128" y1="80" x2="128" y2="208"/><path d="M128,80S110.4,32,84,32a24,24,0,0,0,0,48Z"/><path d="M128,80s17.6-48,44-48a24,24,0,0,1,0,48Z"/>',
+check:'<polyline points="40 144 96 200 224 72"/>',
+x:'<line x1="200" y1="56" x2="56" y2="200"/><line x1="200" y1="200" x2="56" y2="56"/>',
+notch:'<path d="M168,40a97,97,0,0,1,56,88,96,96,0,0,1-192,0A97,97,0,0,1,88,40"/>'
+};
+const ic=(n,c='i')=>`<svg class="${c}" viewBox="0 0 256 256" aria-hidden="true">${I[n]}</svg>`;
+const $=s=>document.querySelector(s);
+const say=t=>{$('#log').textContent=t;};
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const days=n=>`${n} day${n===1?'':'s'}`;
+
+/* ---------- sample data: swap for your own streak rules ---------- */
+const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],LONG=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const REWARDS=[[7,50],[14,100],[30,300],[60,600]]; /* streak length, credits */
+const fresh=()=>({week:['done','done','done',null,null,null,null],t:3,streak:11,best:31,lastRun:0,freezes:2,late:false,ended:false,saved:'',reward:false,claimed:0,busy:''});
+let S=fresh(),noteKey='',popped=-1;
+const nextReward=()=>REWARDS.find(r=>r[0]>Math.max(S.streak-(S.reward?1:0),S.claimed))||REWARDS[REWARDS.length-1];
+
+$('#stage').innerHTML=`<section class="card" aria-label="Streak">
+  <div class="hd"><h2>Streak</h2><span id="pill"></span></div>
+  <div class="panel">
+    <div class="sec tot"><div class="amt num"><b id="big"></b><span id="unit"></span></div><span class="s" id="best"></span></div>
+    <div class="sec prog"><div class="lb"><b>This week</b><span class="num" id="count"></span></div>
+      <ol class="week" id="week">${DAYS.map(d=>`<li class="day"><span class="cir"></span><span>${d}</span></li>`).join('')}</ol></div>
+    <div class="fold open" id="fold"><div><div class="sec prog"><div class="lb"><b>Next up</b></div>
+      <ul class="steps"><li class="fz" id="fzrow">${ic('snowflake')}<span class="x">Freezes left</span><b class="num" id="fz"></b></li>
+      <li class="gf">${ic('gift')}<span class="x" id="rwl"></span><b class="num" id="rwv"></b></li></ul></div></div></div>
+    <div class="sec rw" id="note"></div>
+  </div>
+  <div class="ft" id="ft"></div>
+</section>`;
+
+const raf=new Map();
+function roll(el,to){
+  const from=el.dataset.v===undefined?to:+el.dataset.v;el.dataset.v=to;cancelAnimationFrame(raf.get(el));
+  if(calm||from===to){el.textContent=to;return;}
+  const t0=performance.now(),step=t=>{const p=Math.min(1,(t-t0)/400),e=1-Math.pow(1-p,3);el.textContent=Math.round(from+(to-from)*e);if(p<1)raf.set(el,requestAnimationFrame(step));};
+  raf.set(el,requestAnimationFrame(step));
+}
+
+function update(focus){
+  const now=S.week[S.t],r=nextReward();
+  const state=S.reward?'reward':now==='done'?'done':now==='frozen'?'covered':S.ended?'ended':S.saved?'frozen':S.late?'risk':'open';
+  const B=(kind,act,label,spin)=>S.busy===act?`<button class="btn ${kind}" disabled>${ic('notch','i spin')}${spin}</button>`:`<button class="btn ${kind}" data-act="${act}"${S.busy?' disabled':''}>${label}</button>`;
+  const V={
+    open:   {pill:['nd','Not done yet'],note:['blue','fire','Today\u2019s lesson is open','Five minutes keeps your streak going.'],ft:B('secondary','calendar','View calendar')+B('primary','lesson','Start lesson','Starting')},
+    risk:   {pill:['amber','Ends at midnight',1],note:['amber','clock','3 hours left to keep your streak','One 5-minute lesson is enough.'],ft:(S.freezes?B('secondary','freeze','Use a freeze'):'<button class="btn secondary" disabled>No freezes left</button>')+B('primary','lesson','Start lesson','Starting')},
+    done:   {pill:['green','Done today',1],note:['green','fire','Done for today',`Come back tomorrow to make it ${S.streak+1}.`],ft:B('secondary','calendar','View calendar')+B('secondary','more','Practise more')},
+    frozen: {pill:['sky','Freeze used',1],note:['sky','snowflake','A freeze saved your streak',`You missed ${S.saved}. ${S.freezes?days(S.freezes).replace('day','freeze')+' left.':'That was your last freeze.'}`],ft:B('secondary','calendar','View calendar')+B('primary','lesson','Start lesson','Starting')},
+    covered:{pill:['sky','Freeze used',1],note:['sky','snowflake','Today is covered','Your streak is safe. A lesson still counts.'],ft:B('secondary','calendar','View calendar')+B('secondary','lesson','Start lesson','Starting')},
+    ended:  {pill:['red','Streak ended',1],note:['blue','undo','Start again today',`Your ${S.lastRun}-day run is saved in your history.`],ft:B('secondary','history','View history')+B('primary','lesson','Start lesson','Starting')},
+    reward: {pill:['purple','Reward unlocked',1],note:['purple','gift',`${S.streak} days in a row: ${S.reward} credits`,'Claim it now. It goes straight to your balance.'],ft:B('secondary','later','Later')+B('primary','claim',`Claim ${S.reward} credits`,'Claiming')}
+  }[state];
+
+  roll($('#big'),S.streak);$('#unit').textContent=S.streak===1?' day':' days';
+  $('#best').textContent=`Best streak ${days(S.best)}`+(S.ended&&S.lastRun?` · Last run ${days(S.lastRun)}`:'');
+  $('#count').textContent=`${S.week.filter(d=>d==='done').length} of 7 days`;
+  [...$('#week').children].forEach((li,i)=>{
+    const k=S.week[i],today=i===S.t,cls=k||(today?(state==='risk'?'now risk':'now'):'');
+    li.className='day '+cls+(today&&k?' now':'');
+    const want=k||(today?'pt':'');const c=li.firstElementChild;
+    if(c.dataset.k!==want){c.dataset.k=want;c.innerHTML=k==='done'?ic('check',i===popped?'i pop':'i'):k==='frozen'?ic('snowflake',i===popped?'i pop':'i'):k==='missed'?ic('x'):today?'<i class="pt"></i>':'';}
+    li.setAttribute('aria-label',`${LONG[i]}${today?', today':''}: ${k==='done'?'done':k==='frozen'?'covered by a freeze':k==='missed'?'missed':today?'not done yet':'coming up'}`);
+  });popped=-1;
+  $('#fold').classList.toggle('open',state!=='reward');
+  $('#fzrow').hidden=state==='ended';$('#fz').textContent=S.freezes;
+  $('#rwl').textContent=`Reward at ${r[0]} days`;$('#rwv').textContent=`${r[1]} credits`;
+  $('#pill').className=`pill ${V.pill[0]}`;$('#pill').innerHTML=(V.pill[2]?'<i class="dt"></i>':'')+V.pill[1];
+  if(state!==noteKey){$('#note').className='sec rw'+(noteKey?' swap':'');noteKey=state;}
+  $('#note').innerHTML=`<span class="tile ${V.note[0]}">${ic(V.note[1])}</span><div class="gr nt"><b>${V.note[2]}</b><span class="s">${V.note[3]}</span></div>`;
+  $('#ft').innerHTML=V.ft;
+  $('#late').setAttribute('aria-pressed',S.late);
+  if(focus)$('#ft .btn:last-child')?.focus();
+}
+
+$('#stage').addEventListener('click',e=>{
+  const act=e.target.closest('[data-act]')?.dataset.act;if(!act)return;
+  if(act==='lesson'){S.busy='lesson';update();say('');
+    /* demo: open the real lesson here, and call this when it is finished */
+    setTimeout(()=>{S.busy='';S.week[S.t]='done';popped=S.t;S.streak++;S.best=Math.max(S.best,S.streak);S.ended=false;S.saved='';
+      const hit=REWARDS.find(r=>r[0]===S.streak&&r[0]>S.claimed);if(hit)S.reward=hit[1];
+      update(true);say(hit?`${S.streak} days in a row. You unlocked ${hit[1]} credits.`:`Lesson done. Your streak is ${days(S.streak)}.`);},700);}
+  else if(act==='freeze'){S.freezes--;S.week[S.t]='frozen';popped=S.t;update(true);say('Freeze used. Today is covered.');}
+  else if(act==='claim'){S.busy='claim';update();say('');
+    /* demo: your reward request goes here */
+    setTimeout(()=>{const n=S.reward;S.busy='';S.reward=false;S.claimed=S.streak;update(true);say(`${n} credits added to your balance.`);},800);}
+  else if(act==='later'){S.reward=false;S.claimed=S.streak;update(true);say('Saved. Claim it any time from Rewards.');}
+  else if(act==='more')say('Practise more: open another lesson here.');
+  else if(act==='calendar')say('View calendar: open the full month here.');
+  else if(act==='history')say('View history: open past streaks here.');
+});
+$('#next').addEventListener('click',()=>{
+  if(S.busy)return;const now=S.week[S.t];let msg='A new day.';S.saved='';S.reward=false;
+  if(!now){
+    if(S.streak&&S.freezes){S.freezes--;S.week[S.t]='frozen';S.saved=LONG[S.t];msg=`You missed ${LONG[S.t]}. A freeze kept your streak.`;}
+    else{S.week[S.t]='missed';if(S.streak){S.lastRun=S.streak;S.streak=0;S.claimed=0;S.ended=true;msg=`You missed ${LONG[S.t]} with no freezes left. The streak ended.`;}}
+  }
+  S.t++;S.late=false;if(S.t>6){S.t=0;S.week=Array(7).fill(null);msg+=' New week.';}
+  update();say(msg);
+});
+$('#late').addEventListener('click',()=>{S.late=!S.late;update();say(S.late?'It is 9 PM.':'');});
+$('#restart').addEventListener('click',()=>{S=fresh();update();say('');});
+update();
+}
+</script>
+</body>
+</html>

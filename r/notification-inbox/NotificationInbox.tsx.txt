@@ -1,0 +1,432 @@
+import {
+  useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode,
+} from 'react';
+import { createPortal } from 'react-dom';
+import './notification-inbox.css';
+
+/* ---------------------------------------------------------------------------
+   Notification inbox
+   Everything that needs you, in one place, and each item carries the action
+   it's asking for: reply to a mention, approve a payout, download an export.
+   Unread counter on the bell, tabs, snooze, mark all read with undo, live
+   arrivals, loading and empty states, swipe to snooze on phones.
+   No dependencies besides React. Icons are Phosphor paths, inlined.
+--------------------------------------------------------------------------- */
+
+const I = {
+  Export: 'M216,112v96a16,16,0,0,1-16,16H56a16,16,0,0,1-16-16V112A16,16,0,0,1,56,96H80a8,8,0,0,1,0,16H56v96H200V112H176a8,8,0,0,1,0-16h24A16,16,0,0,1,216,112ZM93.66,69.66,120,43.31V136a8,8,0,0,0,16,0V43.31l26.34,26.35a8,8,0,0,0,11.32-11.32l-40-40a8,8,0,0,0-11.32,0l-40,40A8,8,0,0,0,93.66,69.66Z',
+  Check: 'M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z',
+  CheckCircle: 'M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z',
+  Clock: 'M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm64-88a8,8,0,0,1-8,8H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48A8,8,0,0,1,192,128Z',
+  Envelope: 'M224,48H32a8,8,0,0,0-8,8V192a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A8,8,0,0,0,224,48Zm-96,85.15L52.57,64H203.43ZM98.71,128,40,181.81V74.19Zm11.84,10.85,12,11.05a8,8,0,0,0,10.82,0l12-11.05,58,53.15H52.57ZM157.29,128,216,74.18V181.82Z',
+  ArrowBendUpLeft: 'M232,200a8,8,0,0,1-16,0,88.1,88.1,0,0,0-88-88H51.31l34.35,34.34a8,8,0,0,1-11.32,11.32l-48-48a8,8,0,0,1,0-11.32l48-48A8,8,0,0,1,85.66,61.66L51.31,96H128A104.11,104.11,0,0,1,232,200Z',
+  Tray: 'M208,32H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32Zm0,16V152h-28.7A15.86,15.86,0,0,0,168,156.69L148.69,176H107.31L88,156.69A15.86,15.86,0,0,0,76.69,152H48V48Zm0,160H48V168H76.69L96,187.31A15.86,15.86,0,0,0,107.31,192h41.38A15.86,15.86,0,0,0,160,187.31L179.31,168H208v40Z',
+  GearSix: 'M128,80a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Zm109.94-52.79a8,8,0,0,0-3.89-5.4l-29.83-17-.12-33.62a8,8,0,0,0-2.83-6.08,111.91,111.91,0,0,0-36.72-20.67,8,8,0,0,0-6.46.59L128,41.85,97.88,25a8,8,0,0,0-6.47-.6A112.1,112.1,0,0,0,54.73,45.15a8,8,0,0,0-2.83,6.07l-.15,33.65-29.83,17a8,8,0,0,0-3.89,5.4,106.47,106.47,0,0,0,0,41.56,8,8,0,0,0,3.89,5.4l29.83,17,.12,33.62a8,8,0,0,0,2.83,6.08,111.91,111.91,0,0,0,36.72,20.67,8,8,0,0,0,6.46-.59L128,214.15,158.12,231a7.91,7.91,0,0,0,3.9,1,8.09,8.09,0,0,0,2.57-.42,112.1,112.1,0,0,0,36.68-20.73,8,8,0,0,0,2.83-6.07l.15-33.65,29.83-17a8,8,0,0,0,3.89-5.4A106.47,106.47,0,0,0,237.94,107.21Zm-15,34.91-28.57,16.25a8,8,0,0,0-3,3c-.58,1-1.19,2.06-1.81,3.06a7.94,7.94,0,0,0-1.22,4.21l-.15,32.25a95.89,95.89,0,0,1-25.37,14.3L134,199.13a8,8,0,0,0-3.91-1h-.19c-1.21,0-2.43,0-3.64,0a8.08,8.08,0,0,0-4.1,1l-28.84,16.1A96,96,0,0,1,67.88,201l-.11-32.2a8,8,0,0,0-1.22-4.22c-.62-1-1.23-2-1.8-3.06a8.09,8.09,0,0,0-3-3.06l-28.6-16.29a90.49,90.49,0,0,1,0-28.26L61.67,97.63a8,8,0,0,0,3-3c.58-1,1.19-2.06,1.81-3.06a7.94,7.94,0,0,0,1.22-4.21l.15-32.25a95.89,95.89,0,0,1,25.37-14.3L122,56.87a8,8,0,0,0,4.1,1c1.21,0,2.43,0,3.64,0a8.08,8.08,0,0,0,4.1-1l28.84-16.1A96,96,0,0,1,188.12,55l.11,32.2a8,8,0,0,0,1.22,4.22c.62,1,1.23,2,1.8,3.06a8.09,8.09,0,0,0,3,3.06l28.6,16.29A90.49,90.49,0,0,1,222.9,142.12Z',
+  CaretLeft: 'M165.66,202.34a8,8,0,0,1-11.32,11.32l-80-80a8,8,0,0,1,0-11.32l80-80a8,8,0,0,1,11.32,11.32L91.31,128Z',
+  Checks: 'M149.61,85.71l-89.6,88a8,8,0,0,1-11.22,0L10.39,136a8,8,0,1,1,11.22-11.41L54.4,156.79l84-82.5a8,8,0,1,1,11.22,11.42Zm96.1-11.32a8,8,0,0,0-11.32-.1l-84,82.5-18.83-18.5a8,8,0,0,0-11.21,11.42l24.43,24a8,8,0,0,0,11.22,0l89.6-88A8,8,0,0,0,245.71,74.39Z',
+  Bell: 'M221.8,175.94C216.25,166.38,208,139.33,208,104a80,80,0,1,0-160,0c0,35.34-8.26,62.38-13.81,71.94A16,16,0,0,0,48,200H88.81a40,40,0,0,0,78.38,0H208a16,16,0,0,0,13.8-24.06ZM128,216a24,24,0,0,1-22.62-16h45.24A24,24,0,0,1,128,216ZM48,184c7.7-13.24,16-43.92,16-80a64,64,0,1,1,128,0c0,36.05,8.28,66.73,16,80Z',
+  Undo: 'M224,128a96,96,0,0,1-94.71,96H128A95.38,95.38,0,0,1,62.1,197.8a8,8,0,0,1,11-11.63A80,80,0,1,0,71.43,71.39a3.07,3.07,0,0,1-.26.25L44.59,96H72a8,8,0,0,1,0,16H24a8,8,0,0,1-8-8V56a8,8,0,0,1,16,0V85.8L60.25,60A96,96,0,0,1,224,128Z',
+} as const;
+type IconName = keyof typeof I;
+const Icon = ({ n, cls = 'i' }: { n: IconName; cls?: string }) => (
+  <svg className={cls} viewBox="0 0 256 256" aria-hidden="true"><path d={I[n]} /></svg>
+);
+
+/* ---------- types ---------- */
+export type NotificationType = 'mention' | 'approval' | 'system';
+export type Notification = {
+  id: string | number;
+  type: NotificationType;
+  title: string;
+  /** a line of the message, shown as a quote under mentions */
+  quote?: string;
+  meta: string;
+  /** section heading, e.g. "Today" or "Earlier" */
+  group?: string;
+  read: boolean;
+  snoozed?: boolean;
+  /** what's been done with it: 'replied' | 'approved' | 'downloaded' */
+  state?: string | null;
+  who?: string;
+  avatar?: string;
+  amount?: string;
+  /** show no action buttons (e.g. a reply that needs nothing) */
+  noAction?: boolean;
+};
+export type InboxSettings = Record<NotificationType, boolean>;
+
+export type NotificationInboxProps = {
+  items: Notification[];
+  onItemsChange: (items: Notification[]) => void;
+  /** show skeleton rows until your data has loaded */
+  loading?: boolean;
+  onReply?: (item: Notification, text: string) => void;
+  onApprove?: (item: Notification) => void;
+  onReview?: (item: Notification) => void;
+  /** start the download; throw to cancel */
+  onDownload?: (item: Notification) => Promise<void> | void;
+  onViewAll?: () => void;
+  /** press N to open */
+  shortcut?: boolean;
+  accent?: string;
+  onAccent?: string;
+};
+
+const TABS: [NotificationType | 'all', string][] = [['all', 'All'], ['mention', 'Mentions'], ['approval', 'Approvals']];
+const EMPTY: Record<string, [string, string]> = {
+  all: ['You’re all caught up', 'Mentions, approvals and exports will show up here.'],
+  mention: ['No mentions', 'When someone @mentions you, it lands here.'],
+  approval: ['Nothing to approve', 'Payouts and refunds that need you will show up here.'],
+};
+const SETTINGS: [NotificationType, string, string][] = [
+  ['mention', 'Mentions', 'When someone @mentions you or replies to you'],
+  ['approval', 'Approvals', 'Payouts and refunds waiting for you'],
+  ['system', 'Exports and system', 'Finished exports and other updates'],
+];
+
+type Status = { msg: string; icon: IconName; undo: (() => void) | null; n: number };
+type Id = Notification['id'];
+
+/* ===================================================================== */
+
+export function NotificationInbox({
+  items, onItemsChange, loading = false, onReply, onApprove, onReview, onDownload, onViewAll, shortcut = true, accent, onAccent,
+}: NotificationInboxProps) {
+  const vars = { ...(accent ? { '--accent': accent } : {}), ...(onAccent ? { '--on-accent': onAccent } : {}) } as CSSProperties;
+  const [open, setOpen] = useState(false);
+  const [tab, setTab] = useState<NotificationType | 'all'>('all');
+  const [dir, setDir] = useState(0);
+  const [view, setView] = useState<'list' | 'settings'>('list');
+  const [settings, setSettings] = useState<InboxSettings>({ mention: true, approval: true, system: true });
+  const [replyFor, setReplyFor] = useState<Id | null>(null);
+  const [replyText, setReplyText] = useState('');
+  const [leaving, setLeaving] = useState<Id[]>([]);
+  const [collapsing, setCollapsing] = useState<Id[]>([]);
+  const [fresh, setFresh] = useState<Id[]>([]);
+  const [status, setStatus] = useState<Status | null>(null);
+  const [focusId, setFocusId] = useState<Id | null>(null);
+  const [mobile, setMobile] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const [say, setSay] = useState('');
+  const bellRef = useRef<HTMLButtonElement>(null);
+  const inboxRef = useRef<HTMLDivElement>(null);
+  const scrimRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const pillRef = useRef<HTMLSpanElement>(null);
+  const footRef = useRef<HTMLDivElement>(null);
+  const cntRef = useRef<HTMLSpanElement>(null);
+  const reduced = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const wait = (ms: number) => (reduced() ? 0 : ms);
+
+  useEffect(() => {
+    setMounted(true);
+    const mq = matchMedia('(max-width:560px)'); const on = () => setMobile(mq.matches); on();
+    mq.addEventListener('change', on); return () => mq.removeEventListener('change', on);
+  }, []);
+
+  /* ---------- derived ---------- */
+  const shown = (t: NotificationType | 'all') => items.filter(x => !x.snoozed && settings[x.type] && (t === 'all' || x.type === t));
+  const unread = (t: NotificationType | 'all') => shown(t).filter(x => !x.read).length;
+  const n = unread('all');
+  const update = (id: Id, patch: Partial<Notification>) => onItemsChange(items.map(x => (x.id === id ? { ...x, ...patch } : x)));
+  const setRead = (x: Notification, read: boolean) => { if (x.read !== read) update(x.id, { read }); };
+
+  /* new arrivals: ring the bell, bump the count, highlight the row */
+  const knownIds = useRef<Set<Id> | null>(null);
+  useEffect(() => {
+    const prev = knownIds.current; knownIds.current = new Set(items.map(x => x.id));
+    if (!prev) return;
+    const added = items.filter(x => !prev.has(x.id)).map(x => x.id);
+    if (!added.length) return;
+    setFresh(added); setSay(`New notification: ${items.find(x => x.id === added[0])?.title}`);
+    if (!reduced()) {
+      const b = bellRef.current; b?.classList.remove('ring'); void b?.offsetWidth; b?.classList.add('ring');
+      const c = cntRef.current; c?.classList.remove('bump'); void c?.offsetWidth; c?.classList.add('bump');
+    }
+    const t = setTimeout(() => setFresh([]), 1600); return () => clearTimeout(t);
+  }, [items]);
+
+  /* ---------- footer status with undo: 6s, pauses on hover ---------- */
+  const flash = (msg: string, icon: IconName, undo: (() => void) | null) => { setStatus(s => ({ msg, icon, undo, n: (s?.n ?? 0) + 1 })); setSay(msg); };
+  useEffect(() => {
+    if (!status) return;
+    let left = 6000, start = Date.now(), t = setTimeout(() => setStatus(null), left);
+    const pause = () => { clearTimeout(t); left -= Date.now() - start; };
+    const resume = () => { start = Date.now(); clearTimeout(t); t = setTimeout(() => setStatus(null), left); };
+    const f = footRef.current; f?.addEventListener('pointerenter', pause); f?.addEventListener('pointerleave', resume);
+    return () => { clearTimeout(t); f?.removeEventListener('pointerenter', pause); f?.removeEventListener('pointerleave', resume); };
+  }, [status?.n]); // eslint-disable-line react-hooks/exhaustive-deps
+  const undo = () => { const f = status?.undo; if (!f) return; setStatus(null); f(); };
+
+  /* ---------- actions ---------- */
+  const snooze = (x: Notification) => {
+    const wasRead = x.read;
+    const finish = () => {
+      onItemsChange(itemsRef.current.map(i => (i.id === x.id ? { ...i, snoozed: true } : i)));
+      setLeaving(l => l.filter(i => i !== x.id)); setCollapsing(c => c.filter(i => i !== x.id));
+      flash('Snoozed until tomorrow, 9:00', 'Clock', () => onItemsChange(itemsRef.current.map(i => (i.id === x.id ? { ...i, snoozed: false, read: wasRead } : i))));
+    };
+    if (reduced()) { finish(); return; }
+    setLeaving(l => [...l, x.id]);
+    setTimeout(() => { setCollapsing(c => [...c, x.id]); setTimeout(finish, 240); }, 120);
+  };
+  const itemsRef = useRef(items); itemsRef.current = items;
+  const markAll = () => {
+    const list = shown(tab).filter(x => !x.read); if (!list.length) return;
+    const ids = new Set(list.map(x => x.id));
+    onItemsChange(items.map(x => (ids.has(x.id) ? { ...x, read: true } : x)));
+    flash(`${list.length} marked as read`, 'Checks', () => onItemsChange(itemsRef.current.map(x => (ids.has(x.id) ? { ...x, read: false } : x))));
+  };
+  const approve = (x: Notification) => {
+    update(x.id, { read: true, state: 'approved', meta: 'Just now · Approved by you' });
+    onApprove?.(x);
+    flash(`${x.amount ?? 'Request'} approved`, 'CheckCircle', () => onItemsChange(itemsRef.current.map(i => (i.id === x.id ? { ...x } : i))));
+  };
+  const download = async (x: Notification) => {
+    update(x.id, { read: true });
+    try { await onDownload?.(x); } catch { setSay('Download cancelled'); return; }
+    onItemsChange(itemsRef.current.map(i => (i.id === x.id ? { ...i, read: true, state: 'downloaded' } : i)));
+  };
+  const sendReply = (x: Notification) => {
+    const t = replyText.trim(); if (!t) return;
+    setReplyFor(null); setReplyText('');
+    setTimeout(() => onItemsChange(itemsRef.current.map(i => (i.id === x.id ? { ...i, read: true, state: 'replied', meta: `Just now · You: “${t.slice(0, 40)}${t.length > 40 ? '…' : ''}”` } : i))), wait(200));
+    onReply?.(x, t);
+    flash(`Reply sent to ${x.who}`, 'ArrowBendUpLeft', null);
+  };
+
+  /* ---------- open / close ---------- */
+  const place = () => {
+    const ib = inboxRef.current, b = bellRef.current; if (!ib || !b) return;
+    if (matchMedia('(max-width:560px)').matches) { ib.style.left = ''; ib.style.top = ''; return; }
+    const r = b.getBoundingClientRect(), w = ib.offsetWidth;
+    const x = Math.max(12, Math.min(r.right - w, innerWidth - w - 12));
+    ib.style.left = x + 'px'; ib.style.top = r.bottom + 8 + 'px'; ib.style.transformOrigin = `${r.left + r.width / 2 - x}px 0`;
+  };
+  const doOpen = () => { if (open) return; setView('list'); setDir(0); setOpen(true); requestAnimationFrame(() => { place(); inboxRef.current?.focus({ preventScroll: true }); }); };
+  const doClose = () => { if (!open) return; setOpen(false); setReplyFor(null); if (inboxRef.current) inboxRef.current.style.translate = ''; bellRef.current?.focus({ preventScroll: true }); };
+  useEffect(() => {
+    if (!open) return;
+    const onR = () => place(); addEventListener('resize', onR); addEventListener('scroll', onR, { passive: true });
+    const down = (e: PointerEvent) => {
+      if (matchMedia('(max-width:560px)').matches) return;
+      const t = e.target as Node; if (inboxRef.current?.contains(t) || bellRef.current?.contains(t)) return; doClose();
+    };
+    document.addEventListener('pointerdown', down);
+    return () => { removeEventListener('resize', onR); removeEventListener('scroll', onR); document.removeEventListener('pointerdown', down); };
+  });
+
+  /* ---------- tab pill ---------- */
+  const pillPlaced = useRef(false);
+  useLayoutEffect(() => {
+    const p = pillRef.current, b = tabsRef.current?.querySelector<HTMLElement>(`[data-t="${tab}"]`); if (!p || !b || !open) return;
+    const instant = !pillPlaced.current;
+    if (instant) p.setAttribute('data-instant', '');
+    p.style.width = b.offsetWidth + 'px'; p.style.translate = `${b.offsetLeft}px 0`;
+    if (instant) { void p.offsetWidth; p.removeAttribute('data-instant'); }
+    pillPlaced.current = true;
+  });
+  useEffect(() => { if (!open) pillPlaced.current = false; }, [open]);
+  const switchTab = (t: NotificationType | 'all') => {
+    if (t === tab) return;
+    setDir(TABS.findIndex(x => x[0] === t) > TABS.findIndex(x => x[0] === tab) ? 1 : -1); setTab(t); setView('list');
+  };
+
+  /* ---------- pane height eases between tabs and views ---------- */
+  const paneKey = `${view}-${tab}-${loading ? 'l' : 'r'}`;
+  const lastH = useRef(0), lastKey = useRef(paneKey), hT = useRef<ReturnType<typeof setTimeout>>();
+  useLayoutEffect(() => {
+    const list = listRef.current; if (!list) return;
+    const pane = list.querySelector<HTMLElement>('.pane'); const nh = (pane?.offsetHeight ?? 0) + 16;
+    if (open && lastKey.current !== paneKey && lastH.current && !reduced()) {
+      list.style.height = lastH.current + 'px'; void list.offsetWidth; list.style.height = nh + 'px';
+      clearTimeout(hT.current); hT.current = setTimeout(() => { list.style.height = ''; }, 280);
+    }
+    lastH.current = nh; lastKey.current = paneKey;
+  });
+
+  /* ---------- keyboard ---------- */
+  const keyRef = useRef<(e: KeyboardEvent) => void>(() => {});
+  keyRef.current = e => {
+    const t = e.target as HTMLElement;
+    const typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA');
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !typing && status?.undo) { e.preventDefault(); undo(); return; }
+    if (open) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        if (replyFor != null && typing) { setReplyFor(null); return; }
+        if (view === 'settings') { setDir(-1); setView('list'); return; }
+        doClose(); return;
+      }
+      if (e.key === 'ArrowDown' && t === inboxRef.current) {
+        e.preventDefault(); const f = listRef.current?.querySelector<HTMLElement>('.it'); if (f) { setFocusId(itemIdOf(f)); f.focus(); }
+      }
+      if (e.key === 'Tab' && inboxRef.current) {
+        const f = [...inboxRef.current.querySelectorAll<HTMLElement>('button:not(:disabled):not([hidden]),textarea,[tabindex="0"]')].filter(x => x.offsetParent && !x.closest('.off'));
+        if (!f.length) return; const a = f[0], z = f[f.length - 1];
+        if (e.shiftKey && (document.activeElement === a || document.activeElement === inboxRef.current)) { e.preventDefault(); z.focus(); }
+        else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+      }
+      return;
+    }
+    if (typing || t?.isContentEditable) return;
+    if (shortcut && !e.metaKey && !e.ctrlKey && !e.altKey && (e.key === 'n' || e.key === 'N')) { e.preventDefault(); doOpen(); }
+  };
+  useEffect(() => { const h = (e: KeyboardEvent) => keyRef.current(e); document.addEventListener('keydown', h); return () => document.removeEventListener('keydown', h); }, []);
+  const itemIdOf = (el: HTMLElement) => { const raw = el.closest<HTMLElement>('.iw')!.dataset.id!; const x = items.find(i => String(i.id) === raw); return x ? x.id : raw; };
+
+  const onItemKey = (e: React.KeyboardEvent<HTMLDivElement>, x: Notification) => {
+    if (e.target !== e.currentTarget) return;
+    const all = [...(listRef.current?.querySelectorAll<HTMLElement>('.it') ?? [])], i = all.indexOf(e.currentTarget);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const nx = all[i + (e.key === 'ArrowDown' ? 1 : -1)]; if (nx) { setFocusId(itemIdOf(nx)); nx.focus(); nx.scrollIntoView({ block: 'nearest' }); } }
+    if (e.key === 'e' || e.key === 'E') { e.preventDefault(); setRead(x, !x.read); }
+    if (e.key === 'h' || e.key === 'H') {
+      e.preventDefault(); const nx = all[i + 1] || all[i - 1]; const nid = nx ? itemIdOf(nx) : null; if (nid != null) setFocusId(nid);
+      snooze(x); setTimeout(() => listRef.current?.querySelector<HTMLElement>(`.iw[data-id="${nid}"] .it`)?.focus(), wait(420));
+    }
+    if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.querySelector<HTMLElement>('.acts .btn')?.click(); }
+  };
+
+  /* ---------- swipe left to snooze (touch) ---------- */
+  const sw = useRef<{ it: HTMLElement; x0: number; y0: number; dx: number; lock: 'x' | 'y' | null; lx: number; lt: number; v: number; id: number } | null>(null);
+  const onDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== 'touch' || (e.target as Element).closest('button,textarea')) return;
+    sw.current = { it: e.currentTarget, x0: e.clientX, y0: e.clientY, dx: 0, lock: null, lx: e.clientX, lt: performance.now(), v: 0, id: e.pointerId };
+  };
+  const onMove = (e: React.PointerEvent) => {
+    const s = sw.current; if (!s || e.pointerId !== s.id) return;
+    const dx = e.clientX - s.x0, dy = e.clientY - s.y0;
+    if (!s.lock) { if (Math.abs(dx) > 8 || Math.abs(dy) > 8) { s.lock = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'; if (s.lock === 'x') { s.it.setPointerCapture(e.pointerId); s.it.classList.add('drag'); } } else return; }
+    if (s.lock !== 'x') return;
+    const now = performance.now(); s.v = (e.clientX - s.lx) / Math.max(1, now - s.lt); s.lx = e.clientX; s.lt = now;
+    s.dx = dx > 0 ? Math.sqrt(dx) * 3 : dx; s.it.style.translate = `${s.dx}px 0`;
+    const swEl = s.it.querySelector<HTMLElement>('.swipe')!; swEl.style.translate = `${-s.dx}px 0`; swEl.style.opacity = String(Math.min(1, -s.dx / 80));
+  };
+  const onUp = (e: React.PointerEvent, x: Notification) => {
+    const s = sw.current; if (!s || e.pointerId !== s.id) return; sw.current = null; if (s.lock !== 'x') return;
+    const { it, dx, v } = s; it.classList.remove('drag'); const swEl = it.querySelector<HTMLElement>('.swipe')!; const w = it.offsetWidth;
+    if (dx < -w * 0.35 || v < -0.6) { it.style.translate = `${-w}px 0`; swEl.style.translate = `${w}px 0`; setTimeout(() => snooze(x), wait(160)); }
+    else { it.style.translate = ''; swEl.style.translate = ''; swEl.style.opacity = ''; }
+  };
+
+  /* ---------- drag the sheet down to close (phones) ---------- */
+  const drag = useRef({ on: false, y0: 0, dy: 0, lastY: 0, lastT: 0, v: 0 });
+  const gDown = (e: React.PointerEvent) => { if (!mobile) return; Object.assign(drag.current, { on: true, y0: e.clientY, lastY: e.clientY, dy: 0, lastT: performance.now(), v: 0 }); inboxRef.current?.classList.add('drag'); (e.target as Element).setPointerCapture(e.pointerId); };
+  const gMove = (e: React.PointerEvent) => {
+    const g = drag.current, ib = inboxRef.current; if (!g.on || !ib) return;
+    const now = performance.now(); g.dy = e.clientY - g.y0; g.v = (e.clientY - g.lastY) / Math.max(1, now - g.lastT); g.lastY = e.clientY; g.lastT = now;
+    ib.style.translate = `0 ${g.dy < 0 ? -Math.sqrt(-g.dy) * 2 : g.dy}px`; if (scrimRef.current) scrimRef.current.style.opacity = String(Math.max(0, 1 - g.dy / ib.offsetHeight));
+  };
+  const gUp = () => { const g = drag.current, ib = inboxRef.current; if (!g.on || !ib) return; g.on = false; ib.classList.remove('drag'); if (scrimRef.current) scrimRef.current.style.opacity = ''; if (g.dy > ib.offsetHeight * 0.3 || g.v > 0.5) doClose(); else ib.style.translate = ''; };
+
+  /* ---------- rows ---------- */
+  const row = (x: Notification) => {
+    const lead = x.type === 'system' ? <span className="tile"><Icon n="Export" /></span>
+      : x.avatar ? <img className="av" src={x.avatar} alt="" /> : <span className="av">{(x.who ?? '?').split(' ').map(w => w[0]).join('')}</span>;
+    let acts: ReactNode = null;
+    if (!x.noAction && x.type === 'mention') acts = x.state === 'replied' ? <span className="done"><Icon n="Check" />Replied</span>
+      : replyFor === x.id ? null : <button className="btn secondary lead" onClick={() => { setReplyFor(x.id); setReplyText(''); }}><Icon n="ArrowBendUpLeft" />Reply</button>;
+    if (x.type === 'approval') acts = x.state === 'approved' ? <span className="done"><Icon n="CheckCircle" />Approved</span>
+      : <><button className="btn secondary" onClick={() => approve(x)}>Approve</button><button className="btn ghost" onClick={() => { setRead(x, true); onReview?.(x); doClose(); }}>Review</button></>;
+    if (x.type === 'system') acts = <button className="btn secondary lead" onClick={() => download(x)}><Icon n={x.state === 'downloaded' ? 'Check' : 'Export'} />{x.state === 'downloaded' ? 'Downloaded' : 'Download'}</button>;
+    const canReply = x.type === 'mention' && !x.noAction && x.state !== 'replied';
+    const cls = ['iw', collapsing.includes(x.id) && 'col', fresh.includes(x.id) && 'enter'].filter(Boolean).join(' ');
+    return (
+      <div key={x.id} className={cls} data-id={String(x.id)}><div>
+        <div className={['it', !x.read && 'unread', leaving.includes(x.id) && 'leave', fresh.includes(x.id) && 'new'].filter(Boolean).join(' ')}
+          tabIndex={x.id === focusId ? 0 : -1} role="article" aria-label={x.title + (x.read ? '' : ', unread')}
+          onClick={e => { if (!(e.target as Element).closest('button,textarea') && !getSelection()?.toString()) setRead(x, true); }}
+          onKeyDown={e => onItemKey(e, x)} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={e => onUp(e, x)} onPointerCancel={e => onUp(e, x)}>
+          <div className="swipe" aria-hidden="true"><Icon n="Clock" />Snooze</div>
+          {lead}
+          <div className="ct">
+            <div className="ttl">{x.title}</div>
+            {x.quote && <div className="q">{x.quote}</div>}
+            {canReply && <div className="rep" data-open={replyFor === x.id ? '' : undefined}><div><div className="rbox">
+              <textarea aria-label={`Reply to ${x.who}`} placeholder={`Reply to ${(x.who ?? '').split(' ')[0]}…`} value={replyFor === x.id ? replyText : ''}
+                ref={el => { if (el && replyFor === x.id && document.activeElement !== el && !el.dataset.f) { el.dataset.f = '1'; setTimeout(() => el.focus({ preventScroll: true }), wait(120)); } if (el && replyFor !== x.id) delete el.dataset.f; }}
+                onChange={e => setReplyText(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); sendReply(x); } }} />
+              <div className="row"><span>⌘Enter to send</span><button className="btn ghost" onClick={() => setReplyFor(null)}>Cancel</button><button className="btn primary" disabled={!replyText.trim()} onClick={() => sendReply(x)}>Send</button></div>
+            </div></div></div>}
+            {acts && <div className="acts">{acts}</div>}
+            <div className="meta">{x.meta}</div>
+          </div>
+          <div className="stt"><span className="dot" />
+            <div className="hov">
+              <button className="ib" aria-label={x.read ? 'Mark as unread' : 'Mark as read'} title={x.read ? 'Mark as unread  E' : 'Mark as read  E'} onClick={() => { setRead(x, !x.read); setSay(x.read ? 'Marked as unread' : 'Marked as read'); }}><Icon n={x.read ? 'Envelope' : 'Check'} /></button>
+              <button className="ib" aria-label="Snooze until tomorrow" title="Snooze until tomorrow  H" onClick={() => snooze(x)}><Icon n="Clock" /></button>
+            </div>
+          </div>
+        </div>
+      </div></div>
+    );
+  };
+
+  let pane: ReactNode;
+  if (view === 'settings') pane = <div className="set">
+    <div className="sethead"><button className="ib" aria-label="Back to inbox" onClick={() => { setDir(-1); setView('list'); }}><Icon n="CaretLeft" /></button>Notification settings</div>
+    {SETTINGS.map(([k, t, s]) => (
+      <button key={k} className="row" role="switch" aria-checked={settings[k]} onClick={() => setSettings(x => ({ ...x, [k]: !x[k] }))}><div><b>{t}</b><small>{s}</small></div><span className="sw" /></button>
+    ))}
+  </div>;
+  else if (loading) pane = [0, 1, 2].map(i => <div className="sk" key={i}><span className="a" /><span className="l"><i style={{ width: '88%' }} /><i style={{ width: '62%' }} /><i style={{ width: '30%' }} /></span></div>);
+  else {
+    const list = shown(tab);
+    if (!list.length) pane = <div className="empty"><span className="ic"><Icon n="Tray" /></span><b>{EMPTY[tab][0]}</b><span>{EMPTY[tab][1]}</span>
+      <button className="btn ghost lead" onClick={() => { setDir(1); setView('settings'); }}><Icon n="GearSix" />Notification settings</button></div>;
+    else {
+      const groups = [...new Set(list.map(x => x.group ?? 'Today'))];
+      pane = groups.map(g => <div key={g}><div className="grp">{g}</div>{list.filter(x => (x.group ?? 'Today') === g).map(row)}</div>);
+    }
+  }
+
+  const bell = (
+    <span className="uni root" style={vars}>
+      <button ref={bellRef} className="bell" aria-haspopup="dialog" aria-expanded={open} aria-label={n ? `Notifications, ${n} unread` : 'Notifications'}
+        onClick={() => (open ? doClose() : doOpen())}>
+        <Icon n="Bell" /><span ref={cntRef} className="cnt num" hidden={!n}>{n > 9 ? '9+' : n}</span>
+      </button>
+    </span>
+  );
+  if (!mounted) return bell;
+  return <>
+    {bell}
+    {createPortal(
+      <div className="uni layer" style={vars}>
+        <div ref={scrimRef} className="scrim" data-open={open ? '' : undefined} onClick={doClose} />
+        <div ref={inboxRef} className="inbox" role="dialog" aria-label="Notifications" tabIndex={-1} data-open={open ? '' : undefined}>
+          <div className="grab" aria-hidden="true" onPointerDown={gDown} onPointerMove={gMove} onPointerUp={gUp} onPointerCancel={gUp} />
+          <div className="ih">
+            <h2>Inbox</h2>
+            <div ref={tabsRef} className="tabs" role="tablist"
+              onKeyDown={e => { if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return; e.preventDefault(); const i = TABS.findIndex(x => x[0] === tab); const nx = TABS[(i + (e.key === 'ArrowRight' ? 1 : 2)) % 3][0]; switchTab(nx); requestAnimationFrame(() => tabsRef.current?.querySelector<HTMLElement>(`[data-t="${nx}"]`)?.focus()); }}>
+              <span ref={pillRef} className="pill" />
+              {TABS.map(([t, label]) => { const u = unread(t); return (
+                <button key={t} className="tab" role="tab" data-t={t} aria-selected={t === tab} tabIndex={t === tab ? 0 : -1} onClick={() => switchTab(t)}>
+                  {label}<span className="c num" hidden={!u}>{u}</span>
+                </button>); })}
+            </div>
+            <button className="ib" aria-label="Mark all as read" title="Mark all as read" disabled={!unread(tab)} onClick={markAll}><Icon n="Checks" /></button>
+            <button className="ib" aria-label="Notification settings" title="Notification settings" onClick={() => { setDir(view === 'settings' ? -1 : 1); setView(v => (v === 'settings' ? 'list' : 'settings')); }}><Icon n="GearSix" /></button>
+          </div>
+          <div className="views"><div ref={listRef} className="list">
+            <div key={paneKey} className={`pane${dir > 0 ? ' from-r' : dir < 0 ? ' from-l' : ''}`}>{pane}</div>
+          </div></div>
+          <div ref={footRef} className="foot">
+            <div className={`fs v${status ? ' off' : ''}`}>{onViewAll && <button className="btn ghost" onClick={() => { onViewAll(); doClose(); }}>View all</button>}</div>
+            <div className={`fs${status ? '' : ' off'}`} role="status">
+              <span className="msg">{status && <Icon n={status.icon} />}<span>{status?.msg}</span></span>
+              {status?.undo && <><button className="btn secondary lead" onClick={undo}><Icon n="Undo" />Undo</button><kbd className="kbd">⌘Z</kbd></>}
+            </div>
+          </div>
+        </div>
+        <div aria-live="polite" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)' }}>{say}</div>
+      </div>,
+      document.body,
+    )}
+  </>;
+}
+
+export default NotificationInbox;

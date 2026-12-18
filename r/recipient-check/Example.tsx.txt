@@ -1,0 +1,50 @@
+import { useState } from 'react';
+import { RecipientCheck, type Contact } from './RecipientCheck';
+
+/* Token and network icons from web3icons, background variant (github.com/0xa3k5/web3icons, MIT).
+   Pasted as SVG so there is nothing to install; @web3icons/react has the full set. */
+const ICON = {
+  base: <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#00F" d="M24 0H0v24h24z"/><path fill="#fff" d="M4 5.517c0-.52 0-.78.098-.98a.96.96 0 0 1 .44-.44C4.738 4 4.998 4 5.517 4h12.966c.52 0 .78 0 .98.098a.97.97 0 0 1 .439.44c.098.2.098.46.098.979v12.966c0 .52 0 .78-.098.98a.96.96 0 0 1-.44.439c-.2.098-.46.098-.979.098H5.517c-.52 0-.78 0-.98-.098a.96.96 0 0 1-.439-.44C4 19.263 4 19.002 4 18.484z"/></svg>,
+};
+/* Sample avatars: 80px WebP data URIs. Use your own image URLs. */
+const AV = {
+  priya: 'data:image/webp;base64,UklGRvgDAABXRUJQVlA4IOwDAACwFQCdASpQAFAAPpE4lkeloyIhMLdt+LASCUAX5fE6PClhRYCIwvp38xzEUVBpuAKwvnRaoPM3YXoEjBnwF/zQnAgK9HqJOvaJ6iFix+B8FeoBdZkeKz9+Q1z7JzUcL8Sr0J5ctmJ97U9twaeK4vBGQU9cXT6lZP5+Jbiuq5GHxYdN94ti30xKaSaEmUgyOlx+y9LwZYskudj+ummsz0dVQy9PdXjRtEwOCuYUAFerh4CQVW6iQAD+/JEZuXWyDzIsLaZ38wm7XkWJ2LmEfTGd0c0CanLMLtwuWtp2s2hMjGKr2E55KCe3xZpmH7HAY0nnpWecvMAbgYjiQeLmNGWO2MjpZ6Is/qf6qB5oug8BOVN2zK3gzQWbRtd4Y2mCaGneWG17LwTkgMQOGxN1mOfx+CzaVlkNn5QOa+UaNzawFv+bQuZrFPUiGl9MKx3CmV9J0bGDOfSCYne3oisU5Bvt9CacvTaOQOE/uwxSJUTtcCaT5cl63YH5sQuZ0r6lgaThU0R7rTYJ5XOhn5BPp5d7oREkDQswBMLpvH+HOFvqzQpyD3+30AHBcNu20LcCuZjkT82H3DoL1iTisrhgkf/VnOnfU6m4PLHdwf7W0Khfcu+IanLg/TSHJSed14/2UByHAbzAM1+UrQpUl2z9MIHv2C09CtCZVyfAOs4k7GEA/6MWbQLJXlJY2qoFGFcywEwOoM/D99AT3Nbadpc4l+TJOfFAeHSCH3iJjT8keyNUfX0XlxP5vqrUONo8YWHY0ncILjstlq+an0U1pM1HaUNZx8sCUWM48YNlhwsBZppALuHQ3iZbi0FsoAbgIqinSsKgjW+Jp3N+9nYu0of9R1lnNzUcBb2zes0ZvVCc6d8Mb4t9jLpI7zpbu1PXcbxFaqvibxyQ3S266fQsrDPippUyRutNRNFtRExTc1TAGWlqKlPUEaka6e/biPX+VaaLDr2MEAw6WHWMMnpeFki2gHEPfVYX0BG6tKXOqWgDwdim1aZelMvnMvdAe8adYFW4J0i5oVShrc/SGbt8Mo8geUSenEuoqRyvLqGZRJa1fuORLeViIJzczbm2qoyvnubbWcU9FMxXo8EnWo+0Dw/kaqw/evDqxBbP1x0j9mefOWEfBNDpc9w0utJaJoirvbJZyjCXlImRfoKsi6U71JGn9/A+8Sm7U5r2NEwFKFvhrX2rlpHNbFagn8mhME9FbkRU3KDNYoLyZNGed3nRm1puiejgOjP1PPYJ7VOESRa1R78qwHAWr4YI8i9dSctk9yl+wvlDty4WnKSnLi7eAytCbT4NXtMYKnxsthpt0x1ZCkOZ39kxM/mTc/Fk4egAAA==',
+};
+
+/* Sample data. Nothing is sent. */
+const SAVED = '0x8f3C9a1E77b0c2D45e180b6A3fF291cD4a7E1b20';
+const SAMPLES = {
+  'Saved contact': SAVED,
+  'New address': '0x51Bd03e7A94c0F26d8E17a5b9C40e2D1f7A6c3E8',
+  'Look-alike': '0x8f3C2d90e41B0aC766f3b8D17e02c95A4a7E1b20',
+};
+
+export default function Example() {
+  const [address, setAddress] = useState(SAVED);
+  const [contacts, setContacts] = useState<Contact[]>([
+    { name: 'priya.eth', initials: 'PR', avatar: AV.priya, address: SAVED, sends: 12, last: '3 days ago · 250 USDC' },
+  ]);
+  const [last, setLast] = useState('');
+
+  return (
+    <div style={{ display: 'grid', justifyItems: 'center', gap: 16, padding: 24 }}>
+      <div className="urc" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 6 }}>
+        {Object.entries(SAMPLES).map(([label, a]) => (
+          <button key={label} className="chipb" aria-pressed={a === address} onClick={() => setAddress(a)}>{label}</button>
+        ))}
+      </div>
+      <RecipientCheck
+        address={address}
+        contacts={contacts}
+        network={{ name: 'Base', icon: ICON.base }}
+        // accent="#cbbcff"  ← re-theme the primary colour
+        onContinue={(a, unverified) => setLast(unverified ? 'Continuing with an unverified address.' : `Continue to the amount for ${a.slice(0, 6)}…${a.slice(-4)}.`)}
+        onTestSend={() => setLast('Sending a $1 test first.')}
+        onUseSaved={c => { setAddress(c.address); setLast(`Switched to your saved ${c.name}.`); }}
+        onSaveContact={a => setContacts(list => [...list, { name: 'New contact', initials: 'NC', address: a, sends: 0 }])}
+        onCancel={() => { setAddress(''); setLast('Cancelled. Nothing was sent.'); }}
+      />
+      <p style={{ color: '#85888D', fontSize: 12, margin: 0, minHeight: 20 }}>{last}</p>
+    </div>
+  );
+}

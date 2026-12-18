@@ -1,0 +1,41 @@
+import { useState } from 'react';
+import { CashflowForecast, type FlowDay } from './CashflowForecast';
+
+/* Sample data: 7 days of history, then 14 days of expected money. */
+const DAYS: FlowDay[] = [
+  { out: 1000 }, { in: 6000, out: 500 }, { out: 3000 }, {}, { in: 2000, out: 800 }, {}, { in: 5000, out: 200 },
+  { out: 1200 }, { in: 3000 }, { out: 4000 }, {}, { in: 8000, out: 600 }, {}, {},
+  { in: 2000, out: 1000 }, { out: 500 }, { out: 9500, note: 'Payroll' }, { in: 6000 }, { out: 900 }, {}, { in: 4500, out: 1530.55 },
+];
+const TAX: FlowDay = { out: 42000, note: 'Tax payment' };
+
+export default function Example() {
+  const [days, setDays] = useState(DAYS);
+  const [tax, setTax] = useState(false);
+  const [last, setLast] = useState('');
+
+  return (
+    <div style={{ display: 'grid', justifyItems: 'center', gap: 16, padding: 24 }}>
+      <div className="usr">
+        <button className="chipb" aria-pressed={tax} onClick={() => { setTax(!tax); setDays(tax ? DAYS : DAYS.map((d, i) => (i === 18 ? TAX : d))); setLast(''); }}>Tax bill on Dec 29</button>
+      </div>
+      <CashflowForecast
+        days={days}
+        start={new Date(2026, 11, 11)}
+        today={6}
+        balance={48210.55}
+        buffer={10000}
+        // accent="#cbbcff"  ← re-theme the primary colour
+        onMoveMoney={(day, shortBy) => {
+          // bring in enough the day before to clear the buffer, rounded up to the next $1,000
+          const need = Math.ceil(shortBy / 1000) * 1000;
+          setDays(list => list.map((d, i) => (i === day - 1 ? { ...d, in: (d.in ?? 0) + need, inNote: 'From Savings' } : d)));
+          setLast(`Moved $${need.toLocaleString('en-US')}.00 from Savings.`);
+        }}
+        onAddExpected={() => setLast('Add expected payment: open your form here.')}
+        onViewBreakdown={() => setLast('View breakdown: open the day-by-day table here.')}
+      />
+      <p style={{ color: '#85888D', fontSize: 12, margin: 0, minHeight: 20 }}>{last}</p>
+    </div>
+  );
+}

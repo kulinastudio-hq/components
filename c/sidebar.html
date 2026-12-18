@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sidebar prototype</title>
+<meta name="claude:search" content="A working prototype of an app sidebar. Collapse it to an icon rail without anything jumping, switch or create workspaces from a searchable menu, fold the Pinned and Recents groups, open them as flyouts from the rail, and use it as a swipeable drawer on phones. Similar to the sidebars in Linear, Notion and Vercel.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--accent:#fff;--on-accent:#111;--accent-h:color-mix(in oklab,var(--accent) 90%,#000);--page:#08090A;--canvas:#0D0E10;--surface:#161719;--raised:#212326;--hover:#2A2C30;--active:#33363A;--line:rgb(255 255 255/.1);--div:rgb(255 255 255/.07);--hair:1px;--mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,monospace;--ring:rgb(255 255 255/.09);--ring2:rgb(255 255 255/.16);--t1:#F4F5F7;--t2:#94979C;--t3:#85888D;--t4:#5E6065;--strong:#C4C6CA;--red:#F4858A;--redbg:#3B1C1D;--redbg2:#4A2325;--green:#44C77E;--greenbg:#152C1E;--amber:#D89F3C;--amberbg:#302413;--blue:#83ABF3;--bluebg:#19263F;--purple:#B896F3;--purplebg:#2A203B;--out:cubic-bezier(.22,1,.36,1);--pop:cubic-bezier(.24,1.34,.38,1)}
+@media (min-resolution:2dppx){:root{--hair:.5px}}
+body{margin:0;background:var(--page);color:var(--t1);font:14px/20px Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none;overflow-x:clip}
+*{box-sizing:border-box;min-width:0}
+b,strong{font-weight:500}
+button,input{font:inherit;color:inherit;letter-spacing:inherit}
+button{-webkit-tap-highlight-color:transparent}
+.num{font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid rgb(255 255 255/.55);outline-offset:2px}
+svg.i{width:18px;height:18px;flex:none;display:block;fill:currentColor}
+svg.i.sm{width:14px;height:14px}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-property:opacity,background-color,color,box-shadow!important;transition-delay:0s!important}}
+</style>
+<!--lib-embed--><script>{const h=location.hash,r=document.documentElement,set=(a,o)=>{r.style.setProperty('--accent',a);r.style.setProperty('--on-accent',o)};if(h.startsWith('#embed')){r.classList.add('embed');const m=h.match(/#embed-([0-9a-f]{6})-([0-9a-f]{6})/i);if(m)set('#'+m[1],'#'+m[2]);addEventListener('message',e=>{if(e.source===parent&&e.data&&e.data.libAccent)set(...e.data.libAccent)})}}</script><style>.embed main>header{display:none}.embed main{padding:24px 20px 40px!important}html.embed main{padding:16px!important}.embed .shell{height:max(480px,calc(100dvh - 32px))}</style><!--/lib-embed-->
+</head>
+<body>
+
+<style>
+main{max-width:1120px;margin:0 auto;padding:48px 24px 120px}
+header h1{margin:0;font-size:32px;line-height:1.1;font-weight:500;letter-spacing:-.02em}
+header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-width:68ch}
+.try{display:flex;flex-wrap:wrap;gap:8px 18px;margin:16px 0 32px;color:var(--t2)}
+.try span{display:inline-flex;align-items:center;gap:6px}
+.kbd{display:inline-block;min-width:20px;height:18px;padding:0 5px;border-radius:6px;background:var(--active);font:500 12px/18px var(--mono);color:var(--t2);text-align:center;flex:none}
+@media (pointer:coarse){.try .k{display:none}}
+</style>
+<style>
+/* The shell is one card. The sidebar sits straight on it and the page is the inset panel,
+   so the only edge between them is the panel's own corner. */
+.shell{--row:36px;--sbw:264px;--railw:56px;position:relative;display:flex;height:clamp(520px,calc(100dvh - 64px),720px);padding:4px;background:var(--canvas);border-radius:28px;box-shadow:inset 0 0 0 1px var(--ring);isolation:isolate;overflow:clip}
+.pre,.pre *{transition:none!important}
+
+/* ---------- sidebar ---------- */
+/* The inner column keeps its full width while the outer one animates, so nothing reflows mid-motion. */
+.sb{flex:none;width:var(--sbw);overflow:hidden;transition:width .32s var(--out)}
+.sb-in{display:flex;flex-direction:column;width:var(--sbw);height:100%;padding:8px}
+.rail .sb{width:var(--railw)}
+
+/* every row shares one shape: 248 wide when open, a 40px square on the rail, icon on the rail's centre line */
+.ws,.item,.glabel,.me{position:relative;display:flex;align-items:center;flex:none;width:248px;border:0;background:none;text-align:left;white-space:nowrap;cursor:pointer;overflow:hidden;transition:background-color .15s ease-out,color .15s ease-out,width .32s var(--out),height .32s var(--out)}
+.rail .ws,.rail .item,.rail .glabel,.rail .me{width:40px}
+.lbl{flex:1;overflow:hidden;text-overflow:ellipsis;transition:opacity .16s ease}
+.end{flex:none;transition:opacity .16s ease}
+.rail .sb .lbl,.rail .sb .end{opacity:0}
+.ws:focus-visible,.item:focus-visible,.glabel:focus-visible,.me:focus-visible,.row:focus-visible{outline-offset:-2px}
+
+.ws{gap:10px;height:40px;padding:0 10px 0 4px;border-radius:14px;color:var(--t1);font-weight:500}
+.ws:hover,.ws[aria-expanded=true]{background:var(--surface)}
+.ws .end{color:var(--t3)}
+.tile{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex:none;background:var(--raised);color:var(--t2);font-size:14px;line-height:1;font-weight:500}
+.tile.sm{width:20px;height:20px;border-radius:6px;font-size:12px}
+.tile.sm .i{width:12px;height:12px}
+.tile.accent{background:var(--accent);color:var(--on-accent)}
+.tile.purple{background:var(--purplebg);color:var(--purple)}
+.tile.blue{background:var(--bluebg);color:var(--blue)}
+.tile.green{background:var(--greenbg);color:var(--green)}
+.tile.amber{background:var(--amberbg);color:var(--amber)}
+.tile.red{background:var(--redbg);color:var(--red)}
+
+.scroll{flex:1;min-height:0;margin-top:12px;overflow:hidden auto;scrollbar-width:none}
+.scroll::-webkit-scrollbar{display:none}
+.list{display:flex;flex-direction:column;gap:2px}
+.item{gap:11px;height:var(--row);padding:0 11px;border-radius:16px;color:var(--t2);font-weight:500}
+.item:hover{background:var(--surface);color:var(--t1)}
+.item[aria-current=page]{background:var(--raised);color:var(--t1)}
+.badge{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--accent);color:var(--on-accent);font:500 12px/20px var(--mono);text-align:center}
+.unread{width:6px;height:6px;margin-right:3px;border-radius:50%;background:var(--accent)}
+/* on the rail a count becomes a dot on the icon */
+.dot{position:absolute;left:25px;top:calc(50% - 12px);width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--canvas);opacity:0;pointer-events:none;transition:opacity .16s ease}
+.rail .dot{opacity:1}
+
+.fold{display:grid;grid-template-rows:1fr;margin-top:-2px;transition:grid-template-rows .28s var(--out),opacity .2s ease}
+.fold>div{min-height:0;overflow:hidden;display:flex;flex-direction:column}
+.fold>div>.item{margin-top:2px}
+.fold.shut,.rail .gfold{grid-template-rows:0fr;opacity:0}
+
+.grp{margin-top:8px;transition:margin .32s var(--out)}
+.grp:first-child{margin-top:20px}
+.grp .item{font-weight:400}
+.glabel{height:28px;padding:0 11px;border-radius:14px;color:var(--t3);font-size:12px;line-height:16px}
+.glabel:hover{background:var(--surface);color:var(--t1)}
+.glabel>.i:first-child{position:absolute;left:11px;opacity:0;transition:opacity .16s ease}
+.glabel .count{opacity:0}
+.glabel[aria-expanded=false] .count{opacity:1}
+.glabel .caret{margin-left:6px;opacity:0;transition:opacity .16s ease,rotate .24s var(--out)}
+.glabel:hover .caret,.glabel:focus-visible .caret,.glabel[aria-expanded=false] .caret{opacity:1}
+.glabel[aria-expanded=false] .caret{rotate:-90deg}
+/* rail: the heading turns into an icon that opens its items in a flyout */
+.rail .grp{margin-top:2px}
+.rail .grp:first-child{margin-top:20px}
+.rail .glabel{height:var(--row);border-radius:16px;color:var(--t2)}
+.rail .glabel>.i:first-child{opacity:1}
+.rail .glabel.has,.rail .glabel[aria-expanded=true]{background:var(--raised);color:var(--t1)}
+.rail .sb .glabel .end{opacity:0}
+
+.foot{position:relative;display:flex;flex-direction:column;gap:8px;flex:none;padding-top:8px}
+/* a hairline appears only while items are scrolled underneath */
+.foot::before{content:"";position:absolute;inset:0 3px auto;height:var(--hair);background:var(--line);opacity:0;transition:opacity .16s ease}
+.foot[data-edge]::before{opacity:1}
+.me{gap:10px;height:44px;padding:0 10px 0 6px;border-radius:16px;color:var(--t1);font-weight:500}
+.me:hover,.me[aria-expanded=true]{background:var(--surface)}
+.me .end{color:var(--t3)}
+.av{width:28px;height:28px;border-radius:50%;flex:none;object-fit:cover;background:var(--raised);outline:1px solid rgb(255 255 255/.1);outline-offset:-1px}
+.av.lg{width:36px;height:36px}
+
+/* ---------- page ---------- */
+.main{flex:1;display:flex;flex-direction:column;background:var(--surface);border-radius:24px;overflow:hidden}
+.mh{display:flex;align-items:center;gap:8px;flex:none;height:56px;padding:0 12px}
+.mh h2{margin:0;font-size:14px;line-height:20px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{position:relative;width:32px;height:32px;border:0;border-radius:50%;display:grid;place-items:center;flex:none;background:none;color:var(--t2);cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out,scale .1s ease-out}
+.ib::before{content:"";position:absolute;inset:-4px}
+.ib:hover{background:var(--raised);color:var(--t1)}
+.ib:active{scale:.97}
+.mb{position:relative;flex:1;display:grid;place-items:center;padding:16px 16px 48px}
+.empty{display:grid;justify-items:center;text-align:center;animation:sb-in .24s var(--out)}
+.empty .tile{width:40px;height:40px;border-radius:12px;margin-bottom:12px}
+.empty .tile .i{width:20px;height:20px}
+.empty>span:last-child{color:var(--t2)}
+@keyframes sb-in{from{opacity:0;translate:0 4px}}
+.log{position:absolute;inset:auto 16px 16px;margin:0;color:var(--t3);font-size:12px;line-height:16px;text-align:center}
+
+/* ---------- menus ---------- */
+/* one step lighter than the page they float over, and they grow from the row that opened them */
+.pop{position:absolute;z-index:3;width:256px;padding:4px;background:var(--raised);border-radius:20px;box-shadow:inset 0 0 0 1px var(--ring),0 16px 40px -8px rgb(0 0 0/.6);opacity:0;visibility:hidden;scale:.97;transition:opacity .12s ease,scale .12s ease,visibility 0s .12s}
+.pop.open{opacity:1;visibility:visible;scale:1;transition:opacity .16s ease,scale .2s var(--out),visibility 0s}
+.plabel{padding:8px 10px 4px;color:var(--t2);font-size:12px;line-height:16px}
+.pdiv{height:var(--hair);margin:4px 10px;background:var(--line)}
+.row{display:flex;align-items:center;gap:10px;width:100%;height:var(--row);padding:0 10px;border:0;border-radius:16px;background:none;color:var(--t1);text-align:left;white-space:nowrap;cursor:pointer;transition:background-color .1s ease-out}
+.row:hover,.row.hl{background:var(--hover)}
+.row[aria-current=page]{background:var(--active)}
+.row>.i{color:var(--t2)}
+.row>.i.sm:last-child{color:var(--t1)}
+.row .lbl mark{background:none;color:inherit;text-decoration:underline;text-decoration-thickness:.09em;text-underline-offset:.2em}
+.srch{display:flex;align-items:center;gap:8px;height:var(--row);margin-bottom:4px;padding:0 10px;border-radius:16px;background:var(--surface);color:var(--t2);transition:box-shadow .15s ease}
+.srch:focus-within{box-shadow:inset 0 0 0 1px var(--ring2)}
+.srch input{flex:1;border:0;outline:0;background:none;color:var(--t1);caret-color:var(--t1)}
+.srch input::placeholder{color:var(--t2)}
+.none{margin:0;padding:8px 10px;color:var(--t2)}
+.who{display:flex;align-items:center;gap:10px;padding:8px 10px}
+.who>span{flex:1;display:flex;flex-direction:column}
+.who b{display:flex;align-items:center;gap:6px}
+.who b>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who small{color:var(--t2);font-size:12px;line-height:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:999px;background:var(--active);color:var(--strong);font-size:12px;font-weight:500;flex:none}
+
+.tip{position:fixed;z-index:10;top:0;left:0;display:flex;align-items:center;gap:8px;height:28px;padding:0 10px;border-radius:10px;background:var(--active);color:var(--t1);box-shadow:inset 0 0 0 1px var(--ring),0 6px 16px rgb(0 0 0/.4);font-size:12px;font-weight:500;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .12s ease}
+.tip[data-show]{opacity:1}
+.tip[data-instant]{transition:none}
+.tip kbd{font:500 12px var(--mono);color:var(--t2)}
+
+/* ---------- phones: the sidebar becomes a drawer over the page ---------- */
+.scrim{position:absolute;inset:0;z-index:1;border-radius:inherit;background:rgb(0 0 0/.5);opacity:0;pointer-events:none;transition:opacity .24s ease}
+@media (max-width:640px){
+  .sb{position:absolute;z-index:2;inset:4px auto 4px 4px;width:min(var(--sbw),calc(100% - 56px));background:var(--canvas);border-radius:24px;box-shadow:inset 0 0 0 1px var(--ring),0 24px 60px -12px rgb(0 0 0/.7);translate:-106% 0;touch-action:pan-y;transition:translate .32s var(--out)}
+  .sb-in{width:100%}
+  .ws,.item,.glabel,.me{width:100%}
+  .drawer .sb{translate:0 0}
+  .drawer .scrim{opacity:1;pointer-events:auto}
+}
+@media (pointer:coarse){.shell{--row:44px}.srch input{font-size:16px}}
+</style>
+<main>
+<header>
+  <h1>Sidebar</h1>
+  <p>An app sidebar that collapses to an icon rail without anything jumping, keeps every destination reachable in both states, and becomes a drawer on phones. Everything below works.</p>
+  <div class="try">
+    <span class=k><kbd class=kbd>[</kbd> collapse or expand</span>
+    <span class=k><kbd class=kbd>↑↓</kbd> move through items</span>
+    <span>Open the workspace menu and type a new name</span>
+    <span>Collapse it, then open Pinned from the rail</span>
+  </div>
+</header>
+<div class="shell pre" id="app">
+  <aside class="sb" id="sb" aria-label="Sidebar">
+    <div class="sb-in">
+      <button class="ws" id="wsBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="wsMenu"></button>
+      <div class="scroll" id="scroll">
+        <nav class="list" id="nav" aria-label="Main"></nav>
+        <div id="groups"></div>
+      </div>
+      <div class="foot" id="foot">
+        <div class="list" id="footList"></div>
+        <button class="me" id="meBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="meMenu"></button>
+      </div>
+    </div>
+  </aside>
+  <div class="pop" id="wsMenu" role="dialog" aria-label="Switch workspace">
+    <label class="srch"><input id="wsQ" role="combobox" aria-expanded="true" aria-controls="wsList" aria-autocomplete="list" aria-label="Find or create a workspace" placeholder="Find or create a workspace" autocomplete="off" spellcheck="false"></label>
+    <div id="wsList" role="listbox" aria-label="Workspaces"></div>
+  </div>
+  <div class="pop" id="grpMenu" role="menu"></div>
+  <div class="pop" id="meMenu" role="menu" aria-label="Account"></div>
+  <div class="scrim" id="scrim"></div>
+  <section class="main" aria-label="Page">
+    <div class="mh"><button class="ib" id="toggle" aria-controls="sb" data-key="[" data-side="bottom"></button><h2 id="title"></h2></div>
+    <div class="mb"><div class="empty" id="empty"></div><p class="log" id="log" aria-live="polite"></p></div>
+  </section>
+</div>
+</main>
+<div class="tip" id="tip" role="tooltip"></div>
+
+<script>
+{
+/* icons: Phosphor, regular weight (phosphoricons.com, MIT) */
+const P={
+house:"M219.31,108.68l-80-80a16,16,0,0,0-22.62,0l-80,80A15.87,15.87,0,0,0,32,120v96a8,8,0,0,0,8,8h64a8,8,0,0,0,8-8V160h32v56a8,8,0,0,0,8,8h64a8,8,0,0,0,8-8V120A15.87,15.87,0,0,0,219.31,108.68ZM208,208H160V152a8,8,0,0,0-8-8H104a8,8,0,0,0-8,8v56H48V120l80-80,80,80Z",
+tray:"M208,32H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32Zm0,16V152h-28.7A15.86,15.86,0,0,0,168,156.69L148.69,176H107.31L88,156.69A15.86,15.86,0,0,0,76.69,152H48V48Zm0,160H48V168H76.69L96,187.31A15.86,15.86,0,0,0,107.31,192h41.38A15.86,15.86,0,0,0,160,187.31L179.31,168H208v40Z",
+users:"M117.25,157.92a60,60,0,1,0-66.5,0A95.83,95.83,0,0,0,3.53,195.63a8,8,0,1,0,13.4,8.74,80,80,0,0,1,134.14,0,8,8,0,0,0,13.4-8.74A95.83,95.83,0,0,0,117.25,157.92ZM40,108a44,44,0,1,1,44,44A44.05,44.05,0,0,1,40,108Zm210.14,98.7a8,8,0,0,1-11.07-2.33A79.83,79.83,0,0,0,172,168a8,8,0,0,1,0-16,44,44,0,1,0-16.34-84.87,8,8,0,1,1-5.94-14.85,60,60,0,0,1,55.53,105.64,95.83,95.83,0,0,1,47.22,37.71A8,8,0,0,1,250.14,206.7Z",
+briefcase:"M216,56H176V48a24,24,0,0,0-24-24H104A24,24,0,0,0,80,48v8H40A16,16,0,0,0,24,72V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V72A16,16,0,0,0,216,56ZM96,48a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8v8H96ZM216,72v41.61A184,184,0,0,1,128,136a184.07,184.07,0,0,1-88-22.38V72Zm0,128H40V131.64A200.19,200.19,0,0,0,128,152a200.25,200.25,0,0,0,88-20.37V200ZM104,112a8,8,0,0,1,8-8h32a8,8,0,0,1,0,16H112A8,8,0,0,1,104,112Z",
+chart:"M224,200h-8V40a8,8,0,0,0-8-8H152a8,8,0,0,0-8,8V80H96a8,8,0,0,0-8,8v40H48a8,8,0,0,0-8,8v64H32a8,8,0,0,0,0,16H224a8,8,0,0,0,0-16ZM160,48h40V200H160ZM104,96h40V200H104ZM56,144H88v56H56Z",
+lightning:"M215.79,118.17a8,8,0,0,0-5-5.66L153.18,90.9l14.66-73.33a8,8,0,0,0-13.69-7l-112,120a8,8,0,0,0,3,13l57.63,21.61L88.16,238.43a8,8,0,0,0,13.69,7l112-120A8,8,0,0,0,215.79,118.17ZM109.37,214l10.47-52.38a8,8,0,0,0-5-9.06L62,132.71l84.62-90.66L136.16,94.43a8,8,0,0,0,5,9.06l52.8,19.8Z",
+file:"M213.66,82.34l-56-56A8,8,0,0,0,152,24H56A16,16,0,0,0,40,40V216a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V88A8,8,0,0,0,213.66,82.34ZM160,51.31,188.69,80H160ZM200,216H56V40h88V88a8,8,0,0,0,8,8h48V216Zm-32-80a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,136Zm0,32a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,168Z",
+trend:"M240,56v64a8,8,0,0,1-16,0V75.31l-82.34,82.35a8,8,0,0,1-11.32,0L96,123.31,29.66,189.66a8,8,0,0,1-11.32-11.32l72-72a8,8,0,0,1,11.32,0L136,140.69,212.69,64H168a8,8,0,0,1,0-16h64A8,8,0,0,1,240,56Z",
+signature:"M232,168H63.86c2.66-5.24,5.33-10.63,8-16.11,15,1.65,32.58-8.78,52.66-31.14,5,13.46,14.45,30.93,30.58,31.25,9.06.18,18.11-5.2,27.42-16.37C189.31,143.75,203.3,152,232,152a8,8,0,0,0,0-16c-30.43,0-39.43-10.45-40-16.11a7.67,7.67,0,0,0-5.46-7.75,8.14,8.14,0,0,0-9.25,3.49c-12.07,18.54-19.38,20.43-21.92,20.37-8.26-.16-16.66-19.52-19.54-33.42a8,8,0,0,0-14.09-3.37C101.54,124.55,88,133.08,79.57,135.29,88.06,116.42,94.4,99.85,98.46,85.9c6.82-23.44,7.32-39.83,1.51-50.1-3-5.38-9.34-11.8-22.06-11.8C61.85,24,49.18,39.18,43.14,65.65c-3.59,15.71-4.18,33.21-1.62,48s7.87,25.55,15.59,31.94c-3.73,7.72-7.53,15.26-11.23,22.41H24a8,8,0,0,0,0,16H37.41c-11.32,21-20.12,35.64-20.26,35.88a8,8,0,1,0,13.71,8.24c.15-.26,11.27-18.79,24.7-44.12H232a8,8,0,0,0,0-16ZM58.74,69.21C62.72,51.74,70.43,40,77.91,40c5.33,0,7.1,1.86,8.13,3.67,3,5.33,6.52,24.19-21.66,86.39C56.12,118.78,53.31,93,58.74,69.21Z",
+plugs:"M149.66,138.34a8,8,0,0,0-11.32,0L120,156.69,99.31,136l18.35-18.34a8,8,0,0,0-11.32-11.32L88,124.69,69.66,106.34a8,8,0,0,0-11.32,11.32L64.69,124,41.37,147.31a32,32,0,0,0,0,45.26l5.38,5.37-28.41,28.4a8,8,0,0,0,11.32,11.32l28.4-28.41,5.37,5.38a32,32,0,0,0,45.26,0L132,191.31l6.34,6.35a8,8,0,0,0,11.32-11.32L131.31,168l18.35-18.34A8,8,0,0,0,149.66,138.34Zm-52.29,65a16,16,0,0,1-22.62,0L52.69,181.25a16,16,0,0,1,0-22.62L76,135.31,120.69,180Zm140.29-185a8,8,0,0,0-11.32,0l-28.4,28.41-5.37-5.38a32.05,32.05,0,0,0-45.26,0L124,64.69l-6.34-6.35a8,8,0,0,0-11.32,11.32l80,80a8,8,0,0,0,11.32-11.32L191.31,132l23.32-23.31a32,32,0,0,0,0-45.26l-5.38-5.37,28.41-28.4A8,8,0,0,0,237.66,18.34Zm-34.35,79L180,120.69,135.31,76l23.32-23.31a16,16,0,0,1,22.62,0l22.06,22A16,16,0,0,1,203.31,97.37Z",
+dots:"M140,128a12,12,0,1,1-12-12A12,12,0,0,1,140,128Zm56-12a12,12,0,1,0,12,12A12,12,0,0,0,196,116ZM60,116a12,12,0,1,0,12,12A12,12,0,0,0,60,116Z",
+caretUp:"M213.66,165.66a8,8,0,0,1-11.32,0L128,91.31,53.66,165.66a8,8,0,0,1-11.32-11.32l80-80a8,8,0,0,1,11.32,0l80,80A8,8,0,0,1,213.66,165.66Z",
+folder:"M216,72H130.67L102.93,51.2a16.12,16.12,0,0,0-9.6-3.2H40A16,16,0,0,0,24,64V200a16,16,0,0,0,16,16H216.89A15.13,15.13,0,0,0,232,200.89V88A16,16,0,0,0,216,72Zm0,128H40V64H93.33L123.2,86.4A8,8,0,0,0,128,88h88Z",
+chat:"M128,24A104,104,0,0,0,36.18,176.88L24.83,210.93a16,16,0,0,0,20.24,20.24l34.05-11.35A104,104,0,1,0,128,24Zm0,192a87.87,87.87,0,0,1-44.06-11.81,8,8,0,0,0-6.54-.67L40,216,52.47,178.6a8,8,0,0,0-.66-6.54A88,88,0,1,1,128,216Z",
+question:"M140,180a12,12,0,1,1-12-12A12,12,0,0,1,140,180ZM128,72c-22.06,0-40,16.15-40,36v4a8,8,0,0,0,16,0v-4c0-11,10.77-20,24-20s24,9,24,20-10.77,20-24,20a8,8,0,0,0-8,8v8a8,8,0,0,0,16,0v-.72c18.24-3.35,32-17.9,32-35.28C168,88.15,150.06,72,128,72Zm104,56A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z",
+check:"M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z",
+plus:"M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z",
+x:"M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z",
+flask:"M221.69,199.77,160,96.92V40h8a8,8,0,0,0,0-16H88a8,8,0,0,0,0,16h8V96.92L34.31,199.77A16,16,0,0,0,48,224H208a16,16,0,0,0,13.72-24.23ZM110.86,103.25A7.93,7.93,0,0,0,112,99.14V40h32V99.14a7.93,7.93,0,0,0,1.14,4.11L183.36,167c-12,2.37-29.07,1.37-51.75-10.11-15.91-8.05-31.05-12.32-45.22-12.81ZM48,208l28.54-47.58c14.25-1.74,30.31,1.85,47.82,10.72,19,9.61,35,12.88,48,12.88a69.89,69.89,0,0,0,19.55-2.7L208,208Z",
+globe:"M128,24h0A104,104,0,1,0,232,128,104.12,104.12,0,0,0,128,24Zm87.62,96H175.79C174,83.49,159.94,57.67,148.41,42.4A88.19,88.19,0,0,1,215.63,120ZM96.23,136h63.54c-2.31,41.61-22.23,67.11-31.77,77C118.45,203.1,98.54,177.6,96.23,136Zm0-16C98.54,78.39,118.46,52.89,128,43c9.55,9.93,29.46,35.43,31.77,77Zm11.36-77.6C96.06,57.67,82,83.49,80.21,120H40.37A88.19,88.19,0,0,1,107.59,42.4ZM40.37,136H80.21c1.82,36.51,15.85,62.33,27.38,77.6A88.19,88.19,0,0,1,40.37,136Zm108,77.6c11.53-15.27,25.56-41.09,27.38-77.6h39.84A88.19,88.19,0,0,1,148.41,213.6Z",
+cube:"M223.68,66.15,135.68,18h0a15.88,15.88,0,0,0-15.36,0l-88,48.17a16,16,0,0,0-8.32,14v95.64a16,16,0,0,0,8.32,14l88,48.17a15.88,15.88,0,0,0,15.36,0l88-48.17a16,16,0,0,0,8.32-14V80.18A16,16,0,0,0,223.68,66.15ZM128,32h0l80.34,44L128,120,47.66,76ZM40,90l80,43.78v85.79L40,175.82Zm96,129.57V133.82L216,90v85.78Z",
+umbrella:"M240,126.63A112.44,112.44,0,0,0,51.75,53.75a111.56,111.56,0,0,0-35.7,72.88A16,16,0,0,0,32,144h88v56a32,32,0,0,0,64,0,8,8,0,0,0-16,0,16,16,0,0,1-32,0V144h88a16,16,0,0,0,16-17.37ZM32,128l0,0a96.15,96.15,0,0,1,76.2-85.89C96.48,58,81.85,86.11,80.17,128Zm64.15,0c1.39-30.77,10.53-52.81,18.3-66.24A106.44,106.44,0,0,1,128,43.16a106.31,106.31,0,0,1,13.52,18.6C154.8,84.7,159,109.28,159.82,128Zm79.65,0c-1.68-41.89-16.31-70-28-85.94A96.07,96.07,0,0,1,224,128Z",
+infinity:"M248,128a56,56,0,0,1-95.6,39.6l-.33-.35L92.12,99.55a40,40,0,1,0,0,56.9l8.52-9.62a8,8,0,1,1,12,10.61l-8.69,9.81-.33.35a56,56,0,1,1,0-79.2l.33.35,59.95,67.7a40,40,0,1,0,0-56.9l-8.52,9.62a8,8,0,1,1-12-10.61l8.69-9.81.33-.35A56,56,0,0,1,248,128Z",
+sidebar:"M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40ZM40,56H80V200H40ZM216,200H96V56H216V200Z",
+caretUpDown:"M181.66,170.34a8,8,0,0,1,0,11.32l-48,48a8,8,0,0,1-11.32,0l-48-48a8,8,0,0,1,11.32-11.32L128,212.69l42.34-42.35A8,8,0,0,1,181.66,170.34Zm-96-84.68L128,43.31l42.34,42.35a8,8,0,0,0,11.32-11.32l-48-48a8,8,0,0,0-11.32,0l-48,48A8,8,0,0,0,85.66,85.66Z",
+pin:"M235.32,81.37,174.63,20.69a16,16,0,0,0-22.63,0L98.37,74.49c-10.66-3.34-35-7.37-60.4,13.14a16,16,0,0,0-1.29,23.78L85,159.71,42.34,202.34a8,8,0,0,0,11.32,11.32L96.29,171l48.29,48.29A16,16,0,0,0,155.9,224c.38,0,.75,0,1.13,0a15.93,15.93,0,0,0,11.64-6.33c19.64-26.1,17.75-47.32,13.19-60L235.33,104A16,16,0,0,0,235.32,81.37ZM224,92.69h0l-57.27,57.46a8,8,0,0,0-1.49,9.22c9.46,18.93-1.8,38.59-9.34,48.62L48,100.08c12.08-9.74,23.64-12.31,32.48-12.31A40.13,40.13,0,0,1,96.81,91a8,8,0,0,0,9.25-1.51L163.32,32,224,92.68Z",
+clock:"M136,80v43.47l36.12,21.67a8,8,0,0,1-8.24,13.72l-40-24A8,8,0,0,1,120,128V80a8,8,0,0,1,16,0Zm-8-48A95.44,95.44,0,0,0,60.08,60.15C52.81,67.51,46.35,74.59,40,82V64a8,8,0,0,0-16,0v40a8,8,0,0,0,8,8H72a8,8,0,0,0,0-16H49c7.15-8.42,14.27-16.35,22.39-24.57a80,80,0,1,1,1.66,114.75,8,8,0,1,0-11,11.64A96,96,0,1,0,128,32Z",
+gear:"M128,80a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Zm109.94-52.79a8,8,0,0,0-3.89-5.4l-29.83-17-.12-33.62a8,8,0,0,0-2.83-6.08,111.91,111.91,0,0,0-36.72-20.67,8,8,0,0,0-6.46.59L128,41.85,97.88,25a8,8,0,0,0-6.47-.6A112.1,112.1,0,0,0,54.73,45.15a8,8,0,0,0-2.83,6.07l-.15,33.65-29.83,17a8,8,0,0,0-3.89,5.4,106.47,106.47,0,0,0,0,41.56,8,8,0,0,0,3.89,5.4l29.83,17,.12,33.62a8,8,0,0,0,2.83,6.08,111.91,111.91,0,0,0,36.72,20.67,8,8,0,0,0,6.46-.59L128,214.15,158.12,231a7.91,7.91,0,0,0,3.9,1,8.09,8.09,0,0,0,2.57-.42,112.1,112.1,0,0,0,36.68-20.73,8,8,0,0,0,2.83-6.07l.15-33.65,29.83-17a8,8,0,0,0,3.89-5.4A106.47,106.47,0,0,0,237.94,107.21Zm-15,34.91-28.57,16.25a8,8,0,0,0-3,3c-.58,1-1.19,2.06-1.81,3.06a7.94,7.94,0,0,0-1.22,4.21l-.15,32.25a95.89,95.89,0,0,1-25.37,14.3L134,199.13a8,8,0,0,0-3.91-1h-.19c-1.21,0-2.43,0-3.64,0a8.08,8.08,0,0,0-4.1,1l-28.84,16.1A96,96,0,0,1,67.88,201l-.11-32.2a8,8,0,0,0-1.22-4.22c-.62-1-1.23-2-1.8-3.06a8.09,8.09,0,0,0-3-3.06l-28.6-16.29a90.49,90.49,0,0,1,0-28.26L61.67,97.63a8,8,0,0,0,3-3c.58-1,1.19-2.06,1.81-3.06a7.94,7.94,0,0,0,1.22-4.21l.15-32.25a95.89,95.89,0,0,1,25.37-14.3L122,56.87a8,8,0,0,0,4.1,1c1.21,0,2.43,0,3.64,0a8.08,8.08,0,0,0,4.1-1l28.84-16.1A96,96,0,0,1,188.12,55l.11,32.2a8,8,0,0,0,1.22,4.22c.62,1,1.23,2,1.8,3.06a8.09,8.09,0,0,0,3,3.06l28.6,16.29A90.49,90.49,0,0,1,222.9,142.12Z",
+user:"M230.92,212c-15.23-26.33-38.7-45.21-66.09-54.16a72,72,0,1,0-73.66,0C63.78,166.78,40.31,185.66,25.08,212a8,8,0,1,0,13.85,8c18.84-32.56,52.14-52,89.07-52s70.23,19.44,89.07,52a8,8,0,1,0,13.85-8ZM72,96a56,56,0,1,1,56,56A56.06,56.06,0,0,1,72,96Z",
+sliders:"M40,88H73a32,32,0,0,0,62,0h81a8,8,0,0,0,0-16H135a32,32,0,0,0-62,0H40a8,8,0,0,0,0,16Zm64-24A16,16,0,1,1,88,80,16,16,0,0,1,104,64ZM216,168H199a32,32,0,0,0-62,0H40a8,8,0,0,0,0,16h97a32,32,0,0,0,62,0h17a8,8,0,0,0,0-16Zm-48,24a16,16,0,1,1,16-16A16,16,0,0,1,168,192Z",
+signOut:"M120,216a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V40a8,8,0,0,1,8-8h64a8,8,0,0,1,0,16H56V208h56A8,8,0,0,1,120,216Zm109.66-93.66-40-40a8,8,0,0,0-11.32,11.32L204.69,120H112a8,8,0,0,0,0,16h92.69l-26.35,26.34a8,8,0,0,0,11.32,11.32l40-40A8,8,0,0,0,229.66,122.34Z",
+search:"M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z",
+caretDown:"M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z",
+wind:"M184,184a32,32,0,0,1-32,32c-13.7,0-26.95-8.93-31.5-21.22a8,8,0,0,1,15-5.56C137.74,195.27,145,200,152,200a16,16,0,0,0,0-32H40a8,8,0,0,1,0-16H152A32,32,0,0,1,184,184Zm-64-80a32,32,0,0,0,0-64c-13.7,0-26.95,8.93-31.5,21.22a8,8,0,0,0,15,5.56C105.74,60.73,113,56,120,56a16,16,0,0,1,0,32H24a8,8,0,0,0,0,16Zm88-32c-13.7,0-26.95,8.93-31.5,21.22a8,8,0,0,0,15,5.56C193.74,92.73,201,88,208,88a16,16,0,0,1,0,32H32a8,8,0,0,0,0,16H208a32,32,0,0,0,0-64Z"
+};
+const ic=(n,c='i')=>`<svg class="${c}" viewBox="0 0 256 256" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem('sidebar:'+k);return v===null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem('sidebar:'+k,JSON.stringify(v))}catch{}}};
+
+/* ---------- sample data: swap for your own ---------- */
+const USER={name:'Marco Reyes',email:'marco@northwind.com',role:'Admin',avatar:'data:image/webp;base64,UklGRvQDAABXRUJQVlA4IOgDAACQFACdASpQAFAAPpE8mUgloyKlr1aqcLASCUAYGpAaGBen4Usd6hMyfsRH53j2DzFU+Czjk38A89t1Lk1/mFja5vnKVVwzFf+Z/ldAe8KVE9oenow/zDqUSut8rGCcoOMkaYJanDTYR/Db9nA15kvrMxtQxUIu/UPoKxX81KkDVxIM4iaTIy4kZhuyqzp1r+biKkU6o0wWkSDfaWNt1HcdI8584KPspL4k7MdkAADgXIvCdR961aHsOX6+S1iWzicbfyx1sO0uW5vwoxeJdIWDwY206FA49J0ioyXRs8ZGfu+mDeotZ1euQ64nuRiWHMTNnEB3ewBffYLob4x10F0OBJvLlhAzsuliTpGX0rhf6kXQxcnHMfsUC8zvi9/jado/HPPIf9CGikKXtFfnI0OFJlYuzwLR71D6oCcP6JBlhC16kKCouJwNV3MzUzbrbjk0V9JpHWAubl7mYZiN+Ihgo0/laiH1Lfk1jLKF7zVgOIr2ljfMc7EerFun5mjywRgnvXPkvTKx6v22Bcg8qmlrQ3ado8ZX9sAYcQKPRiXM8zl440DbX9Caq/AWKme/a3sEzTzKQO9XWSD9PrBvp4uGR+YbR0iODskkurPJPaG5T8R6veZcwz8m203sCQAatxfl5JfsJkrxzcqooiOCfhsowob+YV8d+J8BbbJ6ncVLCshCj/ekTkzIDENAomWAAC49sJqEaL45Sj30IiZ6O4bzLTLNv5LpP4zZQIEIcD9uLftL1Q0uCMmAIDKs385uzSmsPkknpkWn99W19jIokj4EGR95F3oQX5lCr1wuMWsxwJjNdLoB+TihwWjlY9kSGTFqLuK2P6ChiBP228/gQx4ocZjutJc8sjvF4lPTnkOWjSmO6KW4+rmFPKu5wv34SJEHpHbQONLJrqaP+Nmzx/C7DyyXLF/Bb0O5BcThNT7xk2ZGQfDzQrqCGIwjZ21mqu4SdNBcBV6x9cc+sPY7mRMaiHtGxVANYX7e7/s1jDOa8+qAtCsPTBBG7zGwGiNlzjWbclNmO+b7JyTd8RZwZGI4PuseuA8aAbDNnIE3k4nnqBlb7GbbEUJjkRinhvk+90iV+jP9R6GM90v3uAsxQsw+hs/vZqLNysPwGDhwoaVE8TVKFn32c0gZdBYlSb8LG7N84ZtCH98OXu9jTGHx+CNQY47SwLFV7I1lpnWTXtQq8WOVEpAPV6agWj7WRcO37AUAezl/KZZoJmvR/XjGneWJMxXdAj+l01hn9g2XRqASxhLm9wOFx30BCKIHkTb8fzpZ2n6bGxsML1PxkJJLU2hP05exMs9j6q3cfGTiV52Em/MC34VsAAAA'};
+const NAV=[
+ {id:'home',label:'Home',icon:'house'},
+ {id:'inbox',label:'Inbox',icon:'tray',count:4},
+ {id:'customers',label:'Customers',icon:'users'},
+ {id:'deals',label:'Deals',icon:'briefcase'},
+ {id:'reports',label:'Reports',icon:'chart'},
+ {id:'documents',label:'Documents',icon:'file'}
+];
+/* shown under “More” */
+const MORE=[
+ {id:'automations',label:'Automations',icon:'lightning'},
+ {id:'forecasts',label:'Forecasts',icon:'trend'},
+ {id:'contracts',label:'Contracts',icon:'signature'},
+ {id:'integrations',label:'Integrations',icon:'plugs'}
+];
+const GROUPS=[
+ {id:'pinned',label:'Pinned',icon:'pin',itemIcon:'folder',items:[
+  {id:'pin1',label:'Q4 enterprise renewals'},
+  {id:'pin2',label:'Onboarding playbook for EMEA accounts'}]},
+ {id:'recents',label:'Recents',icon:'clock',itemIcon:'chat',items:[
+  {id:'rec1',label:'Pricing objections from Globex call',unread:true},
+  {id:'rec2',label:'Weekly pipeline review'}]}
+];
+const FOOT=[
+ {id:'settings',label:'Settings',icon:'gear'},
+ {id:'help',label:'Help and support',icon:'question'}
+];
+const ACCOUNT=[
+ {id:'profile',label:'Profile',icon:'user'},
+ {id:'preferences',label:'Preferences',icon:'sliders'}
+];
+/* tone: accent, purple, blue, green, amber or red. A workspace without an icon shows its first letter. */
+const WORKSPACES=[
+ {id:'northwind',name:'Northwind',group:'Your workspaces',icon:'wind',tone:'accent'},
+ {id:'labs',name:'Northwind Labs',group:'Your workspaces',icon:'flask',tone:'purple'},
+ {id:'globex',name:'Globex',group:'Client workspaces',icon:'globe',tone:'blue'},
+ {id:'initech',name:'Initech',group:'Client workspaces',icon:'cube',tone:'green'},
+ {id:'umbrella',name:'Umbrella Corp',group:'Client workspaces',icon:'umbrella',tone:'amber'},
+ {id:'hooli',name:'Hooli',group:'Client workspaces',icon:'infinity',tone:'red'}
+];
+const START_PAGE='deals';
+/* demo only: on a phone the drawer starts open so there is something to look at. Set to false in a real app. */
+const DRAWER_STARTS_OPEN=true;
+
+const PAGE={};
+for(const p of [...NAV,...MORE,...FOOT,...ACCOUNT])PAGE[p.id]=p;
+for(const g of GROUPS)for(const p of g.items)PAGE[p.id]={...p,icon:g.itemIcon};
+const TONES=['purple','blue','green','amber','red'];
+const app=$('#app'),sb=$('#sb'),toggleBtn=$('#toggle'),wsBtn=$('#wsBtn'),meBtn=$('#meBtn');
+const narrow=matchMedia('(max-width:640px)');
+const state={page:START_PAGE,ws:WORKSPACES[0].id,more:false,rail:store.get('rail',false)};
+const say=t=>{$('#log').textContent=t;};
+const isRail=()=>app.classList.contains('rail');
+
+/* ---------- build ---------- */
+const tile=(w,cls='')=>`<span class="tile ${w.tone} ${cls}">${w.icon?ic(w.icon):esc(w.name[0].toUpperCase())}</span>`;
+const item=(p,icon,end='')=>`<button class="item" data-page="${p.id}">${ic(icon)}<span class="lbl">${esc(p.label)}</span>${end}</button>`;
+$('#nav').innerHTML=
+  NAV.map(p=>item(p,p.icon,p.count?`<span class="badge end num">${p.count}<span class="sr"> unread</span></span><i class="dot"></i>`:'')).join('')
+  +`<div class="fold shut" id="moreFold" inert><div>${MORE.map(p=>item(p,p.icon)).join('')}</div></div>`
+  +`<button class="item" id="moreBtn" aria-expanded="false" aria-controls="moreFold"></button>`;
+$('#groups').innerHTML=GROUPS.map(g=>`<section class="grp">
+  <button class="glabel" data-group="${g.id}" aria-controls="fold-${g.id}">${ic(g.icon)}<span class="lbl">${esc(g.label)}</span><span class="count end num">${g.items.length}</span>${ic('caretDown','i sm end caret')}${g.items.some(p=>p.unread)?'<i class="dot"></i>':''}</button>
+  <div class="fold gfold" id="fold-${g.id}"><div>${g.items.map(p=>item(p,g.itemIcon,p.unread?'<i class="unread end" role="img" aria-label="Unread"></i>':'')).join('')}</div></div>
+</section>`).join('');
+$('#footList').innerHTML=FOOT.map(p=>item(p,p.icon)).join('');
+meBtn.innerHTML=`<img class="av" src="${USER.avatar}" alt=""><span class="lbl">${esc(USER.name)}</span>${ic('caretUpDown','i sm end')}`;
+$('#meMenu').innerHTML=`<div class="who"><img class="av lg" src="${USER.avatar}" alt=""><span><b><span>${esc(USER.name)}</span><span class="pill">${esc(USER.role)}</span></b><small>${esc(USER.email)}</small></span></div>
+  <div class="pdiv"></div>
+  ${ACCOUNT.map(p=>`<button class="row" role="menuitem" data-page="${p.id}">${ic(p.icon)}<span class="lbl">${esc(p.label)}</span></button>`).join('')}
+  <div class="pdiv"></div>
+  <button class="row" role="menuitem" data-act="signout">${ic('signOut')}<span class="lbl">Sign out</span></button>`;
+
+/* ---------- pages ---------- */
+function setPage(id){
+  const p=PAGE[id];if(!p)return;
+  state.page=id;
+  for(const b of $$('[data-page]'))b.dataset.page===id?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
+  for(const g of GROUPS)$(`.glabel[data-group="${g.id}"]`).classList.toggle('has',g.items.some(x=>x.id===id));
+  $('#title').textContent=p.label;
+  $('#empty').outerHTML=`<div class="empty" id="empty"><span class="tile">${ic(p.icon)}</span><span>Your page content goes here.</span></div>`;
+  if(MORE.some(x=>x.id===id)&&!state.more)setMore(true);
+  if(p.unread)markRead(id);
+  say('');
+}
+function markRead(id){
+  PAGE[id].unread=false;
+  const g=GROUPS.find(g=>g.items.some(x=>x.id===id));
+  g.items.find(x=>x.id===id).unread=false;
+  $(`.item[data-page="${id}"] .unread`)?.remove();
+  if(!g.items.some(x=>x.unread))$(`.glabel[data-group="${g.id}"] .dot`)?.remove();
+}
+function setMore(open){
+  state.more=open;
+  const b=$('#moreBtn');
+  $('#moreFold').classList.toggle('shut',!open);
+  b.setAttribute('aria-expanded',open);
+  b.innerHTML=`${ic(open?'caretUp':'dots')}<span class="lbl">${open?'Show less':'More'}</span>`;
+  syncInert();
+}
+/* folded rows can't be tabbed to */
+function syncInert(){
+  for(const f of $$('.fold'))f.inert=f.classList.contains('shut')||(isRail()&&f.classList.contains('gfold'));
+}
+for(const l of $$('.glabel')){
+  const f=$('#'+l.getAttribute('aria-controls')),open=store.get('fold:'+l.dataset.group,true);
+  f.classList.toggle('shut',!open);l.dataset.open=open;
+}
+
+/* ---------- collapse to a rail, or open as a drawer on phones ---------- */
+function paintToggle(){
+  const open=narrow.matches?app.classList.contains('drawer'):!isRail();
+  const label=narrow.matches?(open?'Close sidebar':'Open sidebar'):(open?'Collapse sidebar':'Expand sidebar');
+  toggleBtn.setAttribute('aria-expanded',open);toggleBtn.setAttribute('aria-label',label);toggleBtn.dataset.tip=label;
+  /* on the rail a group heading opens a flyout; otherwise it folds its list */
+  for(const l of $$('.glabel')){
+    const rail=isRail();
+    l.setAttribute('aria-expanded',rail?l===trig:l.dataset.open==='true');
+    rail?l.setAttribute('aria-haspopup','menu'):l.removeAttribute('aria-haspopup');
+  }
+  syncInert();
+}
+function setRail(on,save=true){
+  closePop(false);hideTip(true);
+  state.rail=on;if(save)store.set('rail',on);
+  app.classList.toggle('rail',on);
+  paintToggle();
+}
+function setDrawer(open,focus=true){
+  closePop(false);hideTip(true);
+  const had=sb.contains(document.activeElement);
+  app.classList.toggle('drawer',open);
+  sb.inert=!open;
+  paintToggle();
+  if(!focus)return;
+  if(open)($('.item[aria-current]')||wsBtn).focus({preventScroll:true});
+  else if(had)toggleBtn.focus({preventScroll:true});
+}
+function toggle(){narrow.matches?setDrawer(!app.classList.contains('drawer')):setRail(!isRail());}
+function onMode(first){
+  if(narrow.matches){app.classList.remove('rail');setDrawer(DRAWER_STARTS_OPEN,!first);}
+  else{app.classList.remove('drawer');sb.inert=false;setRail(state.rail,false);}
+}
+toggleBtn.innerHTML=ic('sidebar');
+toggleBtn.addEventListener('click',toggle);
+$('#scrim').addEventListener('click',()=>setDrawer(false));
+narrow.addEventListener('change',()=>onMode(false));
+
+/* drawer: drag it shut. It follows the finger, and a flick counts even if it's short. */
+let drag=null,dragged=0;
+sb.addEventListener('pointerdown',e=>{if(narrow.matches&&!e.button)drag={x:e.clientX,y:e.clientY,on:false,dx:0,pts:[]};});
+addEventListener('pointermove',e=>{
+  if(!drag)return;
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  if(!drag.on){
+    if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)){drag=null;return;}
+    if(Math.abs(dx)<10)return;
+    drag.on=true;sb.style.transition='none';sb.setPointerCapture?.(e.pointerId);
+  }
+  drag.dx=dx<0?dx:dx/(1+dx/40);            /* resists when pulled the wrong way */
+  drag.pts.push([e.timeStamp,dx]);if(drag.pts.length>5)drag.pts.shift();
+  sb.style.translate=drag.dx+'px 0';
+});
+const endDrag=()=>{
+  const d=drag;drag=null;if(!d||!d.on)return;
+  const [t0,x0]=d.pts[0],[t1,x1]=d.pts[d.pts.length-1];
+  const v=t1>t0?(x1-x0)/(t1-t0):0;        /* px per ms */
+  const rest=d.dx+v*499;                  /* where the flick would come to rest */
+  dragged=Date.now();
+  sb.style.transition='';sb.style.translate='';
+  if(rest<-sb.offsetWidth/2)setDrawer(false);
+};
+addEventListener('pointerup',endDrag);addEventListener('pointercancel',endDrag);
+
+/* ---------- menus ---------- */
+let pop=null,trig=null;
+function place(p,t,above){
+  const a=app.getBoundingClientRect(),r=t.getBoundingClientRect(),side=isRail();
+  p.style.left=(side?r.right-a.left+12:r.left-a.left)+'px';
+  p.style.top=p.style.bottom='auto';
+  if(above)p.style.bottom=(side?a.bottom-r.bottom:a.bottom-r.top+4)+'px';
+  else{
+    const top=side?r.top-a.top-(p.id==='grpMenu'?4:0):r.bottom-a.top+4;
+    p.style.top=Math.max(8,Math.min(top,a.height-p.offsetHeight-8))+'px';
+  }
+  p.style.transformOrigin=(above?'bottom':'top')+' left';
+}
+function openPop(p,t,above){
+  closePop(false);hideTip(true);
+  pop=p;trig=t;place(p,t,above);
+  p.classList.add('open');t.setAttribute('aria-expanded','true');
+}
+function closePop(focus=true){
+  if(!pop)return;
+  pop.classList.remove('open');trig.setAttribute('aria-expanded','false');
+  if(focus)trig.focus({preventScroll:true});
+  pop=trig=null;
+}
+document.addEventListener('pointerdown',e=>{if(pop&&!pop.contains(e.target)&&!trig.contains(e.target))closePop(false);});
+const rowKeys=e=>{
+  const d={ArrowDown:1,ArrowUp:-1}[e.key],rows=[...e.currentTarget.querySelectorAll('.row')];
+  if(e.key==='Home'||e.key==='End'){e.preventDefault();rows[e.key==='Home'?0:rows.length-1].focus();return;}
+  if(!d)return;e.preventDefault();e.stopPropagation();
+  rows[(rows.indexOf(document.activeElement)+d+rows.length)%rows.length].focus();
+};
+$('#meMenu').addEventListener('keydown',rowKeys);$('#grpMenu').addEventListener('keydown',rowKeys);
+
+/* workspace switcher: type to filter, or type a new name to create it */
+const wsQ=$('#wsQ'),wsList=$('#wsList');let opts=[],hl=-1;
+const curWs=()=>WORKSPACES.find(w=>w.id===state.ws);
+function paintWs(){const w=curWs();wsBtn.innerHTML=`${tile(w)}<span class="lbl">${esc(w.name)}</span>${ic('caretUpDown','i sm end')}`;}
+const hit=(name,q)=>{const i=q?name.toLowerCase().indexOf(q.toLowerCase()):-1;return i<0?esc(name):esc(name.slice(0,i))+'<mark>'+esc(name.slice(i,i+q.length))+'</mark>'+esc(name.slice(i+q.length));};
+function renderWs(){
+  const q=wsQ.value.trim(),ql=q.toLowerCase();
+  const found=WORKSPACES.filter(w=>w.name.toLowerCase().includes(ql));
+  opts=found.map(w=>({w}));
+  const row=(o,i)=>{const on=o.w.id===state.ws;return `<button class="row" role="option" id="ws-${i}" aria-selected="${on}" data-i="${i}" tabindex="-1">${tile(o.w,'sm')}<span class="lbl">${hit(o.w.name,q)}</span>${on?ic('check','i sm'):''}</button>`;};
+  let h='';
+  if(q)h=found.length?opts.map(row).join(''):`<p class="none">No workspace called “${esc(q)}”</p>`;
+  else for(const g of [...new Set(WORKSPACES.map(w=>w.group))])
+    h+=`<div class="plabel">${esc(g)}</div>`+opts.map((o,i)=>o.w.group===g?row(o,i):'').join('');
+  if(q&&!WORKSPACES.some(w=>w.name.toLowerCase()===ql)){
+    opts.push({create:q});
+    h+=`${found.length?'<div class="pdiv"></div>':''}<button class="row" role="option" id="ws-${opts.length-1}" aria-selected="false" data-i="${opts.length-1}" tabindex="-1">${ic('plus')}<span class="lbl">Create “${esc(q)}”</span></button>`;
+  }
+  wsList.innerHTML=h;
+  setHl(q?0:-1);
+}
+function setHl(i){
+  hl=i;
+  for(const r of wsList.querySelectorAll('.row'))r.classList.toggle('hl',+r.dataset.i===i);
+  i<0?wsQ.removeAttribute('aria-activedescendant'):wsQ.setAttribute('aria-activedescendant','ws-'+i);
+  wsList.querySelector('.hl')?.scrollIntoView({block:'nearest'});
+}
+function pick(o){
+  if(!o)return;
+  if(o.create){
+    const w={id:'ws'+Date.now(),name:o.create,group:WORKSPACES[0].group,tone:TONES[WORKSPACES.length%TONES.length]};
+    WORKSPACES.push(w);state.ws=w.id;paintWs();closePop();say(`Created ${w.name} and switched to it.`);return;
+  }
+  const changed=o.w.id!==state.ws;
+  state.ws=o.w.id;paintWs();closePop();
+  if(changed)say(`Switched to ${o.w.name}.`);
+}
+wsBtn.addEventListener('click',()=>{
+  if(pop===$('#wsMenu')){closePop();return;}
+  wsQ.value='';renderWs();openPop($('#wsMenu'),wsBtn);
+  wsQ.focus({preventScroll:true});
+});
+wsQ.addEventListener('input',renderWs);
+wsQ.addEventListener('keydown',e=>{
+  const d={ArrowDown:1,ArrowUp:-1}[e.key];
+  if(d&&opts.length){e.preventDefault();e.stopPropagation();setHl((hl+d+opts.length)%opts.length);}
+  else if(e.key==='Enter'){e.preventDefault();pick(opts[hl<0?0:hl]);}
+});
+wsList.addEventListener('click',e=>{const r=e.target.closest('.row');if(r)pick(opts[+r.dataset.i]);});
+wsList.addEventListener('pointermove',e=>{const r=e.target.closest('.row');if(r&&+r.dataset.i!==hl)setHl(+r.dataset.i);});
+
+meBtn.addEventListener('click',()=>{
+  if(pop===$('#meMenu')){closePop();return;}
+  openPop($('#meMenu'),meBtn,true);
+  $('#meMenu .row').focus({preventScroll:true});
+});
+
+/* group headings: fold the list when open, show it as a flyout on the rail */
+function openGroup(l){
+  const m=$('#grpMenu'),g=GROUPS.find(g=>g.id===l.dataset.group);
+  if(pop===m&&trig===l){closePop();return;}
+  m.setAttribute('aria-label',g.label);
+  m.innerHTML=`<div class="plabel">${esc(g.label)}</div>`+g.items.map(p=>`<button class="row" role="menuitem" data-page="${p.id}"${state.page===p.id?' aria-current="page"':''}>${ic(g.itemIcon)}<span class="lbl">${esc(p.label)}</span>${p.unread?'<i class="unread end" role="img" aria-label="Unread"></i>':''}</button>`).join('');
+  openPop(m,l);
+  m.querySelector('.row').focus({preventScroll:true});
+}
+app.addEventListener('click',e=>{
+  if(Date.now()-dragged<50)return;
+  const l=e.target.closest('.glabel');
+  if(l){
+    if(isRail()){openGroup(l);return;}
+    const open=l.dataset.open!=='true',f=$('#'+l.getAttribute('aria-controls'));
+    l.dataset.open=open;l.setAttribute('aria-expanded',open);f.classList.toggle('shut',!open);
+    store.set('fold:'+l.dataset.group,open);syncInert();return;
+  }
+  if(e.target.closest('#moreBtn')){setMore(!state.more);return;}
+  const p=e.target.closest('[data-page]');
+  if(p){
+    const inMenu=!!p.closest('.pop');
+    setPage(p.dataset.page);
+    if(inMenu)closePop();
+    if(narrow.matches)setDrawer(false);
+    return;
+  }
+  if(e.target.closest('[data-act=signout]')){closePop();say('Sign out: connect this to your own auth.');}
+});
+
+/* ---------- keyboard ---------- */
+sb.addEventListener('keydown',e=>{
+  const d={ArrowDown:1,ArrowUp:-1}[e.key];if(!d||e.target.matches('input'))return;
+  const all=[...sb.querySelectorAll('button')].filter(b=>!b.closest('[inert]')),i=all.indexOf(document.activeElement);
+  if(i<0)return;e.preventDefault();
+  all[(i+d+all.length)%all.length].focus();
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    hideTip(true);
+    if(pop){if(pop===$('#wsMenu')&&wsQ.value){wsQ.value='';renderWs();}else closePop();}
+    else if(narrow.matches&&app.classList.contains('drawer'))setDrawer(false);
+    return;
+  }
+  if(e.key==='['&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){e.preventDefault();toggle();}
+});
+
+/* ---------- tooltips ---------- */
+/* First one opens after 400ms, the next opens at once if reached within 300ms of the last closing.
+   A row only gets one when its label is hidden (rail) or cut off, so it never repeats what you can read. */
+const tip=$('#tip');let tipT,tipFor=null,lastClose=0;
+const TIPPED='.ws,.item,.glabel,.me,[data-tip]';
+function tipText(el){
+  if(el===trig)return '';
+  if(el.dataset.tip)return el.dataset.tip;
+  const l=el.querySelector('.lbl');if(!l)return '';
+  return (isRail()&&!narrow.matches)||l.scrollWidth>l.clientWidth?l.textContent:'';
+}
+function showTip(el,instant){
+  const text=tipText(el);if(!text||!el.isConnected)return;
+  tip.innerHTML=esc(text)+(el.dataset.key?`<kbd>${esc(el.dataset.key)}</kbd>`:'');
+  instant?tip.setAttribute('data-instant',''):tip.removeAttribute('data-instant');
+  const r=el.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;
+  let x,y;
+  if(el.dataset.side==='bottom'){x=r.left+r.width/2-w/2;y=r.bottom+8;}
+  else{x=r.right+8;y=r.top+r.height/2-h/2;}
+  tip.style.left=Math.round(Math.max(8,Math.min(x,innerWidth-w-8)))+'px';
+  tip.style.top=Math.round(y)+'px';
+  tip.setAttribute('data-show','');
+}
+function hideTip(now){
+  clearTimeout(tipT);
+  const go=()=>{if(tip.hasAttribute('data-show'))lastClose=Date.now();tip.removeAttribute('data-show');tipFor=null;};
+  now?go():(tipT=setTimeout(go,100));
+}
+document.addEventListener('pointerover',e=>{
+  const el=e.target.closest(TIPPED);
+  if(!el||el===tipFor||e.pointerType==='touch'||!tipText(el))return;
+  clearTimeout(tipT);
+  const skip=Date.now()-lastClose<300||tip.hasAttribute('data-show');
+  tipFor=el;tipT=setTimeout(()=>showTip(el,skip),skip?0:400);
+});
+document.addEventListener('pointerout',e=>{const el=e.target.closest(TIPPED);if(el&&!el.contains(e.relatedTarget))hideTip();});
+document.addEventListener('focusin',e=>{const el=e.target.closest(TIPPED);if(el&&el.matches(':focus-visible'))showTip(el,true);});
+document.addEventListener('focusout',e=>{if(e.target.closest(TIPPED))hideTip(true);});
+document.addEventListener('pointerdown',()=>hideTip(true),true);
+
+/* ---------- a hairline above the footer while rows are scrolled under it ---------- */
+const scroller=$('#scroll');
+const edge=()=>$('#foot').toggleAttribute('data-edge',scroller.scrollHeight-scroller.scrollTop-scroller.clientHeight>1);
+scroller.addEventListener('scroll',edge,{passive:true});
+new ResizeObserver(edge).observe(scroller);new ResizeObserver(edge).observe($('#nav'));new ResizeObserver(edge).observe($('#groups'));
+
+/* ---------- start ---------- */
+paintWs();setMore(false);setPage(START_PAGE);onMode(true);
+requestAnimationFrame(()=>requestAnimationFrame(()=>app.classList.remove('pre')));
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,103 @@
+import type { CSSProperties } from 'react';
+import './balance-breakdown.css';
+
+/* ---------------------------------------------------------------------------
+   Balance breakdown
+   A balance card that answers "why can't I spend this?" before anyone asks.
+   It splits the total into available, pending and on-hold money, says when
+   each part clears, and puts the fix beside a hold.
+
+   <BalanceBreakdown />   → the card. Pass the three amounts; leave pending
+                            or hold out when there is none and the card
+                            gets simpler on its own.
+   No dependencies besides React. Icons are Phosphor, inlined.
+--------------------------------------------------------------------------- */
+
+const I = {
+  wallet: '<path d="M40,56V184a16,16,0,0,0,16,16H216a8,8,0,0,0,8-8V80a8,8,0,0,0-8-8H56A16,16,0,0,1,40,56h0A16,16,0,0,1,56,40H192"/><circle class="f" cx="180" cy="132" r="12"/>',
+  clock: '<circle cx="128" cy="128" r="96"/><polyline points="128 72 128 128 184 128"/>',
+  shield: '<path d="M40,114.79V56a8,8,0,0,1,8-8H208a8,8,0,0,1,8,8v58.77c0,84.18-71.31,112.07-85.54,116.8a7.54,7.54,0,0,1-4.92,0C111.31,226.86,40,199,40,114.79Z"/><polyline points="88 136 112 160 168 104"/>',
+  warning: '<path d="M142.41,40.22l87.46,151.87C236,202.79,228.08,216,215.46,216H40.54C27.92,216,20,202.79,26.13,192.09L113.59,40.22C119.89,29.26,136.11,29.26,142.41,40.22Z"/><line x1="128" y1="136" x2="128" y2="104"/><circle class="f" cx="128" cy="176" r="12"/>',
+  notch: '<path d="M168,40a97,97,0,0,1,56,88,96,96,0,0,1-192,0A97,97,0,0,1,88,40"/>',
+} as const;
+const Icon = ({ n, cls = 'i' }: { n: keyof typeof I; cls?: string }) => (
+  <svg className={cls} viewBox="0 0 256 256" aria-hidden="true" dangerouslySetInnerHTML={{ __html: I[n] }} />
+);
+
+export type BalancePart = {
+  amount: number;
+  /** short reason beside the amount, e.g. "Arrives tomorrow" */
+  when: string;
+  /** the note under the breakdown */
+  title: string;
+  body: string;
+};
+export type BalanceBreakdownProps = {
+  /** e.g. "Checking ··2502" */
+  account: string;
+  available: number;
+  pending?: BalancePart;
+  hold?: BalancePart;
+  /** true while your verification request is running */
+  verifying?: boolean;
+  onVerify?: () => void;
+  onWhy?: () => void;
+  onAddFunds?: () => void;
+  onSend?: () => void;
+  accent?: string;
+  onAccent?: string;
+};
+
+const usd = (n: number) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+export function BalanceBreakdown({ account, available, pending, hold, verifying, onVerify, onWhy, onAddFunds, onSend, accent, onAccent }: BalanceBreakdownProps) {
+  const vars = { ...(accent ? { '--accent': accent } : {}), ...(onAccent ? { '--on-accent': onAccent } : {}) } as CSSProperties;
+  const total = available + (pending?.amount ?? 0) + (hold?.amount ?? 0);
+  const [whole, cents] = usd(total).split('.');
+  const parts: [string, string, number, string][] = [['Available', 'c1', available, 'Ready to spend']];
+  if (pending) parts.push(['Pending', 'c3', pending.amount, pending.when]);
+  if (hold) parts.push(['On hold', 'c2', hold.amount, hold.when]);
+  const note = hold ? { tone: 'amber', icon: 'warning' as const, title: hold.title, body: hold.body }
+    : pending ? { tone: 'blue', icon: 'clock' as const, title: pending.title, body: pending.body }
+    : { tone: 'green', icon: 'shield' as const, title: 'Everything has settled', body: 'Nothing is pending or on hold.' };
+
+  return (
+    <div className="usr" style={vars}>
+      <section className="card" aria-label="Balance">
+        <div className="hd">
+          <h2>Balance</h2>
+          {hold ? <span className="pill amber"><i className="dt" />Action needed</span>
+            : <span className="meta"><Icon n="wallet" />{account}</span>}
+        </div>
+        <div className="panel">
+          <div className="sec"><div className="tot num" aria-label={`Total balance ${whole}.${cents}`}>{whole}<span>.{cents}</span></div></div>
+          {parts.length > 1 && (
+            <div className="sec bd">
+              <div className="lb"><b>Where it sits</b><span className="num">{Math.round(available / total * 100)}% ready to spend</span></div>
+              <div className="bar" aria-hidden="true">{parts.map(p => <i key={p[0]} className={p[1]} style={{ flex: p[2] }} />)}</div>
+              <ul className="rows num">
+                {parts.map(p => <li key={p[0]}><i className={p[1]} /><span>{p[0]}</span><em>{p[3]}</em><b>{usd(p[2])}</b></li>)}
+              </ul>
+            </div>
+          )}
+          <div className="sec rw">
+            <span className={`tile ${note.tone}`}><Icon n={note.icon} /></span>
+            <div className="gr nt"><b className="num">{note.title}</b><span className="s num">{note.body}</span></div>
+          </div>
+        </div>
+        <div className="ft">
+          {hold ? <>
+            <button className="btn secondary" onClick={onWhy}>Why on hold?</button>
+            {verifying ? <button className="btn primary" disabled><Icon n="notch" cls="i spin" />Verifying</button>
+              : <button className="btn primary" onClick={onVerify}>Verify business</button>}
+          </> : <>
+            <button className="btn secondary" onClick={onAddFunds}>Add funds</button>
+            <button className="btn primary" onClick={onSend}>Send money</button>
+          </>}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+export default BalanceBreakdown;

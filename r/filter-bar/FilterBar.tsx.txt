@@ -1,0 +1,695 @@
+import {
+  useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState,
+  type CSSProperties, type ReactNode,
+} from 'react';
+import { createPortal } from 'react-dom';
+import './filter-bar.css';
+
+/* ---------------------------------------------------------------------------
+   Filter bar
+   Filters read as sentences. Every part of a chip is a button, the result
+   count updates before you commit, clearing can be undone, and a set of
+   filters can be saved as a view.
+   No dependencies besides React. Icons are Phosphor paths, inlined.
+--------------------------------------------------------------------------- */
+
+const P = {
+  X: 'M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z',
+  Plus: 'M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z',
+  Funnel: 'M200,136a8,8,0,0,1-8,8H64a8,8,0,0,1,0-16H192A8,8,0,0,1,200,136Zm32-56H24a8,8,0,0,0,0,16H232a8,8,0,0,0,0-16Zm-80,96H104a8,8,0,0,0,0,16h48a8,8,0,0,0,0-16Z',
+  Check: 'M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z',
+  CaretLeft: 'M165.66,202.34a8,8,0,0,1-11.32,11.32l-80-80a8,8,0,0,1,0-11.32l80-80a8,8,0,0,1,11.32,11.32L91.31,128Z',
+  Bookmark: 'M184,32H72A16,16,0,0,0,56,48V224a8,8,0,0,0,12.24,6.78L128,193.43l59.77,37.35A8,8,0,0,0,200,224V48A16,16,0,0,0,184,32Zm0,177.57-51.77-32.35a8,8,0,0,0-8.48,0L72,209.57V48H184Z',
+  Search: 'M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z',
+  CheckCircle: 'M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z',
+  Tag: 'M243.31,136,144,36.69A15.86,15.86,0,0,0,132.69,32H40a8,8,0,0,0-8,8v92.69A15.86,15.86,0,0,0,36.69,144L136,243.31a16,16,0,0,0,22.63,0l84.68-84.68a16,16,0,0,0,0-22.63Zm-96,96L48,132.69V48h84.69L232,147.31ZM96,84A12,12,0,1,1,84,72,12,12,0,0,1,96,84Z',
+  Calendar: 'M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z',
+  User: 'M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24ZM74.08,197.5a64,64,0,0,1,107.84,0,87.83,87.83,0,0,1-107.84,0ZM96,120a32,32,0,1,1,32,32A32,32,0,0,1,96,120Zm97.76,66.41a79.66,79.66,0,0,0-36.06-28.75,48,48,0,1,0-59.4,0,79.66,79.66,0,0,0-36.06,28.75,88,88,0,1,1,131.52,0Z',
+  UserPlus: 'M256,136a8,8,0,0,1-8,8H232v16a8,8,0,0,1-16,0V144H200a8,8,0,0,1,0-16h16V112a8,8,0,0,1,16,0v16h16A8,8,0,0,1,256,136Zm-57.87,58.85a8,8,0,0,1-12.26,10.3C165.75,181.19,138.09,168,108,168s-57.75,13.19-77.87,37.15a8,8,0,0,1-12.25-10.3c14.94-17.78,33.52-30.41,54.17-37.17a68,68,0,1,1,71.9,0C164.6,164.44,183.18,177.07,198.13,194.85ZM108,152a52,52,0,1,0-52-52A52.06,52.06,0,0,0,108,152Z',
+  Undo: 'M224,128a96,96,0,0,1-94.71,96H128A95.38,95.38,0,0,1,62.1,197.8a8,8,0,0,1,11-11.63A80,80,0,1,0,71.43,71.39a3.07,3.07,0,0,1-.26.25L44.59,96H72a8,8,0,0,1,0,16H24a8,8,0,0,1-8-8V56a8,8,0,0,1,16,0V85.8L60.25,60A96,96,0,0,1,224,128Z',
+} as const;
+export type IconName = keyof typeof P;
+const Icon = ({ n, cls = 'i' }: { n: IconName; cls?: string }) => (
+  <svg className={cls} viewBox="0 0 256 256" aria-hidden="true"><path d={P[n]} /></svg>
+);
+
+/* ---------- types ---------- */
+type FieldBase = { key: string; label: string; icon?: IconName; shortcut?: string };
+export type EnumField<R> = FieldBase & { type: 'enum'; options: string[]; get: (row: R) => string };
+export type NumberField<R> = FieldBase & { type: 'number'; get: (row: R) => number; format?: (n: number) => string; prefix?: string };
+export type TextField<R> = FieldBase & { type: 'text'; get: (row: R) => string; placeholder?: string };
+export type Field<R> = EnumField<R> | NumberField<R> | TextField<R>;
+
+export type Filter = {
+  id: string; field: string; op: string;
+  vals?: string[]; a?: number | null; b?: number | null; q?: string;
+  /** true while a new chip is still waiting for a value; it doesn't filter yet */
+  incomplete?: boolean;
+};
+export type FilterInput = Omit<Filter, 'id'>;
+export type SavedView = { name: string; filters: Filter[] };
+
+export type FilterBarProps<R> = {
+  rows: R[];
+  fields: Field<R>[];
+  /** plural name of a row, used in counts: "1,240 invoices" */
+  noun?: string;
+  searchPlaceholder?: string;
+  /** how the search box matches a row; leave out to hide the search box */
+  searchRow?: (row: R, query: string) => boolean;
+  defaultFilters?: FilterInput[];
+  /** called with the filtered rows whenever the result changes */
+  onResultsChange?: (rows: R[], state: { filters: Filter[]; search: string }) => void;
+  onSaveView?: (view: SavedView) => void;
+  /** ms before the count settles; mimics a server round trip. 0 to update instantly */
+  countDelay?: number;
+  /** keyboard shortcuts: F to add a filter, / to search, ⌘Z to undo */
+  shortcuts?: boolean;
+  maxVisibleChips?: number;
+  accent?: string;
+  onAccent?: string;
+  locale?: string;
+  className?: string;
+};
+
+const NUM_OPS = ['is', 'more than', 'less than', 'between'] as const;
+let uid = 0;
+const nid = () => 'f' + ++uid;
+
+/** Does one row pass one filter? Exported so you can reuse it on the server side. */
+export function matchFilter<R>(row: R, f: Filter, field: Field<R>): boolean {
+  if (f.incomplete) return true;
+  if (field.type === 'enum') {
+    const has = (f.vals ?? []).includes(field.get(row));
+    return f.op === 'is none of' ? !has : has;
+  }
+  if (field.type === 'number') {
+    const v = field.get(row), a = f.a ?? 0, b = f.b ?? 0;
+    if (f.op === 'is') return v === a;
+    if (f.op === 'more than') return v > a;
+    if (f.op === 'less than') return v < a;
+    return v >= a && v <= b;
+  }
+  return field.get(row).toLowerCase().includes((f.q ?? '').toLowerCase());
+}
+
+const defaultsFor = <R,>(field: Field<R>): Omit<Filter, 'id' | 'field'> =>
+  field.type === 'enum' ? { op: 'is any of', vals: [] }
+    : field.type === 'number' ? { op: 'more than', a: null, b: null }
+      : { op: 'contains', q: '' };
+
+/* ---------- popover state ---------- */
+type Kind = 'field' | 'enum' | 'number' | 'text' | 'more' | 'save' | 'view';
+type Draft = { op: string; vals: string[]; a: string; b: string; q: string };
+type Pop = {
+  kind: Kind;
+  anchor: () => HTMLElement | null;
+  fid?: string;
+  mode?: 'new' | 'edit';
+  from?: 'field' | 'more';
+  q: string;
+  active: number;
+  draft: Draft;
+  name: string;
+  instant?: boolean;
+  dir: -1 | 0 | 1;
+  step: number;
+};
+const emptyDraft: Draft = { op: '', vals: [], a: '', b: '', q: '' };
+const parseN = (v: string) => (v.trim() === '' ? null : Number(v.replace(/[^\d]/g, '')));
+
+/* ---------- odometer ---------- */
+function Odometer({ text }: { text: string }) {
+  const digits = [...text].filter(c => /\d/.test(c)).length;
+  let k = 0;
+  return (
+    <b className="odo" aria-hidden="true" key={text.length}>
+      {[...text].map((c, i) => {
+        if (!/\d/.test(c)) return <span className="sep" key={i}>{c}</span>;
+        const pos = k++;
+        return (
+          <span className="col" key={i}>
+            <span className="reel" style={{ translate: `0 ${-Number(c) * 20}px`, transitionDelay: `${(digits - 1 - pos) * 30}ms` }}>
+              {'0123456789'.split('').map(d => <span key={d}>{d}</span>)}
+            </span>
+          </span>
+        );
+      })}
+    </b>
+  );
+}
+
+/* ===================================================================== */
+
+export function FilterBar<R>({
+  rows, fields, noun = 'results', searchPlaceholder = 'Search…', searchRow,
+  defaultFilters = [], onResultsChange, onSaveView, countDelay = 320,
+  shortcuts = true, maxVisibleChips = 3, accent, onAccent, locale, className = '',
+}: FilterBarProps<R>) {
+  const F = useMemo(() => Object.fromEntries(fields.map(f => [f.key, f])) as Record<string, Field<R>>, [fields]);
+  const fmt = useCallback((n: number) => n.toLocaleString(locale), [locale]);
+
+  const [filters, setFilters] = useState<Filter[]>(() => defaultFilters.map(f => ({ ...f, id: nid() })));
+  const [searchInput, setSearchInput] = useState('');
+  const [search, setSearch] = useState('');
+  const [view, setView] = useState<SavedView | null>(null);
+  const [visN, setVisN] = useState(maxVisibleChips);
+  const [ps, setPs] = useState<Pop | null>(null);
+  const [toast, setToast] = useState<{ msg: string; n: number } | null>(null);
+  const [count, setCount] = useState<{ mode: 'plain' | 'wait' | 'num'; value: number }>({ mode: 'plain', value: rows.length });
+  const [mounted, setMounted] = useState(false);
+
+  const rootRef = useRef<HTMLDivElement>(null);
+  const layerRef = useRef<HTMLDivElement>(null);
+  const chipsRef = useRef<HTMLDivElement>(null);
+  const addRef = useRef<HTMLButtonElement>(null);
+  const moreRef = useRef<HTMLButtonElement>(null);
+  const saveRef = useRef<HTMLButtonElement>(null);
+  const viewRef = useRef<HTMLButtonElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const popRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const tipRef = useRef<HTMLDivElement>(null);
+  const undoStack = useRef<Filter[][]>([]);
+  const nextDelay = useRef(0);
+  const lastPs = useRef<Pop | null>(null);
+  const stepCounter = useRef(0);
+
+  useEffect(() => setMounted(true), []);
+  const reduced = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const vars = { ...(accent ? { '--accent': accent } : {}), ...(onAccent ? { '--on-accent': onAccent } : {}) } as CSSProperties;
+
+  /* ---------- derived ---------- */
+  const active = filters.filter(f => !f.incomplete);
+  const strip = (fs: Filter[]) => JSON.stringify(fs.filter(f => !f.incomplete).map(({ id, ...r }) => r));
+  const dirty = !!view && strip(filters) !== strip(view.filters);
+  const inSearch = useCallback((r: R) => !search || !searchRow || searchRow(r, search), [search, searchRow]);
+  const results = useCallback((skipId?: string, extra?: Filter) =>
+    rows.filter(r => inSearch(r) && filters.every(f => f.id === skipId || matchFilter(r, f, F[f.field])) && (!extra || matchFilter(r, extra, F[extra.field]))),
+  [rows, filters, inSearch, F]);
+
+  const valueLabel = (f: Filter) => {
+    const d = F[f.field];
+    if (f.incomplete) return 'Select value…';
+    if (d.type === 'enum') { const v = f.vals ?? []; return v.length <= 2 ? v.join(', ') : `${v[0]}, ${v[1]} +${v.length - 2}`; }
+    if (d.type === 'number') { const show = (n?: number | null) => (d.format ? d.format(n ?? 0) : (d.prefix ?? '') + fmt(n ?? 0)); return f.op === 'between' ? `${show(f.a)} – ${show(f.b)}` : show(f.a); }
+    return `“${f.q}”`;
+  };
+
+  /* ---------- mutations ---------- */
+  const snapUndo = () => { undoStack.current.push(filters.map(f => ({ ...f }))); if (undoStack.current.length > 30) undoStack.current.shift(); };
+  const commit = (next: Filter[], delay = countDelay) => { nextDelay.current = delay; setFilters(next); };
+  const showToast = (msg: string) => setToast(t => ({ msg, n: (t?.n ?? 0) + 1 }));
+  const undo = () => {
+    const prev = undoStack.current.pop(); if (!prev) return;
+    setToast(null); closePop(); commit(prev);
+  };
+  const removeFilter = (id: string) => {
+    const f = filters.find(x => x.id === id); if (!f) return;
+    snapUndo();
+    if (ps?.fid === id) closePop();
+    commit(filters.filter(x => x.id !== id), f.incomplete ? 0 : countDelay);
+    if (!f.incomplete) showToast(`${F[f.field].label} filter removed`);
+  };
+  const clearAll = () => {
+    if (!filters.length && !search) return;
+    snapUndo(); setSearchInput(''); setSearch(''); closePop(); commit([], 0); showToast('Filters cleared');
+  };
+
+  /* ---------- popover ---------- */
+  const draftFrom = (f: Filter): Draft => ({ op: f.op, vals: [...(f.vals ?? [])], a: f.a == null ? '' : String(f.a), b: f.b == null ? '' : String(f.b), q: f.q ?? '' });
+  const kindFor = (f: Filter): Kind => F[f.field].type;
+  function openPop(anchor: () => HTMLElement | null, kind: Kind, opts: Partial<Pop> = {}) {
+    const f = opts.fid ? filters.find(x => x.id === opts.fid) : undefined;
+    const draft = f && ['enum', 'number', 'text'].includes(kind) ? draftFrom(f) : emptyDraft;
+    const activeIdx = kind === 'number' && f ? Math.max(0, NUM_OPS.indexOf(f.op as typeof NUM_OPS[number])) : 0;
+    setPs({ kind, anchor, q: '', active: activeIdx, draft, name: '', dir: 0, step: ++stepCounter.current, ...opts });
+  }
+  function closePop(focusBack = false) {
+    setPs(p => { if (p && focusBack) requestAnimationFrame(() => p.anchor()?.querySelector<HTMLElement>('button')?.focus() ?? p.anchor()?.focus()); return null; });
+  }
+  const goStep = (patch: Partial<Pop>, dir: -1 | 0 | 1) => setPs(p => p && { ...p, ...patch, dir, step: dir ? ++stepCounter.current : p.step });
+
+  const chipAnchor = (id: string) => () => chipsRef.current?.querySelector<HTMLElement>(`[data-chip="${id}"]`) ?? moreRef.current ?? addRef.current;
+
+  function pickField(key: string) {
+    if (!ps) return;
+    const field = F[key];
+    let f = ps.fid ? filters.find(x => x.id === ps.fid) : undefined;
+    let next = filters;
+    if (!f || ps.mode === 'new') {
+      f = { id: nid(), field: key, ...defaultsFor(field), incomplete: true };
+      snapUndo(); next = [...filters, f]; commit(next, 0);
+    } else if (f.field !== key) {
+      snapUndo();
+      const nf: Filter = { id: f.id, field: key, ...defaultsFor(field), incomplete: true };
+      next = filters.map(x => (x.id === nf.id ? nf : x)); f = nf; commit(next, 0);
+    }
+    const kind = field.type;
+    goStep({
+      kind, fid: f.id, from: 'field', mode: 'edit', draft: draftFrom(f),
+      active: kind === 'number' ? Math.max(0, NUM_OPS.indexOf(f.op as typeof NUM_OPS[number])) : 0,
+      anchor: ps.mode === 'new' ? () => addRef.current : ps.anchor,
+    }, 1);
+  }
+  function apply() {
+    if (!ps?.fid) return;
+    const f = filters.find(x => x.id === ps.fid); if (!f) return;
+    const d = F[f.field], D = ps.draft;
+    let nf: Filter;
+    if (d.type === 'enum') { if (!D.vals.length) return; nf = { ...f, op: D.op, vals: d.options.filter(o => D.vals.includes(o)) }; }
+    else if (d.type === 'number') {
+      const a = parseN(D.a), b = parseN(D.b);
+      if (a == null || (D.op === 'between' && (b == null || b < a))) return;
+      nf = { ...f, op: D.op, a, b: D.op === 'between' ? b : null };
+    } else { if (!D.q.trim()) return; nf = { ...f, q: D.q.trim() }; }
+    nf.incomplete = false;
+    snapUndo(); closePop(true); commit(filters.map(x => (x.id === f.id ? nf : x)));
+  }
+  const setDraft = (patch: Partial<Draft>) => setPs(p => p && { ...p, draft: { ...p.draft, ...patch } });
+
+  /* ---------- count + results ---------- */
+  const sig = strip(filters) + '|' + search;
+  useEffect(() => {
+    const delay = nextDelay.current; nextDelay.current = countDelay;
+    if (!active.length && !search) { setCount({ mode: 'plain', value: rows.length }); onResultsChange?.(rows, { filters, search }); return; }
+    const run = () => { const res = results(); setCount({ mode: 'num', value: res.length }); onResultsChange?.(res, { filters, search }); };
+    if (!delay) { run(); return; }
+    const t1 = setTimeout(() => setCount(c => ({ ...c, mode: 'wait' })), 140);
+    const t2 = setTimeout(() => { clearTimeout(t1); run(); }, delay);
+    return () => { clearTimeout(t1); clearTimeout(t2); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sig, rows]);
+
+  useEffect(() => {
+    const t = setTimeout(() => { nextDelay.current = searchInput ? 90 : 0; setSearch(searchInput); }, 120);
+    return () => clearTimeout(t);
+  }, [searchInput]);
+
+  /* ---------- chip overflow: collapse into "+N more" instead of wrapping ---------- */
+  const [wide, setWide] = useState(true);
+  useEffect(() => {
+    const onR = () => setWide(innerWidth > 900);
+    onR(); addEventListener('resize', onR); return () => removeEventListener('resize', onR);
+  }, []);
+  const chipSig = filters.map(f => f.id + valueLabel(f)).join('|') + (view?.name ?? '') + dirty + wide;
+  useLayoutEffect(() => { setVisN(Math.min(maxVisibleChips, filters.length)); }, [chipSig, maxVisibleChips]); // eslint-disable-line
+  useLayoutEffect(() => {
+    const el = chipsRef.current;
+    if (el && wide && visN > 1 && el.scrollWidth > el.clientWidth + 1) setVisN(n => n - 1);
+  });
+
+  /* ---------- chip motion (FLIP): chips glide to new places, removed ones fade out ---------- */
+  const prevChips = useRef(new Map<string, { x: number; y: number; html: string; vx: number; vy: number }>());
+  const firstPaint = useRef(true);
+  useLayoutEffect(() => {
+    const box = chipsRef.current; if (!box) return;
+    const els = [...box.querySelectorAll<HTMLElement>('[data-chip]')];
+    const next = new Map<string, { x: number; y: number; html: string; vx: number; vy: number }>();
+    const br = box.getBoundingClientRect();
+    for (const el of els) next.set(el.dataset.chip!, { x: el.offsetLeft, y: el.offsetTop, html: el.outerHTML, vx: br.left + el.offsetLeft, vy: br.top + el.offsetTop });
+    if (!firstPaint.current && !reduced()) {
+      for (const el of els) {
+        const was = prevChips.current.get(el.dataset.chip!), now = next.get(el.dataset.chip!)!;
+        if (!was) { el.classList.add('enter'); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('enter'))); continue; }
+        const dx = was.x - now.x, dy = was.y - now.y;
+        if (dx || dy) {
+          el.style.transition = 'none'; el.style.translate = `${dx}px ${dy}px`; void el.offsetWidth;
+          el.style.transition = 'translate .22s var(--out),background-color .15s ease,box-shadow .15s ease'; el.style.translate = '0 0';
+        }
+      }
+      for (const [id, was] of prevChips.current) {
+        if (next.has(id) || !layerRef.current) continue;
+        const g = document.createElement('div'); g.innerHTML = was.html; const n = g.firstElementChild as HTMLElement;
+        Object.assign(n.style, { position: 'fixed', left: was.vx + 'px', top: was.vy + 'px', margin: '0', pointerEvents: 'none', zIndex: '5', transition: 'opacity .14s ease,scale .14s var(--out)', translate: '0 0' });
+        layerRef.current.appendChild(n); void n.offsetWidth; n.style.opacity = '0'; n.style.scale = '.96';
+        setTimeout(() => n.remove(), 200);
+      }
+    }
+    firstPaint.current = false;
+    prevChips.current = next;
+  }, [filters, visN]);
+
+  /* ---------- popover placement, height and focus ---------- */
+  if (ps) lastPs.current = ps;
+  const shown = ps ?? lastPs.current;
+  const place = useCallback(() => {
+    const pop = popRef.current, a = ps?.anchor(); if (!pop || !a || !a.isConnected) return;
+    const r = a.getBoundingClientRect(), w = pop.offsetWidth;
+    let x = r.left, origin = 'top left';
+    if (x + w > innerWidth - 12) { x = Math.max(12, r.right - w); origin = 'top right'; }
+    pop.style.left = x + 'px'; pop.style.top = r.bottom + 8 + 'px'; pop.style.transformOrigin = origin;
+  }, [ps]);
+  useLayoutEffect(() => { place(); });
+  useEffect(() => {
+    if (!ps) return;
+    addEventListener('resize', place); addEventListener('scroll', place, { passive: true });
+    return () => { removeEventListener('resize', place); removeEventListener('scroll', place); };
+  }, [ps, place]);
+
+  const lastH = useRef(0), lastStep = useRef(0), hT = useRef<ReturnType<typeof setTimeout>>();
+  useLayoutEffect(() => {
+    const pop = popRef.current, stage = stageRef.current; if (!pop || !stage) return;
+    const nh = stage.offsetHeight;
+    if (ps && ps.step !== lastStep.current && ps.dir && lastH.current && !reduced() && !ps.instant) {
+      pop.style.height = lastH.current + 'px'; void pop.offsetWidth; pop.style.height = nh + 'px';
+      clearTimeout(hT.current); hT.current = setTimeout(() => { pop.style.height = ''; }, 240);
+    }
+    lastH.current = nh; if (ps) lastStep.current = ps.step;
+  });
+  useEffect(() => {
+    if (!ps) return;
+    const pop = popRef.current; if (!pop) return;
+    requestAnimationFrame(() => {
+      const input = pop.querySelector<HTMLInputElement>('input');
+      if (input) { input.focus(); if (ps.kind === 'save' || ps.kind === 'number') input.select(); return; }
+      pop.querySelector<HTMLElement>('[data-on]')?.focus({ preventScroll: true });
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ps?.step, ps?.kind]);
+
+  // close on outside press
+  useEffect(() => {
+    if (!ps) return;
+    const down = (e: PointerEvent) => {
+      const t = e.target as Element;
+      if (popRef.current?.contains(t) || ps.anchor()?.contains(t)) return;
+      if (rootRef.current?.contains(t) && t.closest('button')) return;
+      closePop();
+    };
+    document.addEventListener('pointerdown', down);
+    return () => document.removeEventListener('pointerdown', down);
+  }, [ps]);
+
+  /* ---------- toast: 6s, pauses on hover and in a hidden tab ---------- */
+  const toastRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!toast) return;
+    let left = 6000, start = Date.now(), t = setTimeout(() => setToast(null), left);
+    const pause = () => { clearTimeout(t); left -= Date.now() - start; };
+    const resume = () => { start = Date.now(); clearTimeout(t); t = setTimeout(() => setToast(null), left); };
+    const vis = () => (document.hidden ? pause() : resume());
+    const el = toastRef.current;
+    el?.addEventListener('pointerenter', pause); el?.addEventListener('pointerleave', resume);
+    document.addEventListener('visibilitychange', vis);
+    return () => { clearTimeout(t); el?.removeEventListener('pointerenter', pause); el?.removeEventListener('pointerleave', resume); document.removeEventListener('visibilitychange', vis); };
+  }, [toast]);
+
+  /* ---------- tooltips: 400ms open, 300ms skip window, 100ms close ---------- */
+  useEffect(() => {
+    const tip = tipRef.current; if (!tip) return;
+    let tT: ReturnType<typeof setTimeout> | undefined, tipFor: Element | null = null, lastClose = 0;
+    const mine = (el: Element | null) => !!el && (!!rootRef.current?.contains(el) || !!layerRef.current?.contains(el));
+    const show = (el: HTMLElement, instant: boolean) => {
+      clearTimeout(tT); tipFor = el;
+      tip.replaceChildren(el.dataset.tip ?? '');
+      if (el.dataset.key) { const k = document.createElement('kbd'); k.className = 'kbd'; k.textContent = el.dataset.key; tip.append(k); }
+      instant ? tip.setAttribute('data-instant', '') : tip.removeAttribute('data-instant');
+      const r = el.getBoundingClientRect(), w = tip.offsetWidth;
+      const x = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), innerWidth - w - 8);
+      let y = r.bottom + 8; if (y + 28 > innerHeight - 8) y = r.top - 36;
+      tip.style.left = x + 'px'; tip.style.top = y + 'px'; tip.setAttribute('data-show', '');
+    };
+    const hide = (now: boolean) => {
+      clearTimeout(tT);
+      const go = () => { if (tip.hasAttribute('data-show')) lastClose = Date.now(); tip.removeAttribute('data-show'); tipFor = null; };
+      now ? go() : (tT = setTimeout(go, 100));
+    };
+    const over = (e: PointerEvent) => {
+      const el = (e.target as Element).closest<HTMLElement>('[data-tip]');
+      if (!el || !mine(el) || el === tipFor || e.pointerType === 'touch') return;
+      clearTimeout(tT);
+      const skip = Date.now() - lastClose < 300 || tip.hasAttribute('data-show');
+      tT = setTimeout(() => show(el, skip), skip ? 0 : 400); tipFor = el;
+    };
+    const out = (e: PointerEvent) => { const el = (e.target as Element).closest('[data-tip]'); if (el && mine(el) && !el.contains(e.relatedTarget as Node)) hide(false); };
+    const fin = (e: FocusEvent) => { const el = (e.target as Element).closest<HTMLElement>('[data-tip]'); if (el && mine(el) && el.matches(':focus-visible')) show(el, true); };
+    const fout = (e: FocusEvent) => { if ((e.target as Element).closest('[data-tip]')) hide(true); };
+    const down = () => hide(true);
+    document.addEventListener('pointerover', over); document.addEventListener('pointerout', out);
+    document.addEventListener('focusin', fin); document.addEventListener('focusout', fout);
+    document.addEventListener('pointerdown', down, true);
+    return () => {
+      clearTimeout(tT);
+      document.removeEventListener('pointerover', over); document.removeEventListener('pointerout', out);
+      document.removeEventListener('focusin', fin); document.removeEventListener('focusout', fout);
+      document.removeEventListener('pointerdown', down, true);
+    };
+  }, [mounted]);
+
+  /* ---------- keyboard ---------- */
+  const keyRef = useRef<(e: KeyboardEvent) => void>(() => {});
+  keyRef.current = (e: KeyboardEvent) => {
+    const mod = e.metaKey || e.ctrlKey;
+    const t = e.target as HTMLElement;
+    const typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
+    if (e.key === 'Escape') {
+      if (ps) { e.preventDefault(); closePop(true); return; }
+      if (t === searchRef.current && searchInput) { setSearchInput(''); }
+      return;
+    }
+    if (ps && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+      const n = itemsLen(ps); if (!n) return;
+      if (ps.kind === 'number' && typing) return;
+      if (['text', 'save'].includes(ps.kind)) return;
+      e.preventDefault();
+      const nextI = (ps.active + (e.key === 'ArrowDown' ? 1 : -1) + n) % n;
+      setPs({ ...ps, active: nextI });
+      if (ps.kind !== 'field') requestAnimationFrame(() => popRef.current?.querySelector<HTMLElement>(`[data-nav="${nextI}"]`)?.focus({ preventScroll: true }));
+      return;
+    }
+    if (ps && e.key === 'Enter') {
+      if (ps.kind === 'field') { e.preventDefault(); const k = fieldList(ps)[ps.active]?.key; if (k) pickField(k); return; }
+      if (ps.kind === 'enum') {
+        e.preventDefault();
+        const onItem = !!t.closest?.('[data-nav]');
+        if ((mod || e.shiftKey || !onItem) && ps.draft.vals.length) apply(); else if (onItem) (t as HTMLButtonElement).click();
+        return;
+      }
+      if ((ps.kind === 'number' || ps.kind === 'text') && typing) { e.preventDefault(); apply(); return; }
+      if (ps.kind === 'save' && typing) { e.preventDefault(); saveView(); return; }
+    }
+    if (typing || !shortcuts) return;
+    if (mod && e.key.toLowerCase() === 'z') { if (undoStack.current.length) { e.preventDefault(); undo(); } return; }
+    if (mod || e.altKey) return;
+    if (e.key === 'f' || e.key === 'F') {
+      e.preventDefault();
+      if (ps?.kind === 'field') { closePop(true); return; }
+      openPop(() => addRef.current, 'field', { mode: 'new', instant: true }); return;
+    }
+    if (e.key === '/' && searchRow) { e.preventDefault(); searchRef.current?.focus(); return; }
+    const chip = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('[data-chip]');
+    if ((e.key === 'Backspace' || e.key === 'Delete') && chip && rootRef.current?.contains(chip)) {
+      removeFilter(chip.dataset.chip!);
+      setTimeout(() => (chipsRef.current?.querySelector<HTMLElement>('.seg.v') ?? addRef.current)?.focus(), 0);
+      return;
+    }
+    if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && chipsRef.current?.contains(document.activeElement)) {
+      const all = [...chipsRef.current.querySelectorAll<HTMLElement>('button')];
+      const n = all[all.indexOf(document.activeElement as HTMLElement) + (e.key === 'ArrowRight' ? 1 : -1)];
+      if (n) { e.preventDefault(); n.focus(); }
+    }
+  };
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => keyRef.current(e);
+    document.addEventListener('keydown', h); return () => document.removeEventListener('keydown', h);
+  }, []);
+
+  /* ---------- views ---------- */
+  function saveView() {
+    if (!ps) return;
+    const name = ps.name.trim() || 'Untitled view';
+    const kept = filters.filter(f => !f.incomplete);
+    const v = { name, filters: kept.map(f => ({ ...f })) };
+    setView(v); commit(kept, 0); closePop(); showToast(`Saved “${name}”`); onSaveView?.(v);
+  }
+
+  /* ---------- popover content ---------- */
+  const fieldList = (p: Pop) => fields.filter(f => f.label.toLowerCase().includes(p.q.toLowerCase()));
+  const itemsLen = (p: Pop) => {
+    if (p.kind === 'field') return fieldList(p).length;
+    if (p.kind === 'more') return filters.length - visN;
+    if (p.kind === 'view') return 2;
+    if (p.kind === 'number') return NUM_OPS.length;
+    if (p.kind === 'enum' && p.fid) { const f = filters.find(x => x.id === p.fid); const d = f && F[f.field]; return d && d.type === 'enum' ? d.options.length : 0; }
+    return 0;
+  };
+  const navProps = (i: number, p: Pop) => ({
+    'data-nav': i,
+    'data-on': i === p.active ? '' : undefined,
+    onPointerMove: () => { if (p.active !== i) setPs(x => x && { ...x, active: i }); },
+  });
+  const back = (p: Pop) => p.from === 'field' && (
+    <button className="btn iconbtn back" aria-label="Back" onClick={() => {
+      const f = filters.find(x => x.id === p.fid);
+      goStep({ kind: 'field', q: '', active: Math.max(0, fields.findIndex(x => x.key === f?.field)) }, -1);
+    }}><Icon n="CaretLeft" /></button>
+  );
+
+  function renderStep(p: Pop): ReactNode {
+    if (p.kind === 'field') {
+      const list = fieldList(p);
+      return <>
+        <div className="ps"><label className="search"><Icon n="Search" />
+          <input placeholder="Filter by…" autoComplete="off" value={p.q} aria-label="Find a field"
+            onChange={e => setPs({ ...p, q: e.target.value, active: 0 })} /></label></div>
+        <div className="list top" role="listbox">
+          {list.length ? list.map((d, i) => (
+            <button key={d.key} className="mi" role="option" aria-selected={i === p.active} {...navProps(i, p)} onClick={() => pickField(d.key)}>
+              {d.icon && <Icon n={d.icon} />}{d.label}{d.shortcut && <span className="sc">{d.shortcut}</span>}
+            </button>
+          )) : <div className="live">No field called that</div>}
+        </div>
+      </>;
+    }
+    if (p.kind === 'more') {
+      const hid = filters.slice(visN);
+      return <div className="list">{hid.map((h, i) => (
+        <div className="morerow" key={h.id}>
+          <button className="mi" {...navProps(i, p)} onClick={() => goStep({ kind: kindFor(h), fid: h.id, from: 'more', draft: draftFrom(h), active: 0 }, 1)}>
+            <span style={{ color: 'var(--strong)' }}>{F[h.field].label}</span><span style={{ color: 'var(--t2)' }}>{h.op}</span>{valueLabel(h)}
+          </button>
+          <button className="x" aria-label="Remove filter" onClick={() => removeFilter(h.id)}><Icon n="X" /></button>
+        </div>
+      ))}</div>;
+    }
+    if (p.kind === 'save') {
+      return <>
+        <div className="ph"><span className="t">Save as a view</span></div>
+        <div className="vals" style={{ paddingBottom: 4 }}><label className="search">
+          <input autoComplete="off" value={p.name} aria-label="View name" onChange={e => setPs({ ...p, name: e.target.value })} /></label></div>
+        <div className="live">Saves these filters so anyone can open them in one click.</div>
+        <div className="pf"><span className="hint" /><button className="btn ghost" onClick={() => closePop(true)}>Cancel</button><button className="btn primary" onClick={saveView}>Save view</button></div>
+      </>;
+    }
+    if (p.kind === 'view' && view) {
+      return <div className="list">
+        <button className="mi" aria-checked="true" {...navProps(0, p)} onClick={() => closePop(true)}><Icon n="Bookmark" />{view.name}<Icon n="Check" cls="i ok" /></button>
+        <button className="mi" {...navProps(1, p)} onClick={() => { snapUndo(); setView(null); closePop(); commit([], 0); }}><Icon n="Funnel" />All {noun}</button>
+      </div>;
+    }
+    const f = filters.find(x => x.id === p.fid); if (!f) return null;
+    const d = F[f.field], D = p.draft;
+    if (d.type === 'enum') {
+      const base = results(f.id);
+      return <>
+        <div className="ph">{back(p)}<span className="t">{d.label}</span>
+          <button className="opt" onClick={() => setDraft({ op: D.op === 'is any of' ? 'is none of' : 'is any of' })}>{D.op}</button></div>
+        <div className="list" role="listbox" aria-multiselectable="true">
+          {d.options.map((o, i) => (
+            <button key={o} className="mi" role="option" aria-checked={D.vals.includes(o)} {...navProps(i, p)}
+              onClick={() => setPs({ ...p, active: i, draft: { ...D, vals: D.vals.includes(o) ? D.vals.filter(x => x !== o) : [...D.vals, o] } })}>
+              <span className="cb"><Icon n="Check" cls="" /></span>{o}<span className="ct num">{fmt(base.filter(r => d.get(r) === o).length)}</span>
+            </button>
+          ))}
+        </div>
+        <div className="pf"><span className="hint num">{D.vals.length ? `${D.vals.length} selected` : 'Pick one or more'}</span>
+          <button className="btn ghost" disabled={!D.vals.length} onClick={() => setDraft({ vals: [] })}>Clear</button>
+          <button className="btn primary" disabled={!D.vals.length} onClick={apply}>Apply{D.vals.length ? ` (${D.vals.length})` : ''}</button></div>
+      </>;
+    }
+    if (d.type === 'number') {
+      const a = parseN(D.a), b = parseN(D.b);
+      const ok = a != null && (D.op !== 'between' || (b != null && b >= a));
+      const probe: Filter = { id: '_', field: f.field, op: D.op, a, b };
+      return <>
+        <div className="ph">{back(p)}<span className="t">{d.label}</span></div>
+        <div className="list" role="listbox">{NUM_OPS.map((o, i) => (
+          <button key={o} className="mi" role="option" aria-checked={D.op === o} {...navProps(i, p)} onClick={() => setPs({ ...p, active: i, draft: { ...D, op: o } })}>{o}<Icon n="Check" cls="i ok" /></button>
+        ))}</div>
+        <div className="fl">{D.op === 'between' ? 'Range' : 'Value'}</div>
+        <div className="vals">
+          <label className="search">{d.prefix && <span>{d.prefix}</span>}<input inputMode="numeric" autoComplete="off" value={D.a} placeholder="5,000" aria-label={d.label} onChange={e => setDraft({ a: e.target.value })} /></label>
+          {D.op === 'between' && <><span className="and">and</span><label className="search">{d.prefix && <span>{d.prefix}</span>}<input inputMode="numeric" autoComplete="off" value={D.b} placeholder="50,000" aria-label={`Upper ${d.label.toLowerCase()}`} onChange={e => setDraft({ b: e.target.value })} /></label></>}
+        </div>
+        <div className="live num">{ok ? <>Matches <b>{fmt(results(f.id, probe).length)}</b> {noun}</> : (D.op === 'between' && a != null && b != null ? 'The upper value must be larger' : 'Type a value to see how many match')}</div>
+        <div className="pf"><span className="hint" /><button className="btn ghost" onClick={() => closePop(true)}>Cancel</button><button className="btn primary" disabled={!ok} onClick={apply}>Apply</button></div>
+      </>;
+    }
+    const q = D.q.trim();
+    return <>
+      <div className="ph">{back(p)}<span className="t">{d.label}</span><span className="opt" style={{ cursor: 'default' }}>contains</span></div>
+      <div className="vals" style={{ paddingTop: 2 }}><label className="search"><Icon n="Search" />
+        <input autoComplete="off" value={D.q} placeholder={d.placeholder ?? 'Type to match…'} aria-label={`${d.label} contains`} onChange={e => setDraft({ q: e.target.value })} /></label></div>
+      <div className="live num">{q ? <>Matches <b>{fmt(results(f.id, { id: '_', field: f.field, op: 'contains', q }).length)}</b> {noun}</> : 'Type a value to see how many match'}</div>
+      <div className="pf"><span className="hint" /><button className="btn ghost" onClick={() => closePop(true)}>Cancel</button><button className="btn primary" disabled={!q} onClick={apply}>Apply</button></div>
+    </>;
+  }
+
+  /* ---------- bar ---------- */
+  const hidden = filters.length - visN;
+  const openChip = ps?.fid && ['field', 'enum', 'number', 'text'].includes(ps.kind) ? ps.fid : null;
+  const total = fmt(rows.length);
+
+  return (
+    <div ref={rootRef} className={`ufb ${className}`} style={vars}>
+      <section className="bar" aria-label="Filters">
+        <div className="left">
+          {view && <>
+            <button ref={viewRef} className="btn secondary lead" aria-expanded={ps?.kind === 'view'} onClick={() => (ps?.kind === 'view' ? closePop() : openPop(() => viewRef.current, 'view'))}><Icon n="Bookmark" />{view.name}</button>
+            {dirty && <span className="badge">Edited</span>}
+          </>}
+          {searchRow && <label className="search"><Icon n="Search" />
+            <input ref={searchRef} type="text" placeholder={searchPlaceholder} autoComplete="off" aria-label={searchPlaceholder.replace(/…$/, '')} value={searchInput} onChange={e => setSearchInput(e.target.value)} /></label>}
+          <div ref={chipsRef} className="ufb-chips" role="group" aria-label="Applied filters">
+            {filters.slice(0, visN).map(f => {
+              const d = F[f.field];
+              return (
+                <div key={f.id} data-chip={f.id} className={`chip${f.incomplete ? ' inc' : ''}${openChip === f.id ? ' open' : ''}`}>
+                  <button className="seg f" aria-label={`Change field, ${d.label}`} onClick={() => openPop(chipAnchor(f.id), 'field', { fid: f.id, mode: 'edit' })}>{d.label}</button>
+                  <button className="seg o" aria-label={`Change condition, ${f.op}`} onClick={() => {
+                    if (d.type === 'enum' && !f.incomplete) { snapUndo(); commit(filters.map(x => (x.id === f.id ? { ...x, op: x.op === 'is any of' ? 'is none of' : 'is any of' } : x))); }
+                    else openPop(chipAnchor(f.id), d.type, { fid: f.id });
+                  }}>{f.op}</button>
+                  <button className="seg v num" aria-label={`Change value, ${valueLabel(f)}`} onClick={() => openPop(chipAnchor(f.id), d.type, { fid: f.id })}>{valueLabel(f)}</button>
+                  <button className="x" aria-label={`Remove ${d.label} filter`} data-tip="Remove filter" data-key="⌫" onClick={() => removeFilter(f.id)}><Icon n="X" /></button>
+                </div>
+              );
+            })}
+            {hidden > 0 && <button ref={moreRef} className="btn ghost" onClick={() => openPop(() => moreRef.current, 'more')}>+{hidden} more</button>}
+          </div>
+          {filters.length
+            ? <button ref={addRef} className="btn iconbtn secondary" aria-label="Add filter" data-tip="Add filter" data-key={shortcuts ? 'F' : undefined}
+                onClick={() => (ps?.kind === 'field' && ps.mode === 'new' ? closePop() : openPop(() => addRef.current, 'field', { mode: 'new' }))}><Icon n="Plus" /></button>
+            : <><button ref={addRef} className="btn secondary lead" onClick={() => (ps?.kind === 'field' ? closePop() : openPop(() => addRef.current, 'field', { mode: 'new' }))}><Icon n="Funnel" />Filter</button>{shortcuts && <kbd className="kbd">F</kbd>}</>}
+        </div>
+        <div className="right">
+          <div className="count num" aria-live="polite">
+            {count.mode === 'plain' && <span>{total} {noun}</span>}
+            {count.mode === 'wait' && <><span className="spin" aria-hidden="true" /><span>Counting…</span></>}
+            {count.mode === 'num' && <><Odometer text={fmt(count.value)} /><span>of {total}</span><span className="sr">{fmt(count.value)} of {total} {noun}</span></>}
+          </div>
+          {dirty ? <>
+            <button className="btn ghost" onClick={() => commit(view!.filters.map(f => ({ ...f })))}>Discard</button>
+            <button className="btn primary" onClick={() => { setView({ ...view!, filters: filters.filter(f => !f.incomplete).map(f => ({ ...f })) }); showToast('View updated'); }}>Update view</button>
+          </> : !view && (filters.length || search) ? <>
+            <button className="btn ghost" onClick={clearAll}>Clear</button>
+            <button ref={saveRef} className="btn secondary lead" disabled={!active.length} onClick={() => {
+              const g = active[0]; openPop(() => saveRef.current, 'save', { name: g ? `${F[g.field].label}: ${valueLabel(g).replace(/[“”]/g, '')}` : 'My view' });
+            }}><Icon n="Bookmark" />Save view</button>
+          </> : null}
+        </div>
+      </section>
+
+      {mounted && createPortal(
+        <div ref={layerRef} className="ufb" style={vars}>
+          <div ref={popRef} className="pop" role="dialog" aria-label="Filter" data-open={ps ? '' : undefined} data-instant={ps?.instant ? '' : undefined}
+            style={{ width: shown?.kind === 'more' ? 320 : 280 }}>
+            <div ref={stageRef} className="stage">
+              {shown && <div key={shown.step} className={`step${ps && ps.dir === 1 ? ' from-r' : ps && ps.dir === -1 ? ' from-l' : ''}`}>{renderStep(shown)}</div>}
+            </div>
+          </div>
+          <div ref={toastRef} className="toast" role="status" data-show={toast ? '' : undefined}>
+            <span className="msg">{toast?.msg}</span>
+            <button className="btn secondary lead" onClick={undo}><Icon n="Undo" />Undo</button>
+            {shortcuts && <kbd className="kbd">⌘Z</kbd>}
+          </div>
+          <div ref={tipRef} className="tip" role="tooltip" />
+        </div>,
+        document.body,
+      )}
+    </div>
+  );
+}
+
+export default FilterBar;

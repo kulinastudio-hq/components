@@ -1,0 +1,144 @@
+import { type CSSProperties, type ReactNode } from 'react';
+import './tx-status.css';
+
+/* ---------------------------------------------------------------------------
+   Transaction status
+   Follows a transfer from signature to delivery: twelve blocks fill as it
+   confirms, each step gets a time, and every outcome says what happened to
+   the money.
+
+   <TxStatus />   → the card. It only draws what you pass in: feed it the
+                    status and confirmation count from your node or indexer.
+   No dependencies besides React. Icons are Phosphor, inlined.
+--------------------------------------------------------------------------- */
+
+const SHIELD = '<path d="M40,114.79V56a8,8,0,0,1,8-8H208a8,8,0,0,1,8,8v58.77c0,84.18-71.31,112.07-85.54,116.8a7.54,7.54,0,0,1-4.92,0C111.31,226.86,40,199,40,114.79Z"/>';
+const I = {
+  Check: '<polyline points="40 144 96 200 224 72"/>',
+  CheckCircle: '<circle cx="128" cy="128" r="96"/><polyline points="88 136 112 160 168 104"/>',
+  XCircle: '<circle cx="128" cy="128" r="96"/><line x1="160" y1="96" x2="96" y2="160"/><line x1="160" y1="160" x2="96" y2="96"/>',
+  X: '<line x1="200" y1="56" x2="56" y2="200"/><line x1="200" y1="200" x2="56" y2="56"/>',
+  CircleNotch: '<path d="M168,40a97,97,0,0,1,56,88,96,96,0,0,1-192,0A97,97,0,0,1,88,40"/>',
+  Info: '<circle cx="128" cy="128" r="96"/><polyline points="120 120 128 120 128 176 136 176"/><circle class="f" cx="124" cy="84" r="12"/>',
+  ShieldCheck: SHIELD + '<polyline points="88 136 112 160 168 104"/>',
+} as const;
+const Icon = ({ n, cls = 'i' }: { n: keyof typeof I; cls?: string }) => (
+  <svg className={cls} viewBox="0 0 256 256" aria-hidden="true" dangerouslySetInnerHTML={{ __html: I[n] }} />
+);
+
+export type TxState = 'confirming' | 'confirmed' | 'failed' | 'cancelled';
+export type TxStatusProps = {
+  status: TxState;
+  /** confirmations so far */
+  blocks: number;
+  /** confirmations before the transfer counts as final */
+  total?: number;
+  amount: string;
+  fiat: string;
+  fee: string;
+  recipient: string;
+  network: { name: string; /** the network's logo, e.g. a web3icons SVG */ icon?: ReactNode; letter?: string; color?: string };
+  token?: { /** the token's logo, e.g. a web3icons SVG */ icon?: ReactNode; letter?: string; color?: string };
+  /** already formatted, e.g. "10:42:08" */
+  times?: { signed?: string; submitted?: string; ended?: string };
+  /** seconds left while confirming, seconds taken once confirmed */
+  seconds?: number;
+  hash?: string;
+  explorerUrl?: string;
+  /** shown under "Failed" and "Cancelled"; say where the money is */
+  reason?: string;
+  spedUp?: boolean;
+  onSpeedUp?: () => void;
+  onCancel?: () => void;
+  onRetry?: () => void;
+  onDone?: () => void;
+  onDetails?: () => void;
+  speedUpLabel?: string;
+  retryLabel?: string;
+  accent?: string;
+  onAccent?: string;
+};
+
+const TONE: Record<TxState, string> = { confirming: 'var(--amber)', confirmed: 'var(--green)', failed: 'var(--red)', cancelled: 'var(--t4)' };
+
+export function TxStatus({
+  status, blocks, total = 12, amount, fiat, fee, recipient, network, token, times = {}, seconds, hash, explorerUrl, reason,
+  spedUp, onSpeedUp, onCancel, onRetry, onDone, onDetails, speedUpLabel = 'Speed up', retryLabel = 'Retry', accent, onAccent,
+}: TxStatusProps) {
+  const vars = { ...(accent ? { '--accent': accent } : {}), ...(onAccent ? { '--on-accent': onAccent } : {}) } as CSSProperties;
+  const t = (v?: string) => v ?? '—';
+  const dot = <i className="dot" />;
+  const steps: [string, ReactNode, string, string][] = [
+    ['done', <Icon n="CheckCircle" />, 'Signed in wallet', t(times.signed)],
+    ['done', <Icon n="CheckCircle" />, `Submitted to ${network.name}`, t(times.submitted)],
+    {
+      confirming: ['active', <Icon n="CircleNotch" cls="i spin" />, 'Confirming', seconds != null ? `~${seconds} sec left` : '—'],
+      confirmed: ['done', <Icon n="CheckCircle" />, 'Confirmed', t(times.ended)],
+      failed: ['fail', <Icon n="XCircle" />, 'Failed while confirming', t(times.ended)],
+      cancelled: ['stop', <Icon n="XCircle" />, 'Cancelled by you', t(times.ended)],
+    }[status] as [string, ReactNode, string, string],
+    status === 'confirmed' ? ['done', <Icon n="CheckCircle" />, 'Delivered', t(times.ended)]
+      : ['todo', dot, status === 'confirming' ? 'Delivered' : 'Not delivered', '—'],
+  ];
+  const info = {
+    confirming: ['blue', 'Info', 'Safe to close this window', 'We’ll notify you when it lands.'],
+    confirmed: ['green', 'Check', `Delivered in ${seconds ?? 0} seconds`, ''],
+    failed: ['green', 'ShieldCheck', `Your ${amount} is safe`, reason ?? 'It never left your wallet.'],
+    cancelled: ['green', 'ShieldCheck', `Your ${amount} stayed in your wallet`, reason ?? 'Cancelling replaced the transfer.'],
+  }[status] as [string, keyof typeof I, string, string];
+  const explorer = explorerUrl && <a className="btn secondary" href={explorerUrl} target="_blank" rel="noopener noreferrer">Explorer</a>;
+
+  return (
+    <div className="uts" style={vars}>
+      <section className="card" aria-label="Transaction status">
+        <div className="hd">
+          <h2>{status === 'confirmed' ? 'Sent' : status === 'cancelled' ? 'Not sent' : 'Sending'}</h2>
+          {status === 'confirming' && <span className="pill amber"><i className="dt" />Pending</span>}
+          {status === 'confirmed' && <span className="pill green"><Icon n="Check" />Delivered</span>}
+          {status === 'failed' && <span className="pill red"><Icon n="X" />Failed</span>}
+          {status === 'cancelled' && <span className="pill"><Icon n="X" />Cancelled</span>}
+        </div>
+        <div className="panel">
+          <div className="sec rw">
+            <span className="coin" style={{ '--c': token?.color ?? 'var(--blue)' } as CSSProperties}>{token?.icon ?? token?.letter ?? '$'}</span>
+            <div className="gr">
+              <span className="t">{amount}</span>
+              <span className="s to">to {recipient} on<span className="coin sm" style={{ '--c': network.color } as CSSProperties}>{network.icon ?? network.letter ?? network.name[0]}</span>{network.name}</span>
+            </div>
+            <div className="val num"><span className="t">{fiat}</span><span className="s">fee {fee}</span></div>
+          </div>
+          <div className="sec prog">
+            <div className="lb">
+              <b>{{ confirming: `Confirming on ${network.name}`, confirmed: `Confirmed on ${network.name}`, failed: `Stopped at block ${blocks}`, cancelled: 'Cancelled before confirming' }[status]}</b>
+              <span className={`num${status === 'failed' ? ' bad' : ''}`}>{status === 'failed' ? 'Ran out of gas' : status === 'cancelled' ? 'Replaced by you' : `${blocks} of ${total} blocks`}</span>
+            </div>
+            <div className="blocks" role="progressbar" aria-label="Block confirmations" aria-valuemin={0} aria-valuemax={total} aria-valuenow={blocks} style={{ '--c': TONE[status] } as CSSProperties}>
+              {Array.from({ length: total }, (_, i) => <i key={i} className={i < blocks ? 'on' : undefined} />)}
+            </div>
+            <ol className="steps">
+              {steps.map(([k, icon, label, time]) => <li key={label} className={k}>{icon}<span>{label}</span><time>{time}</time></li>)}
+            </ol>
+          </div>
+          <div className="sec rw">
+            <span className={`tile ${info[0]}`}><Icon n={info[1]} /></span>
+            <div className="gr nt"><b>{info[2]}</b><span className="s">{status === 'confirmed' && hash ? <>Tx <span className="mono">{hash}</span></> : info[3]}</span></div>
+          </div>
+        </div>
+        <div className="ft">
+          {status === 'confirming' && <>
+            <button className="btn ghost" onClick={onCancel}>Cancel</button>
+            <button className="btn secondary" disabled={spedUp} onClick={onSpeedUp}>{spedUp ? 'Sped up' : speedUpLabel}</button>
+          </>}
+          {status === 'confirmed' && <>{explorer}<button className="btn primary" onClick={onDone}>Done</button></>}
+          {status === 'failed' && <>
+            <button className="btn secondary" onClick={onDetails}>View details</button>
+            <button className="btn primary" onClick={onRetry}>{retryLabel}</button>
+          </>}
+          {status === 'cancelled' && <>{explorer}<button className="btn primary" onClick={onRetry}>Send again</button></>}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+export default TxStatus;

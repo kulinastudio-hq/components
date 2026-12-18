@@ -1,0 +1,154 @@
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
+import './referral-rewards.css';
+
+/* ---------------------------------------------------------------------------
+   Referral rewards
+   A referral card that shows the reward and how far away it is, friend by
+   friend. Copying the link and inviting by email both happen in place, and
+   the main button turns into Claim the moment the reward is earned.
+
+   <ReferralRewards />   → the card. You own the friends list and the
+                           requests; it draws progress, errors and states.
+   No dependencies besides React. Icons are Phosphor, inlined.
+--------------------------------------------------------------------------- */
+
+const I = {
+  link: '<line x1="96" y1="160" x2="160" y2="96"/><path d="M112,76.11l30.06-30a48,48,0,0,1,67.88,67.88L179.88,144"/><path d="M76.11,112l-30,30.06a48,48,0,0,0,67.88,67.88L144,179.88"/>',
+  check: '<polyline points="40 144 96 200 224 72"/>',
+  checkCircle: '<circle cx="128" cy="128" r="96"/><polyline points="88 136 112 160 168 104"/>',
+  clock: '<circle cx="128" cy="128" r="96"/><polyline points="128 72 128 128 184 128"/>',
+  gift: '<rect x="32" y="80" width="192" height="48" rx="8"/><path d="M208,128v72a8,8,0,0,1-8,8H56a8,8,0,0,1-8-8V128"/><line x1="128" y1="80" x2="128" y2="208"/><path d="M128,80S110.4,32,84,32a24,24,0,0,0,0,48Z"/><path d="M128,80s17.6-48,44-48a24,24,0,0,1,0,48Z"/>',
+  notch: '<path d="M168,40a97,97,0,0,1,56,88,96,96,0,0,1-192,0A97,97,0,0,1,88,40"/>',
+} as const;
+const Icon = ({ n, cls = 'i' }: { n: keyof typeof I; cls?: string }) => (
+  <svg className={cls} viewBox="0 0 256 256" aria-hidden="true" dangerouslySetInnerHTML={{ __html: I[n] }} />
+);
+
+export type ReferredFriend = { name: string; status: 'joined' | 'invited'; /** when they joined, e.g. "Dec 9" */ date?: string };
+export type ReferralRewardsProps = {
+  /** shown without the protocol, e.g. "lumen.app/r/alex-7k2x" */
+  link: string;
+  /** friends needed for the reward */
+  goal: number;
+  friends: ReferredFriend[];
+  /** e.g. "1 month of Pro" */
+  reward: string;
+  /** what the friend gets, e.g. "20% off their first month" */
+  friendReward: string;
+  /** label for the claim button, e.g. "Claim free month" */
+  claimLabel?: string;
+  /** line shown after claiming, e.g. "Your next bill moves to Feb 4." */
+  claimedDetail?: string;
+  claimed?: boolean;
+  /** which request is running, if any */
+  busy?: 'claim' | 'send' | null;
+  /** return true when the invite went out; throw or return a string to show it as the error */
+  onInvite: (email: string) => Promise<true | string>;
+  onClaim: () => void;
+  /** called after the link was copied */
+  onCopied?: () => void;
+  accent?: string;
+  onAccent?: string;
+};
+
+const SLOT = ['First friend', 'Second friend', 'Third friend', 'Fourth friend', 'Fifth friend'];
+
+export function ReferralRewards({ link, goal, friends, reward, friendReward, claimLabel = 'Claim reward', claimedDetail = '', claimed, busy, onInvite, onClaim, onCopied, accent, onAccent }: ReferralRewardsProps) {
+  const vars = { ...(accent ? { '--accent': accent } : {}), ...(onAccent ? { '--on-accent': onAccent } : {}) } as CSSProperties;
+  const [open, setOpen] = useState(false);
+  const [email, setEmail] = useState('');
+  const [error, setError] = useState('');
+  const [copied, setCopied] = useState(false);
+  const input = useRef<HTMLInputElement>(null), fold = useRef<HTMLDivElement>(null), linkEl = useRef<HTMLSpanElement>(null), timer = useRef(0);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  /* inert keeps the hidden field out of the tab order while the invite row is closed */
+  useEffect(() => { if (fold.current) fold.current.inert = !open; if (open) input.current?.focus(); }, [open]);
+
+  const n = friends.filter(f => f.status === 'joined').length;
+  const state = claimed ? 'claimed' : n >= goal ? 'ready' : n ? 'some' : 'none';
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText('https://' + link);
+      setCopied(true); clearTimeout(timer.current); timer.current = window.setTimeout(() => setCopied(false), 2000); onCopied?.();
+    } catch {
+      /* no clipboard here: select the link so it can be copied by hand */
+      const r = document.createRange(); if (linkEl.current) { r.selectNodeContents(linkEl.current); getSelection()?.removeAllRanges(); getSelection()?.addRange(r); }
+    }
+  };
+  const send = async (e: FormEvent) => {
+    e.preventDefault(); const v = email.trim();
+    const bad = !v ? 'Enter an email address.' : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? 'That does not look like an email address.'
+      : friends.some(f => f.name.toLowerCase() === v.toLowerCase()) ? 'You already invited this person.' : '';
+    if (bad) { setError(bad); input.current?.focus(); return; }
+    setError('');
+    const res = await onInvite(v).catch(() => 'The invite could not be sent. Try again.');
+    if (res === true) { setEmail(''); setOpen(false); } else { setError(res); input.current?.focus(); }
+  };
+
+  const note = state === 'claimed' ? { tone: 'green', icon: 'checkCircle' as const, a: `${reward} added`, b: claimedDetail }
+    : state === 'ready' ? { tone: 'green', icon: 'gift' as const, a: `You earned ${reward}`, b: 'Claim it now or save it for a later bill.' }
+    : { tone: 'purple', icon: 'gift' as const, a: `${reward} at ${goal} friends`, b: `Each friend gets ${friendReward}.` };
+
+  return (
+    <div className="usr" style={vars}>
+      <section className="card" aria-label="Refer friends">
+        <div className="hd">
+          <h2>Refer friends</h2>
+          <span className={`pill ${state === 'some' ? 'blue' : state === 'ready' ? 'green' : 'nd'}`}>
+            {(state === 'ready' || state === 'some') && <i className="dt" />}{state === 'ready' ? 'Reward ready' : state === 'claimed' ? 'Reward claimed' : `${n} of ${goal} joined`}
+          </span>
+        </div>
+        <div className="panel">
+          <div className="sec rw">
+            <span className="tile"><Icon n="link" /></span>
+            <div className="gr"><span className="s">Your link</span><span className="lnk" ref={linkEl}>{link}</span></div>
+            <span className={`cp${copied ? ' on' : ''}`} role="status"><Icon n="check" /><span>{copied ? 'Copied' : ''}</span></span>
+          </div>
+          <div className={`fold${open ? ' open' : ''}`} id="rr-invite">
+            <div ref={fold}>
+              <div className="invw">
+                <form className="inv" onSubmit={send} noValidate>
+                  <label className="sr" htmlFor="rr-email">Friend's email</label>
+                  <input id="rr-email" ref={input} type="email" inputMode="email" autoComplete="off" placeholder="friend@email.com" value={email}
+                    aria-invalid={!!error} aria-describedby={error ? 'rr-err' : undefined} onChange={e => { setEmail(e.target.value); if (error) setError(''); }} />
+                  <button className="btn primary" disabled={busy === 'send'}>{busy === 'send' ? <><Icon n="notch" cls="i spin" />Sending</> : 'Send invite'}</button>
+                </form>
+                {error && <p className="err" id="rr-err">{error}</p>}
+              </div>
+            </div>
+          </div>
+          <div className="sec prog">
+            <div className="lb"><b>Next reward</b><span className="num">{n >= goal ? `${n} joined` : `${goal - n} to go`}</span></div>
+            <div className="segs" role="progressbar" aria-label="Friends joined" aria-valuemin={0} aria-valuemax={goal} aria-valuenow={Math.min(n, goal)}>
+              {Array.from({ length: goal }, (_, i) => <i key={i} className={i < n ? 'on' : undefined} />)}
+            </div>
+            <ul className="steps">
+              {friends.map(f => f.status === 'joined'
+                ? <li className="ok" key={f.name}><Icon n="checkCircle" cls="i pop" /><span className="x">{f.name} joined</span><time>{f.date}</time></li>
+                : <li className="wait" key={f.name}><Icon n="clock" /><span className="x">{f.name} invited</span><time>Pending</time></li>)}
+              {Array.from({ length: Math.max(0, goal - friends.length) }, (_, i) => (
+                <li className="todo" key={i}><i className="dot" /><span className="x">{SLOT[friends.length + i] ?? 'Another friend'}</span><time>—</time></li>
+              ))}
+            </ul>
+          </div>
+          <div className="sec rw swap" key={state === 'some' ? 'none' : state}>
+            <span className={`tile ${note.tone}`}><Icon n={note.icon} /></span>
+            <div className="gr nt"><b>{note.a}</b><span className="s">{note.b}</span></div>
+          </div>
+        </div>
+        <div className="ft">
+          <button className="btn secondary" aria-expanded={open} aria-controls="rr-invite" disabled={!!busy} onClick={() => { setOpen(o => !o); setError(''); }}>
+            {state === 'ready' || state === 'claimed' ? 'Invite more' : 'Invite by email'}
+          </button>
+          {state === 'ready'
+            ? busy === 'claim' ? <button className="btn primary" disabled><Icon n="notch" cls="i spin" />Claiming</button>
+              : <button className="btn primary" onClick={onClaim}>{claimLabel}</button>
+            : <button className="btn primary" onClick={copy}>Copy link</button>}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+export default ReferralRewards;

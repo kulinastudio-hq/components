@@ -1,0 +1,151 @@
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import './streak-goal.css';
+
+/* ---------------------------------------------------------------------------
+   Streak and daily goal
+   A streak card that is honest about where you stand. It shows this week day
+   by day, warns only when the streak is really at risk, lets a freeze cover a
+   missed day, and treats a broken streak as a fresh start.
+
+   <StreakGoal />   → the card. It only draws the status you pass in, so your
+                      own rules decide what counts as a day.
+   No dependencies besides React. Icons are Phosphor, inlined.
+--------------------------------------------------------------------------- */
+
+const I = {
+  fire: '<path d="M128,24s72,52,72,124a72,72,0,0,1-144,0c0-25.6,12.8-49.6,30.4-66.4,0,0,8,22.4,25.6,30.4C120,88,128,56,128,24Z"/><path d="M128,220a28,28,0,0,1-28-28c0-20,28-40,28-40s28,20,28,40A28,28,0,0,1,128,220Z"/>',
+  clock: '<circle cx="128" cy="128" r="96"/><polyline points="128 72 128 128 184 128"/>',
+  snowflake: '<line x1="128" y1="24" x2="128" y2="232"/><polyline points="104 44 128 68 152 44"/><polyline points="104 212 128 188 152 212"/><line x1="37.9" y1="76" x2="218.1" y2="180"/><polyline points="43.2 106.8 76 98 67.2 65.2"/><polyline points="188.8 190.8 180 158 212.8 149.2"/><line x1="37.9" y1="180" x2="218.1" y2="76"/><polyline points="67.2 190.8 76 158 43.2 149.2"/><polyline points="212.8 106.8 180 98 188.8 65.2"/>',
+  undo: '<polyline points="24 56 24 104 72 104"/><path d="M67.59,192A88,88,0,1,0,65.77,65.77L24,104"/>',
+  gift: '<rect x="32" y="80" width="192" height="48" rx="8"/><path d="M208,128v72a8,8,0,0,1-8,8H56a8,8,0,0,1-8-8V128"/><line x1="128" y1="80" x2="128" y2="208"/><path d="M128,80S110.4,32,84,32a24,24,0,0,0,0,48Z"/><path d="M128,80s17.6-48,44-48a24,24,0,0,1,0,48Z"/>',
+  check: '<polyline points="40 144 96 200 224 72"/>',
+  x: '<line x1="200" y1="56" x2="56" y2="200"/><line x1="200" y1="200" x2="56" y2="56"/>',
+  notch: '<path d="M168,40a97,97,0,0,1,56,88,96,96,0,0,1-192,0A97,97,0,0,1,88,40"/>',
+} as const;
+type IconName = keyof typeof I;
+const Icon = ({ n, cls = 'i' }: { n: IconName; cls?: string }) => (
+  <svg className={cls} viewBox="0 0 256 256" aria-hidden="true" dangerouslySetInnerHTML={{ __html: I[n] }} />
+);
+
+/** open: not done yet · risk: the day is nearly over · done · frozen: a freeze covered yesterday
+    covered: a freeze covers today · ended: the streak broke · reward: a reward is waiting */
+export type StreakStatus = 'open' | 'risk' | 'done' | 'frozen' | 'covered' | 'ended' | 'reward';
+export type StreakDay = 'done' | 'frozen' | 'missed' | null;
+export type StreakGoalProps = {
+  status: StreakStatus;
+  /** Monday to Sunday */
+  week: StreakDay[];
+  /** index of today in `week`, 0 = Monday */
+  today: number;
+  streak: number;
+  best: number;
+  /** length of the streak that just ended */
+  lastRun?: number;
+  freezes: number;
+  /** the day a freeze covered, e.g. "Friday" */
+  missedDay?: string;
+  /** hours left today, shown in the at-risk state */
+  hoursLeft?: number;
+  /** the next reward: streak length and what it pays, e.g. { at: 14, prize: "100 credits" } */
+  next: { at: number; prize: string };
+  /** the reward waiting to be claimed, e.g. "100 credits" */
+  prize?: string;
+  /** which request is running, if any */
+  busy?: 'lesson' | 'claim' | null;
+  onStart: () => void;
+  onFreeze?: () => void;
+  onClaim?: () => void;
+  onLater?: () => void;
+  onMore?: () => void;
+  onCalendar?: () => void;
+  onHistory?: () => void;
+  accent?: string;
+  onAccent?: string;
+};
+
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], LONG = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const days = (n: number) => `${n} day${n === 1 ? '' : 's'}`;
+
+/* numbers count to their new value instead of jumping */
+function Roll({ n }: { n: number }) {
+  const [shown, setShown] = useState(n);
+  const from = useRef(n);
+  useEffect(() => {
+    const a = from.current; from.current = n;
+    if (a === n || matchMedia('(prefers-reduced-motion:reduce)').matches) { setShown(n); return; }
+    let id = 0; const t0 = performance.now();
+    const step = (t: number) => { const p = Math.min(1, (t - t0) / 400), e = 1 - Math.pow(1 - p, 3); setShown(Math.round(a + (n - a) * e)); if (p < 1) id = requestAnimationFrame(step); };
+    id = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(id);
+  }, [n]);
+  return <>{shown}</>;
+}
+
+export function StreakGoal({ status, week, today, streak, best, lastRun = 0, freezes, missedDay = 'a day', hoursLeft = 3, next, prize = '', busy, onStart, onFreeze, onClaim, onLater, onMore, onCalendar, onHistory, accent, onAccent }: StreakGoalProps) {
+  const vars = { ...(accent ? { '--accent': accent } : {}), ...(onAccent ? { '--on-accent': onAccent } : {}) } as CSSProperties;
+  type Btn = { kind: 'primary' | 'secondary'; label: string; on?: () => void; act?: 'lesson' | 'claim'; spin?: string; off?: boolean };
+  const cal: Btn = { kind: 'secondary', label: 'View calendar', on: onCalendar };
+  const start = (kind: Btn['kind']): Btn => ({ kind, label: 'Start lesson', on: onStart, act: 'lesson', spin: 'Starting' });
+  type View = { pill: [string, string, boolean?]; note: [string, IconName, string, string]; ft: [Btn, Btn] };
+  const V: Record<StreakStatus, View> = {
+    open: { pill: ['nd', 'Not done yet'], note: ['blue', 'fire', 'Today’s lesson is open', 'Five minutes keeps your streak going.'], ft: [cal, start('primary')] },
+    risk: { pill: ['amber', 'Ends at midnight', true], note: ['amber', 'clock', `${hoursLeft} hour${hoursLeft === 1 ? '' : 's'} left to keep your streak`, 'One 5-minute lesson is enough.'],
+      ft: [freezes ? { kind: 'secondary', label: 'Use a freeze', on: onFreeze } : { kind: 'secondary', label: 'No freezes left', off: true }, start('primary')] },
+    done: { pill: ['green', 'Done today', true], note: ['green', 'fire', 'Done for today', `Come back tomorrow to make it ${streak + 1}.`], ft: [cal, { kind: 'secondary', label: 'Practise more', on: onMore }] },
+    frozen: { pill: ['sky', 'Freeze used', true], note: ['sky', 'snowflake', 'A freeze saved your streak', `You missed ${missedDay}. ${freezes ? `${freezes} freeze${freezes === 1 ? '' : 's'} left.` : 'That was your last freeze.'}`], ft: [cal, start('primary')] },
+    covered: { pill: ['sky', 'Freeze used', true], note: ['sky', 'snowflake', 'Today is covered', 'Your streak is safe. A lesson still counts.'], ft: [cal, start('secondary')] },
+    ended: { pill: ['red', 'Streak ended', true], note: ['blue', 'undo', 'Start again today', `Your ${lastRun}-day run is saved in your history.`], ft: [{ kind: 'secondary', label: 'View history', on: onHistory }, start('primary')] },
+    reward: { pill: ['purple', 'Reward unlocked', true], note: ['purple', 'gift', `${streak} days in a row: ${prize}`, 'Claim it now. It goes straight to your balance.'],
+      ft: [{ kind: 'secondary', label: 'Later', on: onLater }, { kind: 'primary', label: `Claim ${prize}`, on: onClaim, act: 'claim', spin: 'Claiming' }] },
+  };
+  const v = V[status];
+
+  return (
+    <div className="usr" style={vars}>
+      <section className="card" aria-label="Streak">
+        <div className="hd"><h2>Streak</h2><span className={`pill ${v.pill[0]}`}>{v.pill[2] && <i className="dt" />}{v.pill[1]}</span></div>
+        <div className="panel">
+          <div className="sec tot">
+            <div className="amt num"><b><Roll n={streak} /></b><span>{streak === 1 ? ' day' : ' days'}</span></div>
+            <span className="s">Best streak {days(best)}{status === 'ended' && lastRun ? ` · Last run ${days(lastRun)}` : ''}</span>
+          </div>
+          <div className="sec prog">
+            <div className="lb"><b>This week</b><span className="num">{week.filter(d => d === 'done').length} of 7 days</span></div>
+            <ol className="week">
+              {DAYS.map((d, i) => {
+                const k = week[i], now = i === today;
+                const what = k === 'done' ? 'done' : k === 'frozen' ? 'covered by a freeze' : k === 'missed' ? 'missed' : now ? 'not done yet' : 'coming up';
+                return (
+                  <li key={d} className={`day ${k ?? ''}${now ? ' now' : ''}${now && !k && status === 'risk' ? ' risk' : ''}`} aria-label={`${LONG[i]}${now ? ', today' : ''}: ${what}`}>
+                    <span className="cir">{k === 'done' ? <Icon n="check" cls="i pop" /> : k === 'frozen' ? <Icon n="snowflake" cls="i pop" /> : k === 'missed' ? <Icon n="x" /> : now ? <i className="pt" /> : null}</span>
+                    <span>{d}</span>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+          <div className={`fold${status === 'reward' ? '' : ' open'}`}><div>
+            <div className="sec prog">
+              <div className="lb"><b>Next up</b></div>
+              <ul className="steps">
+                {status !== 'ended' && <li className="fz"><Icon n="snowflake" /><span className="x">Freezes left</span><b className="num">{freezes}</b></li>}
+                <li className="gf"><Icon n="gift" /><span className="x">Reward at {next.at} days</span><b className="num">{next.prize}</b></li>
+              </ul>
+            </div>
+          </div></div>
+          <div className="sec rw swap" key={status}>
+            <span className={`tile ${v.note[0]}`}><Icon n={v.note[1]} /></span>
+            <div className="gr nt"><b>{v.note[2]}</b><span className="s">{v.note[3]}</span></div>
+          </div>
+        </div>
+        <div className="ft">
+          {v.ft.map(b => busy && busy === b.act
+            ? <button key={b.label} className={`btn ${b.kind}`} disabled><Icon n="notch" cls="i spin" />{b.spin}</button>
+            : <button key={b.label} className={`btn ${b.kind}`} onClick={b.on} disabled={!!busy || b.off}>{b.label}</button>)}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+export default StreakGoal;

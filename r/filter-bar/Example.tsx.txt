@@ -1,0 +1,61 @@
+import { useState } from 'react';
+import { FilterBar, type Field } from './FilterBar';
+
+/* Sample data: 1,240 invoices. Replace with your own rows. */
+type Invoice = { id: string; customer: string; amount: number; status: string; due: Date; dueIn: number; owner: string };
+
+const CUSTOMERS = ['Northwind Traders', 'Blue Oak Coffee', 'Harbor & Pine Realty', 'Summit Fitness', 'Lumen Skincare', 'Cedar Ridge Homes', 'Ironhorse Brewing', 'Pacific Wave Surf', 'Kite & Key Studio', 'Saffron Table', 'Monsoon Logistics', 'Granite Labs', 'Tidewater Clinic', 'Juniper Books', 'Halcyon Hotels', 'Copperline Electric', 'Marigold Events', 'Stonefruit Farms', 'Verde Architects', 'Atlas Freight', 'Paper Lantern Co.', 'Orbit Analytics', 'Wildflower Bakery', 'Quarry Hill School'];
+const OWNERS = ['Aisha K.', 'Marco R.', 'Priya S.', 'Omar F.'];
+let seed = 11;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const INVOICES: Invoice[] = Array.from({ length: 1240 }, (_, i) => {
+  const r = rnd();
+  const status = r < 0.42 ? 'Paid' : r < 0.58 ? 'Overdue' : r < 0.8 ? 'Sent' : r < 0.95 ? 'Draft' : 'Void';
+  const dueIn = status === 'Overdue' ? -Math.ceil(rnd() * 60) : status === 'Paid' ? Math.round(rnd() * 90 - 75) : Math.ceil(rnd() * 75);
+  const amount = Math.round((rnd() ** 2.4 * 1180000 + 4000) / 50) * 50;
+  return { id: 'INV-' + (3240 - i), customer: CUSTOMERS[Math.floor(rnd() * CUSTOMERS.length)], amount, status, dueIn, due: new Date(2026, 11, 17 + dueIn), owner: OWNERS[Math.floor(rnd() * 4)] };
+});
+
+const dueBucket = (r: Invoice) => (r.dueIn < 0 ? 'Past due date' : r.dueIn <= 7 ? 'This week' : r.dueIn <= 30 ? 'Next 30 days' : 'Later');
+
+/* Describe each field once: its type decides the editor (checkbox list, number range or text match). */
+const FIELDS: Field<Invoice>[] = [
+  { key: 'status', label: 'Status', icon: 'CheckCircle', shortcut: 'S', type: 'enum', options: ['Paid', 'Overdue', 'Sent', 'Draft', 'Void'], get: r => r.status },
+  { key: 'amount', label: 'Amount', icon: 'Tag', shortcut: 'A', type: 'number', prefix: '₹', format: n => '₹' + n.toLocaleString('en-IN'), get: r => r.amount },
+  { key: 'due', label: 'Due date', icon: 'Calendar', shortcut: 'D', type: 'enum', options: ['Past due date', 'This week', 'Next 30 days', 'Later'], get: dueBucket },
+  { key: 'customer', label: 'Customer', icon: 'User', shortcut: 'C', type: 'text', placeholder: 'e.g. Coffee', get: r => r.customer },
+  { key: 'owner', label: 'Owner', icon: 'UserPlus', shortcut: 'O', type: 'enum', options: OWNERS, get: r => r.owner },
+];
+
+export default function Example() {
+  const [shown, setShown] = useState<Invoice[]>(INVOICES);
+  return (
+    <div style={{ maxWidth: 1240, margin: '0 auto', padding: 24 }}>
+      <FilterBar
+        rows={INVOICES}
+        fields={FIELDS}
+        noun="invoices"
+        locale="en-IN"
+        searchPlaceholder="Search invoices…"
+        searchRow={(r, q) => (r.id + ' ' + r.customer).toLowerCase().includes(q.toLowerCase())}
+        defaultFilters={[
+          { field: 'status', op: 'is any of', vals: ['Overdue', 'Sent'] },
+          { field: 'amount', op: 'more than', a: 50000 },
+        ]}
+        onResultsChange={rows => setShown(rows)}
+        onSaveView={view => console.log('saved view', view)}
+        // accent="#cbbcff"  ← re-theme the primary colour
+      />
+      <ul style={{ margin: '16px 0 0', padding: 0, listStyle: 'none', color: '#94979C', font: '13px/32px Inter, system-ui, sans-serif' }}>
+        {shown.slice(0, 8).map(r => (
+          <li key={r.id} style={{ display: 'flex', gap: 16, borderTop: '1px solid rgb(255 255 255/.07)' }}>
+            <span style={{ color: '#F4F5F7', width: 90 }}>{r.id}</span>
+            <span style={{ flex: 1 }}>{r.customer}</span>
+            <span>{r.status}</span>
+            <span style={{ color: '#F4F5F7', width: 110, textAlign: 'right' }}>₹{r.amount.toLocaleString('en-IN')}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

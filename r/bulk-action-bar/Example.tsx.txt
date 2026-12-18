@@ -1,0 +1,114 @@
+import { useMemo, useState } from 'react';
+import { BulkActionBar, Checkbox, useBulkSelection, type BulkAction } from './BulkActionBar';
+
+/* Sample data: page 1 of 1,240 invoices. Replace with your own rows. */
+type Invoice = { id: string; customer: string; amount: number; status: 'Paid' | 'Overdue' | 'Sent' | 'Draft'; due: Date; owner: number; tags: string[] };
+const CUSTOMERS = ['Northwind Traders', 'Blue Oak Coffee', 'Harbor & Pine Realty', 'Summit Fitness', 'Lumen Skincare', 'Cedar Ridge Homes', 'Ironhorse Brewing', 'Pacific Wave Surf', 'Kite & Key Studio', 'Saffron Table', 'Monsoon Logistics', 'Granite Labs', 'Tidewater Clinic', 'Juniper Books', 'Halcyon Hotels', 'Copperline Electric', 'Marigold Events', 'Atlas Freight', 'Orbit Analytics', 'Wildflower Bakery'];
+/* Sample avatars: 80px WebP data URIs. Use your own image URLs. */
+const AV = {
+  aisha: 'data:image/webp;base64,UklGRoAEAABXRUJQVlA4IHQEAADQFgCdASpQAFAAPpE+mkmloyIhKlQLwLASCUAYVneyStfBCoqtXgZKhaNjV32A1/wEMWeRN8WE7/S5NGkaYOyn7cVy0nCN51qTiMO0W74rlwjpP5oMhcb1lhOi3IxYCcbzV6xJ4+tdkDKtqvQxhv7kGb5ejLe3/78RbbaPoz2o2vjNeFJurSpGpSbW0C/F9MYioTrcw7KZXpqIM68oJv8mHrairrdcw6k/7x54RS3vxOy61TU5TxlUHdkhYQu1qAD+959c6MhGnBRXjwDiwYokmIDfahdWXGOH/VujDXY29PtQqlQMcbAK8WUJkr8CIsL0Op9bo2gFc5Af++P/d3DuXWww6rnXZ1j6mLiauu59OeH5TL1KQ/Lv+962LcHZ2WM4GWfAULx9q0JPxMqu53plnZMycRA4QH30IlQoCdIPRuT7SiRS4xvf8QzVMG61gLHsu28UI1akD6g8fbxVsu1f8CRQ5SQrIihvBEYPt6bO05FaWlFLzfcNATfdn9kJrE3wf9Z0yWuhu6elOJXUT1Ia9jQ3K44LAEVWKILZNbYj32hxWouBzSlUpyYzVWZpNKXRcXLMnpJW+ZQc7HO/cXmjBGDWQu9NeWZ8i7fJn9oipOGE0cQxNkV9FXJytM151scu0EqmKBmbqdyujGyrjdQWVY7ZNyj7hhdBiWien2D0oT6580DdFCZv52b+6f3O4DInNmoZ752MF8NWKi6ue+61i9rWMhtnE41WsUJqr3bRcFfH/D4rIGYZrix/Bpf9GIp6LVy8a6yEw7MEtqqLRu+C/CXqFk5PqXRN5a+b+fhyElGxkWhzve0ER3jTWco5AEiaE2yG0Xzh6kpBcyumNKUnPbvLAZxBXQf23rGCUr5xlkJxPefngvCNUNa4jxpAO1h6Cm1B+GsT0D0n383dSI1m8Umn8axny2oIA2MDADSz+8IrR1ei5WHIX7Ji0QaYGKR4F6+YtcZ8FobqhO4z/gHLAQllI2erlwKRl2WYXfhP+6rbH+2DC3iYc49g2DHRl3vfdEKhBHgHWGPXlZgfwPYJzle7VxtLnTMLflS/rxeVnNLMxjm9Vlo5BNQs2grLg6dB59CqwY1BqRtgLa7zPrTYXnpHBU0FUUrnM1GgPb0iiHiHQDGQ3UNHMJuO1Uwt7YINiZ+l00WOKm8Ki1W8KE0XiS+VBP0Sb9XnO1aAgS3nTFsvxXn+i0rJ1toaNRjiGFxXrWMzcyxFRWoxrBRklgx5nB8Fk4xMdU1qtNmVTGl+60AVSYDeAwB0+FL00DGd67JCCRTnBsuBDIMEBgyZ5tXh2QPe9BDeKo+TKNVerD7c/PQU7dFXYt3//8dt9Sb92yTZ09OduNC6yqyWuIleGlMUx9U8S5Lwq2KeZZ+TpkDliTGN8RwjuRe0dGcnFwiEnzgM8+prW8pUnb7otgANjccCK34lyeNDbVCHz4edT39FyAVL7W82KmrzIGRNoFkZDhBEHt9+4xBVvTYSp0CGAxb6HIaeyf0zquo8jQSXaeV2xyd+AAA=',
+  marco: 'data:image/webp;base64,UklGRvQDAABXRUJQVlA4IOgDAACQFACdASpQAFAAPpE8mUgloyKlr1aqcLASCUAYGpAaGBen4Usd6hMyfsRH53j2DzFU+Czjk38A89t1Lk1/mFja5vnKVVwzFf+Z/ldAe8KVE9oenow/zDqUSut8rGCcoOMkaYJanDTYR/Db9nA15kvrMxtQxUIu/UPoKxX81KkDVxIM4iaTIy4kZhuyqzp1r+biKkU6o0wWkSDfaWNt1HcdI8584KPspL4k7MdkAADgXIvCdR961aHsOX6+S1iWzicbfyx1sO0uW5vwoxeJdIWDwY206FA49J0ioyXRs8ZGfu+mDeotZ1euQ64nuRiWHMTNnEB3ewBffYLob4x10F0OBJvLlhAzsuliTpGX0rhf6kXQxcnHMfsUC8zvi9/jado/HPPIf9CGikKXtFfnI0OFJlYuzwLR71D6oCcP6JBlhC16kKCouJwNV3MzUzbrbjk0V9JpHWAubl7mYZiN+Ihgo0/laiH1Lfk1jLKF7zVgOIr2ljfMc7EerFun5mjywRgnvXPkvTKx6v22Bcg8qmlrQ3ado8ZX9sAYcQKPRiXM8zl440DbX9Caq/AWKme/a3sEzTzKQO9XWSD9PrBvp4uGR+YbR0iODskkurPJPaG5T8R6veZcwz8m203sCQAatxfl5JfsJkrxzcqooiOCfhsowob+YV8d+J8BbbJ6ncVLCshCj/ekTkzIDENAomWAAC49sJqEaL45Sj30IiZ6O4bzLTLNv5LpP4zZQIEIcD9uLftL1Q0uCMmAIDKs385uzSmsPkknpkWn99W19jIokj4EGR95F3oQX5lCr1wuMWsxwJjNdLoB+TihwWjlY9kSGTFqLuK2P6ChiBP228/gQx4ocZjutJc8sjvF4lPTnkOWjSmO6KW4+rmFPKu5wv34SJEHpHbQONLJrqaP+Nmzx/C7DyyXLF/Bb0O5BcThNT7xk2ZGQfDzQrqCGIwjZ21mqu4SdNBcBV6x9cc+sPY7mRMaiHtGxVANYX7e7/s1jDOa8+qAtCsPTBBG7zGwGiNlzjWbclNmO+b7JyTd8RZwZGI4PuseuA8aAbDNnIE3k4nnqBlb7GbbEUJjkRinhvk+90iV+jP9R6GM90v3uAsxQsw+hs/vZqLNysPwGDhwoaVE8TVKFn32c0gZdBYlSb8LG7N84ZtCH98OXu9jTGHx+CNQY47SwLFV7I1lpnWTXtQq8WOVEpAPV6agWj7WRcO37AUAezl/KZZoJmvR/XjGneWJMxXdAj+l01hn9g2XRqASxhLm9wOFx30BCKIHkTb8fzpZ2n6bGxsML1PxkJJLU2hP05exMs9j6q3cfGTiV52Em/MC34VsAAAA',
+  priya: 'data:image/webp;base64,UklGRvgDAABXRUJQVlA4IOwDAACwFQCdASpQAFAAPpE4lkeloyIhMLdt+LASCUAX5fE6PClhRYCIwvp38xzEUVBpuAKwvnRaoPM3YXoEjBnwF/zQnAgK9HqJOvaJ6iFix+B8FeoBdZkeKz9+Q1z7JzUcL8Sr0J5ctmJ97U9twaeK4vBGQU9cXT6lZP5+Jbiuq5GHxYdN94ti30xKaSaEmUgyOlx+y9LwZYskudj+ummsz0dVQy9PdXjRtEwOCuYUAFerh4CQVW6iQAD+/JEZuXWyDzIsLaZ38wm7XkWJ2LmEfTGd0c0CanLMLtwuWtp2s2hMjGKr2E55KCe3xZpmH7HAY0nnpWecvMAbgYjiQeLmNGWO2MjpZ6Is/qf6qB5oug8BOVN2zK3gzQWbRtd4Y2mCaGneWG17LwTkgMQOGxN1mOfx+CzaVlkNn5QOa+UaNzawFv+bQuZrFPUiGl9MKx3CmV9J0bGDOfSCYne3oisU5Bvt9CacvTaOQOE/uwxSJUTtcCaT5cl63YH5sQuZ0r6lgaThU0R7rTYJ5XOhn5BPp5d7oREkDQswBMLpvH+HOFvqzQpyD3+30AHBcNu20LcCuZjkT82H3DoL1iTisrhgkf/VnOnfU6m4PLHdwf7W0Khfcu+IanLg/TSHJSed14/2UByHAbzAM1+UrQpUl2z9MIHv2C09CtCZVyfAOs4k7GEA/6MWbQLJXlJY2qoFGFcywEwOoM/D99AT3Nbadpc4l+TJOfFAeHSCH3iJjT8keyNUfX0XlxP5vqrUONo8YWHY0ncILjstlq+an0U1pM1HaUNZx8sCUWM48YNlhwsBZppALuHQ3iZbi0FsoAbgIqinSsKgjW+Jp3N+9nYu0of9R1lnNzUcBb2zes0ZvVCc6d8Mb4t9jLpI7zpbu1PXcbxFaqvibxyQ3S266fQsrDPippUyRutNRNFtRExTc1TAGWlqKlPUEaka6e/biPX+VaaLDr2MEAw6WHWMMnpeFki2gHEPfVYX0BG6tKXOqWgDwdim1aZelMvnMvdAe8adYFW4J0i5oVShrc/SGbt8Mo8geUSenEuoqRyvLqGZRJa1fuORLeViIJzczbm2qoyvnubbWcU9FMxXo8EnWo+0Dw/kaqw/evDqxBbP1x0j9mefOWEfBNDpc9w0utJaJoirvbJZyjCXlImRfoKsi6U71JGn9/A+8Sm7U5r2NEwFKFvhrX2rlpHNbFagn8mhME9FbkRU3KDNYoLyZNGed3nRm1puiejgOjP1PPYJ7VOESRa1R78qwHAWr4YI8i9dSctk9yl+wvlDty4WnKSnLi7eAytCbT4NXtMYKnxsthpt0x1ZCkOZ39kxM/mTc/Fk4egAAA==',
+  omar: 'data:image/webp;base64,UklGRjwDAABXRUJQVlA4IDADAAAQEgCdASpQAFAAPpFAm0ilo6KhKlQMOLASCWUA0XiNvr0Yotn+HvEXOKCgUvXHeOMGxKUyDlr4lv7Rvm08w//QpwHP8kDSw8FADR6MeCGi9+66o1T1FmpgqJehmwboUKmVvnTaqDiqdiTcj8CEgiYvaV5RdmDqFgPJbE3rxDB4m3IDzyzYQ0CFmSL8LFJig4FuOBF/wDeqoAAA/v1QyJz5nuRC/9cgT0+JwBPufpyOGJaZmwKmmzeDm+TXXtqD5pn9+xUSLj9vZv2bv9G/SIdPe35CI4D9nRIb8ZmeBWIftKUKeZNgfBO+weYcMUHaw69KB35vvhSxxjwghxkaIwPveNnVQvnGH8RdU1i5NXzf4Y5Z5PW7unJlvfKV/9aXXJA6zOGVEc9VLbi7Y4gKx+zYv90Xp83uEMTscYdYIjQNw1LV+XYfqJCt36PcrlV2lE9sIm8WHtMm9oKh9J0mAAtdJ+YT/xaXOhRx93LIDTxjfu8d0iOnidB7UWoCvvkmsSOLXyy6Tt0mq8CUIWsm8vfHVsOumioOsfmjxkNL3ZZhh0rFMdh4K1I2bqAT6qxjCaAYVJ5pJHhZ/BD4mdpmYxDCu/EXc5ykmvM6pMNlmM4aT+fuinPIUZt/XIHfXTyInTwC25XUjAQl6X2HeJ4f5fk84Rp3pe+nuyFBkQzUPThqxiovLC1Y89GpDtgkKaWk9P2cdIneHN/nkadqPPMatP9N4haPp8t4kSYzbBqW9lCT96qO5l4bMaDwoCbxeO3f6MjCz/eUOdrL5epl7kae0o2HdVn5jfusblHFsuNKkAk5PGVLi5YNxw8QNB9fKW88Fx+Y+v4LdibuQNciBixz2OS7TnMtOjEn1tRorzX0JsYTRyEXtg5OiARIwMN57lcn/GlNwy//7BjF7CmRMDunF0hSZHl4iiAuhndDLbW/SmQLu0NnIPz4cx2WJD7gdGA+GJceViLSHzTRDyQ+hr6WiHefXeL/6vjqorUfIFt5/ht0mmz3skV2r6sIyNwUbETOnKo+ee+vX4Zp3UFE5WjwXDaFbCfMratD+ZRHkYdn6jE8h6OQsKpT713Ml4sRUud0AAA=',
+};
+const OWNERS = [['Aisha K.', AV.aisha], ['Marco R.', AV.marco], ['Priya S.', AV.priya], ['Omar F.', AV.omar]];
+const TAGS = ['Priority', 'Disputed', 'Retainer', 'Q4'];
+let seed = 7;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const START: Invoice[] = Array.from({ length: 50 }, (_, i) => {
+  const r = rnd();
+  const status = r < 0.24 ? 'Paid' : r < 0.46 ? 'Overdue' : r < 0.82 ? 'Sent' : 'Draft';
+  const amount = Math.round((rnd() ** 2.2 * 820000 + 6000) / 50) * 50;
+  const off = status === 'Overdue' ? -Math.ceil(rnd() * 40) : Math.ceil(rnd() * 60);
+  return { id: 'INV-' + (3240 - i), customer: CUSTOMERS[Math.floor(rnd() * CUSTOMERS.length)], amount, status, due: new Date(2026, 11, 17 + off), owner: Math.floor(rnd() * 4), tags: rnd() < 0.25 ? [TAGS[Math.floor(rnd() * 4)]] : [] };
+});
+const fmt = (n: number) => n.toLocaleString('en-IN');
+const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
+
+export default function Example() {
+  const [rows, setRows] = useState(START);
+  const [total, setTotal] = useState(1240);
+  const ids = useMemo(() => rows.map(r => r.id), [rows]);
+  const sel = useBulkSelection(ids, total, [1, 2, 4, 5, 7, 8, 10, 11, 13, 14, 16, 17].map(i => START[i].id));
+  const plural = (n: number) => `${fmt(n)} invoice${n === 1 ? '' : 's'}`;
+
+  // Each action edits the rows, then returns a message and (optionally) how to undo it.
+  const snapshot = () => { const before = rows, t = total; return () => { setRows(before); setTotal(t); }; };
+  const actions: BulkAction<string>[] = [
+    {
+      key: 'assign', label: 'Assign', icon: 'UserPlus', wide: true,
+      menu: { title: 'Assign to', items: OWNERS.map(([name, avatar], i) => ({ key: String(i), label: name, avatar })) },
+      run: ({ ids, count }, pick) => { const undo = snapshot(); setRows(rs => rs.map(r => (ids.includes(r.id) ? { ...r, owner: +pick! } : r))); return { message: `Assigned ${plural(count)} to ${OWNERS[+pick!][0]}`, undo }; },
+    },
+    {
+      key: 'tag', label: 'Tag', icon: 'Tag', wide: true,
+      menu: { title: 'Add tags', multi: true, items: TAGS.map(t => ({ key: t, label: t })) },
+      run: ({ ids, count }, picked) => { const tags = picked as string[]; const undo = snapshot(); setRows(rs => rs.map(r => (ids.includes(r.id) ? { ...r, tags: [...new Set([...r.tags, ...tags])] } : r))); return { message: `Tagged ${plural(count)} ${tags.join(', ')}`, undo }; },
+    },
+    {
+      key: 'export', label: 'Export', icon: 'Export', wide: true, busyLabel: 'Exporting',
+      run: async ({ count, progress, stopped }) => {
+        for (let d = 0; d < count; d += Math.max(1, Math.ceil(count / 14))) { if (stopped()) return { message: `Stopped · ${fmt(d)} of ${fmt(count)} exported` }; progress(d); await wait(110); }
+        progress(count); return { message: `${plural(count)} exported`, extra: { label: 'Download CSV', icon: 'Export', onClick: () => console.log('Hook up your CSV download here') } };
+      },
+    },
+    {
+      key: 'archive', label: 'Archive', icon: 'Archive', busyLabel: 'Archiving',
+      run: async ({ ids, count, all, progress }) => {
+        // Paid invoices can't be archived, so this fails on purpose for them.
+        for (let d = 0; d <= count; d += Math.max(1, Math.ceil(count / 14))) { progress(Math.min(d, count)); await wait(110); }
+        const undo = snapshot();
+        const failed = rows.filter(r => ids.includes(r.id) && r.status === 'Paid').map(r => r.id);
+        const ok = all ? count - Math.round(count * (failed.length / Math.max(1, ids.length))) : ids.length - failed.length;
+        setRows(rs => rs.filter(r => !ids.includes(r.id) || r.status === 'Paid')); setTotal(t => t - ok);
+        return failed.length
+          ? { message: `${fmt(ok)} archived · ${fmt(failed.length)} failed`, failed, reason: 'Already paid invoices can’t be archived', undo }
+          : { message: `${plural(ok)} archived`, undo };
+      },
+    },
+    {
+      key: 'delete', label: 'Delete', icon: 'Trash', danger: true,
+      run: ({ ids, count }) => { const undo = snapshot(); setRows(rs => rs.filter(r => !ids.includes(r.id))); setTotal(t => t - count); return { message: `${plural(count)} deleted`, undo }; },
+    },
+  ];
+  const more: BulkAction<string>[] = [
+    { key: 'paid', label: 'Mark as paid', icon: 'CheckCircle', run: ({ ids, count }) => { const undo = snapshot(); setRows(rs => rs.map(r => (ids.includes(r.id) ? { ...r, status: 'Paid' } : r))); return { message: `${plural(count)} marked as paid`, undo }; } },
+    {
+      key: 'reminder', label: 'Send reminder', icon: 'Undo', busyLabel: 'Sending reminders for',
+      run: async ({ count, progress }) => { for (let d = 0; d <= count; d += Math.max(1, Math.ceil(count / 14))) { progress(Math.min(d, count)); await wait(110); } return { message: `${fmt(count)} reminder${count === 1 ? '' : 's'} sent` }; },
+    },
+  ];
+
+  return (
+    <div className="ubb" style={{ maxWidth: 1240, margin: '0 auto', padding: 24 }}>
+      <section className="card" aria-label="Invoices">
+        <div className="cardhead"><h2>Invoices</h2><span className="num">1–{rows.length} of {fmt(total)}</span></div>
+        <div className="scroll"><div className="grid" role="grid" aria-multiselectable="true">
+          <div className="tr th" role="row">
+            <div role="columnheader"><Checkbox state={sel.headState} label={sel.headState === 'true' ? 'Clear selection' : 'Select page'} onClick={sel.togglePage} /></div>
+            <div role="columnheader">Invoice</div><div role="columnheader">Customer</div><div role="columnheader" className="amt">Amount</div>
+            <div role="columnheader">Status</div><div role="columnheader">Due</div><div role="columnheader">Owner</div><div role="columnheader">Tags</div>
+          </div>
+          <div className="body">
+            {rows.length ? rows.map(r => (
+              <div key={r.id} className="tr" role="row" aria-selected={sel.isSelected(r.id)}
+                onMouseDown={e => e.shiftKey && e.preventDefault()} onClick={e => sel.toggle(r.id, e.shiftKey)}>
+                <div role="gridcell"><Checkbox state={sel.isSelected(r.id) ? 'true' : 'false'} label={`Select ${r.id}`} tabIndex={-1} onClick={() => sel.toggle(r.id)} /></div>
+                <div role="gridcell" className="id num">{r.id}</div>
+                <div role="gridcell">{r.customer}</div>
+                <div role="gridcell" className="amt num">₹{fmt(r.amount)}</div>
+                <div role="gridcell"><span className={`st ${r.status}`}>{r.status}</span></div>
+                <div role="gridcell" className="num">{r.due.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</div>
+                <div role="gridcell"><span className="who"><img className="av" src={OWNERS[r.owner][1]} alt="" width={22} height={22} />{OWNERS[r.owner][0]}</span></div>
+                <div role="gridcell">{r.tags.map(t => <span key={t} className="tg">{t}</span>)}</div>
+              </div>
+            )) : <div className="empty"><strong>Nothing left on this page</strong><span>Undo brings the invoices back.</span></div>}
+          </div>
+        </div></div>
+        <div className="foot"><span className="num">Showing {rows.length} on this page</span><span>Sample data</span></div>
+      </section>
+
+      <BulkActionBar selection={sel} actions={actions} more={more} noun="invoice" locale="en-IN" />
+    </div>
+  );
+}

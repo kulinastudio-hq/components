@@ -1,0 +1,67 @@
+import { useMemo, useState } from 'react';
+import { DateRangePicker, compareOf, daysBetween, rangeText, type DateRangeValue } from './DateRangePicker';
+
+/* Sample revenue per day. "Today" is fixed so the demo always looks the same. */
+const TODAY = new Date(2026, 11, 17), MIN = new Date(2025, 0, 1);
+const keyOf = (d: Date) => d.getFullYear() * 10000 + d.getMonth() * 100 + d.getDate();
+const add = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const REV = new Map<number, { v: number; n: number }>();
+{
+  let seed = 5; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let d = MIN; d <= TODAY; d = add(d, 1)) {
+    const t = (+d - +MIN) / 864e5, w = d.getDay() === 0 || d.getDay() === 6 ? 0.45 : 1;
+    const base = 310000 + t * 240 + Math.sin(t / 29) * 42000;
+    REV.set(keyOf(d), { v: Math.max(20000, base * w * (0.7 + r() * 0.6)), n: Math.round((base * w * (0.7 + r() * 0.6)) / 54000) });
+  }
+}
+const sum = (a: Date, b: Date) => { let v = 0, n = 0; for (let d = a; d <= b; d = add(d, 1)) { const x = REV.get(keyOf(d)); if (x) { v += x.v; n += x.n; } } return { v, n }; };
+const inr = (n: number) => Math.round(n).toLocaleString('en-IN');
+
+export default function Example() {
+  const [range, setRange] = useState<DateRangeValue>({ start: add(TODAY, -29), end: TODAY, preset: 'l30', compare: false, compareRange: null });
+  const { start, end, compare } = range;
+  const days = daysBetween(start, end), cur = sum(start, end);
+  const cr = compare ? range.compareRange ?? compareOf(start, end, range.preset) : null;
+  const prev = cr ? sum(cr[0], cr[1]) : null;
+  const delta = (a: number, b?: number) => (b ? `${a >= b ? '▲' : '▼'} ${Math.abs(((a - b) / b) * 100).toFixed(1)}%` : null);
+
+  // bars: by day up to 45 days, otherwise by week
+  const bars = useMemo(() => {
+    const out: number[] = [], step = days <= 45 ? 1 : 7;
+    for (let d = start; d <= end; d = add(d, step)) out.push(sum(d, add(d, step - 1) > end ? end : add(d, step - 1)).v);
+    return out;
+  }, [start, end, days]);
+  const max = Math.max(...bars) * 1.08;
+
+  return (
+    <div className="udr" style={{ display: 'block', maxWidth: 1040, margin: '0 auto', padding: 24 }}>
+      <div className="toolbar">
+        <h2>Revenue</h2>
+        <DateRangePicker today={TODAY} min={MIN} value={range} onChange={setRange} />
+      </div>
+      <section className="panel" aria-label="Revenue for the selected range">
+        <div className="kpis">
+          {[
+            ['Revenue', '₹' + inr(cur.v), delta(cur.v, prev?.v), cr ? `vs ₹${inr(prev!.v)} · ${rangeText(cr[0], cr[1], false)}` : `${days} day${days > 1 ? 's' : ''}`],
+            ['Invoices paid', inr(cur.n), delta(cur.n, prev?.n), prev ? `vs ${inr(prev.n)}` : ''],
+            ['Average per day', '₹' + inr(cur.v / days), delta(cur.v / days, prev && cr ? prev.v / daysBetween(cr[0], cr[1]) : undefined), ''],
+          ].map(([label, value, d, sub]) => (
+            <div className="kpi" key={label as string}>
+              <div className="l">{label}</div>
+              <div className="v num">{value}{d && <span className={`d ${(d as string).startsWith('▲') ? 'up' : 'down'}`}>{d}</span>}</div>
+              <div className="s num">{sub}</div>
+            </div>
+          ))}
+        </div>
+        <div className="chart">
+          <div className="top"><span>Revenue by {days <= 45 ? 'day' : 'week'}</span><span className="leg"><span><i />This period</span></span></div>
+          <div className="bars" role="img" aria-label={`Revenue, ${rangeText(start, end)}: total ₹${inr(cur.v)}`}>
+            {bars.map((v, i) => <div className="bar" key={i}><span className="f" style={{ scale: `1 ${v / max}` }} /></div>)}
+          </div>
+          <div className="axis num"><span>{rangeText(start, start, false)}</span><span>{rangeText(end, end, false)}</span></div>
+        </div>
+      </section>
+      <p style={{ color: '#85888D', fontSize: 12, marginTop: 12 }}>Sample data. “Today” is Dec 17, 2026.</p>
+    </div>
+  );
+}

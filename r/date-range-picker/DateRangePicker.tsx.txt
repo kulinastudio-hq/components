@@ -1,0 +1,467 @@
+import {
+  useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties,
+} from 'react';
+import { createPortal } from 'react-dom';
+import './date-range-picker.css';
+
+/* ---------------------------------------------------------------------------
+   Date range picker
+   Presets for the usual ranges, a box that understands "last 2 weeks" or
+   "Nov 3 – 20", two linked months for everything else, a compare-to-previous
+   toggle, and a bottom sheet on phones.
+   No dependencies besides React. Dates are local, at midnight.
+--------------------------------------------------------------------------- */
+
+export type DateRangeValue = {
+  start: Date;
+  end: Date;
+  /** id of the matching preset ("l30", "mtd"…), or "custom" */
+  preset: string;
+  compare: boolean;
+  /** the period compared against, when compare is on */
+  compareRange: [Date, Date] | null;
+};
+export type DateRangePickerProps = {
+  value?: { start: Date; end: Date; compare?: boolean };
+  defaultValue?: { start: Date; end: Date; compare?: boolean };
+  onChange?: (v: DateRangeValue) => void;
+  /** treated as "today"; later days can't be picked. Defaults to now */
+  today?: Date;
+  /** earliest pickable day. Defaults to Jan 1 of last year */
+  min?: Date;
+  /** press D to open */
+  shortcut?: boolean;
+  accent?: string;
+  onAccent?: string;
+  className?: string;
+};
+
+/* ---------- date helpers ---------- */
+const D = (y: number, m: number, d: number) => new Date(y, m, d);
+const add = (d: Date, n: number) => D(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const same = (a?: Date | null, b?: Date | null) => !!a && !!b && a.getTime() === b.getTime();
+const keyOf = (d: Date) => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+const fromKey = (k: number) => D(Math.floor(k / 10000), (Math.floor(k / 100) % 100) - 1, k % 100);
+export const daysBetween = (a: Date, b: Date) => Math.round((+b - +a) / 864e5) + 1;
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const short = (d: Date) => `${MON[d.getMonth()]} ${d.getDate()}`;
+const full = (d: Date) => `${short(d)}, ${d.getFullYear()}`;
+export const rangeText = (a?: Date | null, b?: Date | null, yr = true) => {
+  if (!a) return '';
+  if (!b || same(a, b)) return yr ? full(a) : short(a);
+  if (a.getFullYear() !== b.getFullYear()) return `${full(a)} – ${full(b)}`;
+  return yr ? `${short(a)} – ${full(b)}` : `${short(a)} – ${short(b)}`;
+};
+const monthStart = (d: Date) => D(d.getFullYear(), d.getMonth(), 1);
+const qStart = (d: Date) => D(d.getFullYear(), Math.floor(d.getMonth() / 3) * 3, 1);
+const midnight = (d: Date) => D(d.getFullYear(), d.getMonth(), d.getDate());
+
+type Preset = [id: string, label: string, get: () => [Date, Date]];
+const presetsFor = (T: Date): Preset[] => [
+  ['today', 'Today', () => [T, T]],
+  ['yesterday', 'Yesterday', () => [add(T, -1), add(T, -1)]],
+  ['l7', 'Last 7 days', () => [add(T, -6), T]],
+  ['l30', 'Last 30 days', () => [add(T, -29), T]],
+  ['mtd', 'Month to date', () => [monthStart(T), T]],
+  ['lm', 'Last month', () => [D(T.getFullYear(), T.getMonth() - 1, 1), D(T.getFullYear(), T.getMonth(), 0)]],
+  ['qtd', 'Quarter to date', () => [qStart(T), T]],
+  ['ytd', 'Year to date', () => [D(T.getFullYear(), 0, 1), T]],
+];
+
+/** The period to compare a range against: same length before it, or the matching month/quarter/year. */
+export function compareOf(a: Date, b: Date, preset?: string | null): [Date, Date] {
+  const sh = (d: Date, m: number, y = 0) => {
+    const t = D(d.getFullYear() + y, d.getMonth() + m, 1);
+    return D(t.getFullYear(), t.getMonth(), Math.min(d.getDate(), D(t.getFullYear(), t.getMonth() + 1, 0).getDate()));
+  };
+  if (preset === 'mtd' || preset === 'lm') return [sh(a, -1), sh(b, -1)];
+  if (preset === 'qtd') return [sh(a, -3), sh(b, -3)];
+  if (preset === 'ytd') return [sh(a, 0, -1), sh(b, 0, -1)];
+  const n = daysBetween(a, b); return [add(a, -n), add(a, -1)];
+}
+
+/* ---------- reading what people type ---------- */
+const WN: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12 };
+const monIdx = (s: string) => MON.findIndex(m => m.toLowerCase() === s.slice(0, 3));
+function parseDate(input: string, T: Date, ref?: Date): Date | null {
+  const s = input.toLowerCase().replace(/(\d)(st|nd|rd|th)\b/g, '$1').replace(/,/g, ' ').trim().replace(/\s+/g, ' ');
+  let m = s.match(/^([a-z]{3,9})\s+(\d{1,2})(?:\s+(\d{4}))?$/) || s.match(/^(\d{1,2})\s+([a-z]{3,9})(?:\s+(\d{4}))?$/);
+  if (m) {
+    let mo: number, dd: number;
+    if (/^\d/.test(m[1])) { dd = +m[1]; mo = monIdx(m[2]); } else { mo = monIdx(m[1]); dd = +m[2]; }
+    if (mo < 0 || dd < 1 || dd > 31) return null;
+    const y = m[3] ? +m[3] : (ref ? ref.getFullYear() : T.getFullYear());
+    let d = D(y, mo, dd); if (d.getMonth() !== mo) return null;
+    if (!m[3] && !ref && d > T) d = D(y - 1, mo, dd);
+    return d;
+  }
+  m = s.match(/^(\d{1,2})[/\-.](\d{1,2})[/\-.](\d{4})$/);
+  if (m) { const d = D(+m[3], +m[2] - 1, +m[1]); return isNaN(+d) ? null : d; }
+  if (s === 'today') return T;
+  if (s === 'yesterday') return add(T, -1);
+  return null;
+}
+function parseRange(q: string, T: Date, MIN: Date): { a: Date; b: Date } | null {
+  const s = q.toLowerCase().trim().replace(/\s+/g, ' '); if (!s) return null;
+  const clamp = (d: Date) => (d > T ? T : d < MIN ? MIN : d);
+  const P = (a: Date | null, b: Date | null) => { if (!a || !b) return null; if (b < a) [a, b] = [b, a]; a = clamp(a); b = clamp(b); return a > b ? null : { a, b }; };
+  const Y = T.getFullYear();
+  if (s === 'today') return P(T, T);
+  if (s === 'yesterday') return P(add(T, -1), add(T, -1));
+  let m = s.match(/^(?:last|past|previous)\s+(\d+|[a-z]+)?\s*(day|week|month|quarter|year)s?$/);
+  if (m) {
+    const n = m[1] ? (+m[1] || WN[m[1]]) : 1; if (!n) return null; const u = m[2];
+    if (!m[1] && u === 'week') { const mon = add(T, -((T.getDay() + 6) % 7) - 7); return P(mon, add(mon, 6)); }
+    if (!m[1] && u === 'month') return P(D(Y, T.getMonth() - 1, 1), D(Y, T.getMonth(), 0));
+    if (!m[1] && u === 'quarter') { const qs = qStart(T); return P(D(qs.getFullYear(), qs.getMonth() - 3, 1), add(qs, -1)); }
+    if (!m[1] && u === 'year') return P(D(Y - 1, 0, 1), D(Y - 1, 11, 31));
+    const a = u === 'day' ? add(T, -(n - 1)) : u === 'week' ? add(T, -(n * 7 - 1))
+      : u === 'month' ? add(D(Y, T.getMonth() - n, T.getDate()), 1)
+        : u === 'quarter' ? add(D(Y, T.getMonth() - 3 * n, T.getDate()), 1) : add(D(Y - n, T.getMonth(), T.getDate()), 1);
+    return P(a, T);
+  }
+  if (/^(this week|wtd)$/.test(s)) return P(add(T, -((T.getDay() + 6) % 7)), T);
+  if (/^(this month|mtd)$/.test(s)) return P(monthStart(T), T);
+  if (/^(this quarter|qtd)$/.test(s)) return P(qStart(T), T);
+  if (/^(this year|ytd)$/.test(s)) return P(D(Y, 0, 1), T);
+  m = s.match(/^q([1-4])(?:\s+(\d{4}))?$/);
+  if (m) { const y = m[2] ? +m[2] : Y; return P(D(y, (+m[1] - 1) * 3, 1), D(y, +m[1] * 3, 0)); }
+  m = s.match(/^(?:since|from)\s+(.+)$/);
+  if (m) { const d = parseDate(m[1], T); return d ? P(d, T) : null; }
+  m = s.match(/^([a-z]{3,9})(?:\s+(\d{4}))?$/);
+  if (m && monIdx(m[1]) >= 0) { const mo = monIdx(m[1]); let y = m[2] ? +m[2] : Y; if (!m[2] && D(y, mo, 1) > T) y--; return P(D(y, mo, 1), D(y, mo + 1, 0)); }
+  const parts = s.split(/\s*(?:–|—|-|to|until|through)\s*/);
+  if (parts.length === 2 && parts[0] && parts[1]) {
+    const a = parseDate(parts[0], T);
+    if (a) { let b = parseDate(parts[1], T, a); if (!b && /^\d{1,2}$/.test(parts[1])) b = D(a.getFullYear(), a.getMonth(), +parts[1]); return P(a, b); }
+  }
+  const d = parseDate(s, T); return d ? P(d, d) : null;
+}
+
+/* ---------- icons ---------- */
+const CAL = 'M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z';
+const CARET = 'M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z';
+const LEFT = 'M165.66,202.34a8,8,0,0,1-11.32,11.32l-80-80a8,8,0,0,1,0-11.32l80-80a8,8,0,0,1,11.32,11.32L91.31,128Z';
+const RIGHT = 'M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z';
+const Svg = ({ d, cls = 'i' }: { d: string; cls?: string }) => <svg className={cls} viewBox="0 0 256 256" aria-hidden="true"><path d={d} /></svg>;
+
+type Draft = { a: Date | null; b: Date | null; cmp: boolean };
+
+/* ===================================================================== */
+
+export function DateRangePicker({ value, defaultValue, onChange, today, min, shortcut = true, accent, onAccent, className = '' }: DateRangePickerProps) {
+  const T = useMemo(() => midnight(today ?? new Date()), [today]);
+  const MIN = useMemo(() => midnight(min ?? D(T.getFullYear() - 1, 0, 1)), [min, T]);
+  const PRESETS = useMemo(() => presetsFor(T), [T]);
+  const presetOf = useCallback((a?: Date | null, b?: Date | null) => {
+    if (!a || !b) return null;
+    for (const p of PRESETS) { const [x, y] = p[2](); if (same(x, a) && same(y, b)) return p; }
+    return null;
+  }, [PRESETS]);
+  const vars = { ...(accent ? { '--accent': accent } : {}), ...(onAccent ? { '--on-accent': onAccent } : {}) } as CSSProperties;
+
+  const [inner, setInner] = useState(() => defaultValue ?? { start: add(T, -29), end: T, compare: false });
+  const applied = value ?? inner;
+  const appliedPreset = presetOf(applied.start, applied.end);
+
+  const [open, setOpen] = useState(false);
+  const [draft, setDraftState] = useState<Draft>({ a: null, b: null, cmp: false });
+  const [view, setView] = useState(() => monthStart(applied.end));
+  const [dir, setDir] = useState(0);
+  const [hoverK, setHoverK] = useState<number | null>(null);
+  const [focusK, setFocusK] = useState<number | null>(null);
+  const [q, setQ] = useState('');
+  const [fsText, setFsText] = useState(''), [feText, setFeText] = useState('');
+  const [editing, setEditing] = useState<'s' | 'e' | null>(null);
+  const [invalid, setInvalid] = useState<'s' | 'e' | null>(null);
+  const [mobile, setMobile] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const trigRef = useRef<HTMLButtonElement>(null);
+  const dpRef = useRef<HTMLDivElement>(null);
+  const scrimRef = useRef<HTMLDivElement>(null);
+  const monthsRef = useRef<HTMLDivElement>(null);
+  const nlRef = useRef<HTMLInputElement>(null);
+  const applyRef = useRef<HTMLButtonElement>(null);
+  const presetsRef = useRef<HTMLDivElement>(null);
+  const kbFocus = useRef(false);
+  const picking = !!draft.a && !draft.b;
+
+  useEffect(() => {
+    setMounted(true);
+    const mq = matchMedia('(max-width:760px)'); const on = () => setMobile(mq.matches); on();
+    mq.addEventListener('change', on); return () => mq.removeEventListener('change', on);
+  }, []);
+
+  /* ---------- open / close ---------- */
+  const doOpen = () => {
+    if (open) return;
+    setDraftState({ a: applied.start, b: applied.end, cmp: !!applied.compare });
+    setView(monthStart(applied.end)); setDir(0); setFocusK(keyOf(applied.end)); setHoverK(null); setQ(''); setInvalid(null);
+    setOpen(true);
+    if (!matchMedia('(max-width:760px)').matches) requestAnimationFrame(() => nlRef.current?.focus());
+  };
+  const doClose = (commit: boolean) => {
+    if (!open) return;
+    if (commit && draft.a && draft.b) {
+      const v = { start: draft.a, end: draft.b, compare: draft.cmp };
+      if (!value) setInner(v);
+      const pid = presetOf(draft.a, draft.b)?.[0] ?? 'custom';
+      onChange?.({ ...v, preset: pid, compareRange: draft.cmp ? compareOf(draft.a, draft.b, pid) : null });
+    }
+    setOpen(false);
+    if (dpRef.current) dpRef.current.style.translate = '';
+    trigRef.current?.focus({ preventScroll: true });
+  };
+
+  /* ---------- draft changes ---------- */
+  const goTo = (target: Date) => {
+    const t = monthStart(target);
+    if (t.getTime() === view.getTime()) return;
+    const leftOK = !mobile && D(view.getFullYear(), view.getMonth() - 1, 1).getTime() === t.getTime();
+    if (leftOK) return;
+    setDir(t > view ? 1 : -1); setView(t);
+  };
+  const setDraft = (a: Date | null, b: Date | null) => {
+    setDraftState(d => ({ ...d, a, b })); setHoverK(null);
+    const focus = b ?? a; if (focus) { setFocusK(keyOf(focus)); goTo(focus); }
+  };
+  const pick = (d: Date) => {
+    if (d > T || d < MIN) return;
+    if (!picking) { setDraftState(x => ({ ...x, a: d, b: null })); setHoverK(keyOf(d)); setFocusK(keyOf(d)); return; }
+    let a = draft.a!, b = d; if (b < a) [a, b] = [b, a]; setDraft(a, b);
+  };
+
+  /* ---------- typed range ---------- */
+  const parsed = q ? parseRange(q, T, MIN) : null;
+  const shownPresets = PRESETS.filter(p => !q || p[1].toLowerCase().includes(q.trim().toLowerCase()));
+  const curPreset = draft.b ? presetOf(draft.a, draft.b) : null;
+  const useParsed = () => { if (parsed) { setQ(''); setDraft(parsed.a, parsed.b); } };
+
+  /* ---------- footer inputs ---------- */
+  const fsShown = editing === 's' ? fsText : draft.a ? full(draft.a) : '';
+  const feShown = editing === 'e' ? feText : draft.b ? full(draft.b) : '';
+  const commitInput = (which: 's' | 'e', text: string) => {
+    const v = text.trim(); setEditing(null);
+    if (!v) { setInvalid(null); return true; }
+    const d = parseDate(v, T);
+    if (!d || d > T || d < MIN) { setInvalid(which); return false; }
+    setInvalid(null);
+    if (which === 's') { let b = draft.b; if (b && b < d) b = null; setDraft(d, b); }
+    else { let a = draft.a ?? d, b = d; if (b < a) [a, b] = [b, a]; setDraft(a, b); }
+    return true;
+  };
+
+  /* ---------- placement ---------- */
+  const place = useCallback(() => {
+    const dp = dpRef.current, t = trigRef.current; if (!dp || !t) return;
+    if (matchMedia('(max-width:760px)').matches) { dp.style.left = ''; dp.style.top = ''; return; }
+    const r = t.getBoundingClientRect(), w = dp.offsetWidth;
+    let x = r.right - w; if (x < 12) x = Math.min(r.left, innerWidth - w - 12); x = Math.max(12, x);
+    dp.style.left = x + 'px'; dp.style.top = r.bottom + 8 + 'px'; dp.style.transformOrigin = `${r.right - x - 16}px 0`;
+  }, []);
+  useLayoutEffect(() => { if (open) place(); }, [open, place, mobile]);
+  useEffect(() => {
+    if (!open) return;
+    addEventListener('resize', place); addEventListener('scroll', place, { passive: true });
+    const down = (e: PointerEvent) => {
+      if (matchMedia('(max-width:760px)').matches) return;
+      const t = e.target as Node; if (dpRef.current?.contains(t) || trigRef.current?.contains(t)) return;
+      doClose(false);
+    };
+    document.addEventListener('pointerdown', down);
+    return () => { removeEventListener('resize', place); removeEventListener('scroll', place); document.removeEventListener('pointerdown', down); };
+  });
+
+  // keep keyboard focus on the focused day after re-render
+  useLayoutEffect(() => {
+    if (!kbFocus.current || focusK == null) return;
+    monthsRef.current?.querySelector<HTMLElement>(`[data-k="${focusK}"]`)?.focus({ preventScroll: true });
+  });
+
+  /* ---------- global keys ---------- */
+  const keyRef = useRef<(e: KeyboardEvent) => void>(() => {});
+  keyRef.current = e => {
+    if (open) {
+      if (e.key === 'Escape') { e.preventDefault(); if (q && document.activeElement === nlRef.current) { setQ(''); return; } doClose(false); }
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && draft.b) { e.preventDefault(); doClose(true); }
+      return;
+    }
+    const t = e.target as HTMLElement;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+    if (shortcut && !e.metaKey && !e.ctrlKey && !e.altKey && (e.key === 'd' || e.key === 'D')) { e.preventDefault(); doOpen(); }
+  };
+  useEffect(() => { const h = (e: KeyboardEvent) => keyRef.current(e); document.addEventListener('keydown', h); return () => document.removeEventListener('keydown', h); }, []);
+
+  /* ---------- drag the sheet down to close (phones) ---------- */
+  const drag = useRef({ on: false, y0: 0, dy: 0, lastY: 0, lastT: 0, v: 0 });
+  const onGrabDown = (e: React.PointerEvent) => {
+    if (!mobile) return; const g = drag.current;
+    Object.assign(g, { on: true, y0: e.clientY, dy: 0, lastY: e.clientY, lastT: performance.now(), v: 0 });
+    dpRef.current?.classList.add('drag'); (e.target as Element).setPointerCapture(e.pointerId);
+  };
+  const onGrabMove = (e: React.PointerEvent) => {
+    const g = drag.current, dp = dpRef.current; if (!g.on || !dp) return;
+    const now = performance.now(); g.dy = e.clientY - g.y0; g.v = (e.clientY - g.lastY) / Math.max(1, now - g.lastT); g.lastY = e.clientY; g.lastT = now;
+    const y = g.dy < 0 ? -Math.sqrt(-g.dy) * 2 : g.dy;
+    dp.style.translate = `0 ${y}px`; if (scrimRef.current) scrimRef.current.style.opacity = String(Math.max(0, 1 - g.dy / dp.offsetHeight));
+  };
+  const onGrabUp = () => {
+    const g = drag.current, dp = dpRef.current; if (!g.on || !dp) return; g.on = false;
+    dp.classList.remove('drag'); if (scrimRef.current) scrimRef.current.style.opacity = '';
+    if (g.dy > dp.offsetHeight * 0.3 || g.v > 0.5) doClose(false); else dp.style.translate = '';
+  };
+
+  /* ---------- calendar ---------- */
+  const lo0 = draft.a, hi0 = draft.b ?? (picking && hoverK ? fromKey(hoverK) : null);
+  let lo = lo0, hi = hi0; if (lo && hi && hi < lo) [lo, hi] = [hi, lo];
+  const preview = picking;
+  const cmpRange = draft.cmp && draft.a && draft.b ? compareOf(draft.a, draft.b, curPreset?.[0]) : null;
+  const left = D(view.getFullYear(), view.getMonth() - 1, 1);
+  const prevDisabled = (left <= MIN && !mobile) || view <= MIN;
+  const nextDisabled = view.getFullYear() === T.getFullYear() && view.getMonth() === T.getMonth();
+
+  const onDayKey = (e: React.KeyboardEvent, d: Date) => {
+    let n: Date | null = null;
+    const mv = ({ ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 } as Record<string, number>)[e.key];
+    if (mv) n = add(d, mv);
+    if (e.key === 'Home') n = add(d, -((d.getDay() + 6) % 7));
+    if (e.key === 'End') n = add(d, 6 - ((d.getDay() + 6) % 7));
+    if (e.key === 'PageUp') n = D(d.getFullYear(), d.getMonth() - 1, Math.min(d.getDate(), 28));
+    if (e.key === 'PageDown') n = D(d.getFullYear(), d.getMonth() + 1, Math.min(d.getDate(), 28));
+    kbFocus.current = true;
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(d); return; }
+    if (!n) return;
+    e.preventDefault();
+    n = n > T ? T : n < MIN ? MIN : n;
+    setFocusK(keyOf(n)); if (picking) setHoverK(keyOf(n));
+    const t = monthStart(n);
+    const visible = t.getTime() === view.getTime() || (!mobile && t.getTime() === left.getTime());
+    if (!visible) { const dr = n > d ? 1 : -1; setDir(dr); setView(dr < 0 && !mobile ? D(n.getFullYear(), n.getMonth() + 1, 1) : t); }
+  };
+
+  const month = (y: number, m: number) => {
+    const first = D(y, m, 1), lead = (first.getDay() + 6) % 7, dim = D(y, m + 1, 0).getDate();
+    const cells = [];
+    for (let i = 0; i < 42; i++) {
+      const d = D(y, m, 1 - lead + i);
+      if (d.getMonth() !== m) { cells.push(<span key={i} className="d out"><span className="c">{d.getDate()}</span></span>); continue; }
+      const col = i % 7, k = keyOf(d), dis = d > T || d < MIN;
+      const rl0 = col === 0 || d.getDate() === 1, rr0 = col === 6 || d.getDate() === dim;
+      const isS = !!lo && same(d, lo), isE = !!hi && same(d, hi), inR = !!lo && !!hi && d >= lo && d <= hi;
+      const cls = ['d', dis && 'dis', same(d, T) && 'today',
+        isS && 's', ((isE && !(preview && !isS)) || (isS && !hi)) && 'e',
+        inR && !preview && 'inr', inR && preview && 'pv', preview && isE && !isS && 'pe',
+        inR && (rl0 || isS) && 'rl', inR && (rr0 || isE) && 'rr',
+        cmpRange && d >= cmpRange[0] && d <= cmpRange[1] && 'cm'].filter(Boolean).join(' ');
+      cells.push(
+        <button key={i} className={cls} data-k={k} tabIndex={k === focusK ? 0 : -1} aria-disabled={dis || undefined}
+          aria-label={`${MONL[m]} ${d.getDate()}, ${y}`} aria-selected={isS || isE || inR}
+          style={{ ['--dl' as string]: inR && !preview && lo ? Math.min(daysBetween(lo, d) * 5, 180) + 'ms' : '0ms' }}
+          onClick={() => { if (!dis) { kbFocus.current = false; pick(d); } }}
+          onPointerOver={e => { if (picking && e.pointerType === 'mouse' && !dis && hoverK !== k) setHoverK(k); }}
+          onKeyDown={e => onDayKey(e, d)}>
+          <span className="b" /><span className="c">{d.getDate()}</span>
+        </button>,
+      );
+    }
+    return (
+      <div className="m" key={`${y}-${m}`}>
+        <div className="mh">{MONL[m]} {y}</div>
+        <div className="wk" aria-hidden="true">{['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(w => <span key={w}>{w}</span>)}</div>
+        <div className="days" role="grid" data-instant={picking ? '' : undefined}>{cells}</div>
+      </div>
+    );
+  };
+
+  /* ---------- trigger ---------- */
+  const n = draft.b && draft.a ? daysBetween(draft.a, draft.b) : 0;
+  const trigger = (
+    <span className={`udr root ${className}`} style={vars}>
+      <button ref={trigRef} className="trig" aria-haspopup="dialog" aria-expanded={open} onClick={() => (open ? doClose(false) : doOpen())}>
+        <Svg d={CAL} /><b>{appliedPreset ? appliedPreset[1] : 'Custom'}</b>
+        <span className="rng num">{rangeText(applied.start, applied.end)}</span>
+        {applied.compare && <span className="cmpb">vs prev</span>}
+        <Svg d={CARET} cls="i car" />
+      </button>
+    </span>
+  );
+
+  if (!mounted) return trigger;
+  return <>
+    {trigger}
+    {createPortal(
+      <div className="udr" style={vars}>
+        <div ref={scrimRef} className="scrim" data-open={open ? '' : undefined} onClick={() => doClose(false)} />
+        <div ref={dpRef} className="dp" role="dialog" aria-modal="false" aria-label="Choose a date range" data-open={open ? '' : undefined}>
+          <div className="grab" aria-hidden="true" onPointerDown={onGrabDown} onPointerMove={onGrabMove} onPointerUp={onGrabUp} onPointerCancel={onGrabUp} />
+          {(open || draft.a) && <div className="dpin">
+            <div className="side">
+              <label className="nl"><Svg d={CAL} />
+                <input ref={nlRef} type="text" value={q} placeholder="Type “last 2 weeks”…" autoComplete="off" aria-label="Type a date range"
+                  onChange={e => setQ(e.target.value)}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      if (e.metaKey || e.ctrlKey) { if (parsed) { setQ(''); setDraft(parsed.a, parsed.b); } return; }
+                      if (parsed) useParsed(); else if (q.trim() && shownPresets[0]) { const [a, b] = shownPresets[0][2](); setQ(''); setDraft(a, b); }
+                    }
+                    if (e.key === 'ArrowDown') { e.preventDefault(); presetsRef.current?.querySelector<HTMLElement>('.pr')?.focus(); }
+                  }} /></label>
+              <div ref={presetsRef} className="presets" role="radiogroup" aria-label="Presets"
+                onKeyDown={e => {
+                  const it = [...(presetsRef.current?.querySelectorAll<HTMLElement>('.pr') ?? [])], i = it.indexOf(document.activeElement as HTMLElement); if (i < 0) return;
+                  if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); it[Math.min(i + 1, it.length - 1)].focus(); }
+                  if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); i === 0 ? nlRef.current?.focus() : it[i - 1].focus(); }
+                }}>
+                {parsed && !presetOf(parsed.a, parsed.b) && (
+                  <button className="pr parsed" role="radio" aria-checked="false" onClick={useParsed}>{q.trim()}<span className="num">{rangeText(parsed.a, parsed.b, false)}</span></button>
+                )}
+                {shownPresets.map(p => { const [a, b] = p[2](); return (
+                  <button key={p[0]} className="pr" role="radio" aria-checked={!!curPreset && curPreset[0] === p[0]}
+                    onClick={e => { setQ(''); setDraft(a, b); if (mobile) e.currentTarget.scrollIntoView({ inline: 'nearest', block: 'nearest' }); }}>
+                    {p[1]}<span className="num">{rangeText(a, b, false)}</span>
+                  </button>); })}
+                {!q && <button className="pr" role="radio" aria-checked={!curPreset} onClick={() => { setDraftState(d => ({ ...d, b: null })); }}>Custom</button>}
+                {q && !parsed && !shownPresets.length && <div className="nohit">Try “last 2 weeks”, “q3”, “since nov 1” or “Nov 3 – 20”.</div>}
+              </div>
+              <button className="cmp" role="switch" aria-checked={draft.cmp} onClick={() => setDraftState(d => ({ ...d, cmp: !d.cmp }))}>
+                <span className="sw" /><span><b>Compare</b><small>{cmpRange ? `vs ${rangeText(cmpRange[0], cmpRange[1], false)}` : 'to previous period'}</small></span>
+              </button>
+            </div>
+            <div className="main">
+              <div className="cal">
+                <button className="nav p" aria-label="Previous month" disabled={prevDisabled} onClick={() => { setDir(-1); setView(v => D(v.getFullYear(), v.getMonth() - 1, 1)); }}><Svg d={LEFT} /></button>
+                <button className="nav n" aria-label="Next month" disabled={nextDisabled} onClick={() => { setDir(1); setView(v => D(v.getFullYear(), v.getMonth() + 1, 1)); }}><Svg d={RIGHT} /></button>
+                <div ref={monthsRef} key={view.getTime()} className={`months${dir > 0 ? ' from-r' : dir < 0 ? ' from-l' : ''}`}
+                  onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget as Node) && document.hasFocus()) kbFocus.current = false; }}>
+                  {month(left.getFullYear(), left.getMonth())}
+                  {month(view.getFullYear(), view.getMonth())}
+                </div>
+              </div>
+              <div className="foot">
+                <input className="fi num" aria-label="Start date" placeholder="Start date" autoComplete="off" value={fsShown} aria-invalid={invalid === 's' || undefined}
+                  onFocus={e => { setEditing('s'); setFsText(draft.a ? full(draft.a) : ''); requestAnimationFrame(() => e.target.select()); }}
+                  onChange={e => setFsText(e.target.value)}
+                  onBlur={() => editing === 's' && commitInput('s', fsText)}
+                  onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); commitInput('s', fsText); } }} />
+                <span className="arrow" aria-hidden="true">→</span>
+                <input className={`fi num${picking ? ' act' : ''}`} aria-label="End date" placeholder="End date" autoComplete="off" value={feShown} aria-invalid={invalid === 'e' || undefined}
+                  onFocus={e => { setEditing('e'); setFeText(draft.b ? full(draft.b) : ''); requestAnimationFrame(() => e.target.select()); }}
+                  onChange={e => setFeText(e.target.value)}
+                  onBlur={() => editing === 'e' && commitInput('e', feText)}
+                  onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); if (commitInput('e', feText)) requestAnimationFrame(() => applyRef.current?.focus()); } }} />
+                <span className="info num" aria-live="polite">{invalid ? 'Couldn’t read that date' : draft.b ? `${n} day${n > 1 ? 's' : ''}` : 'Pick an end date'}</span>
+                <button className="btn ghost" onClick={() => doClose(false)}>Cancel</button>
+                <button ref={applyRef} className="btn primary" disabled={!draft.b} onClick={() => doClose(true)}>Apply</button>
+              </div>
+            </div>
+          </div>}
+        </div>
+      </div>,
+      document.body,
+    )}
+  </>;
+}
+
+export default DateRangePicker;

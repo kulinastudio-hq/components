@@ -1,0 +1,144 @@
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import './credits-usage.css';
+
+/* ---------------------------------------------------------------------------
+   Credits and usage
+   A credit balance that answers three questions at a glance: how much is
+   left, where it went, and what to do now. The card works out the pace and
+   picks the state itself: on track, running low, limit reached or unlimited.
+
+   <CreditsUsage />   → the card. Pass the numbers; it draws the right state
+                        and only shows a loud button when there is a next step.
+   No dependencies besides React. Icons are Phosphor, inlined.
+--------------------------------------------------------------------------- */
+
+const I = {
+  lightning: '<polygon points="160 16 144 96 208 120 96 240 112 160 48 136 160 16"/>',
+  warning: '<path d="M142.41,40.22l87.46,151.87C236,202.79,228.08,216,215.46,216H40.54C27.92,216,20,202.79,26.13,192.09L113.59,40.22C119.89,29.26,136.11,29.26,142.41,40.22Z"/><line x1="128" y1="136" x2="128" y2="104"/><circle class="f" cx="128" cy="176" r="12"/>',
+  pause: '<rect x="152" y="40" width="56" height="176" rx="8"/><rect x="48" y="40" width="56" height="176" rx="8"/>',
+  infinity: '<path d="M106.63,152.13l-8.69,9.81a48,48,0,1,1,0-67.88l60.12,67.88a48,48,0,1,0,0-67.88l-8.69,9.81"/>',
+  notch: '<path d="M168,40a97,97,0,0,1,56,88,96,96,0,0,1-192,0A97,97,0,0,1,88,40"/>',
+} as const;
+const Icon = ({ n, cls = 'i' }: { n: keyof typeof I; cls?: string }) => (
+  <svg className={cls} viewBox="0 0 256 256" aria-hidden="true" dangerouslySetInnerHTML={{ __html: I[n] }} />
+);
+
+export type CreditFeature = {
+  id: string;
+  name: string;
+  /** credits this feature used in the cycle */
+  used: number;
+  /** what that bought, e.g. "412 messages" */
+  detail: string;
+  /** any CSS colour, e.g. "var(--blue)" */
+  color: string;
+};
+export type CreditsUsageProps = {
+  features: CreditFeature[];
+  /** credits in this cycle, top-ups included. null means the plan has no cap */
+  limit: number | null;
+  /** e.g. "Jan 1" */
+  resets: string;
+  /** days gone in this cycle, used to work out the pace */
+  dayOfCycle: number;
+  /** days until the reset */
+  daysLeft: number;
+  /** true while your top-up request is running */
+  busy?: boolean;
+  onTopUp: () => void;
+  onViewActivity?: () => void;
+  onUpgrade?: () => void;
+  onManagePlan?: () => void;
+  accent?: string;
+  onAccent?: string;
+};
+
+const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
+
+/* numbers count to their new value instead of jumping */
+function useRoll(to: number) {
+  const [shown, setShown] = useState(to);
+  const from = useRef(to);
+  useEffect(() => {
+    const a = from.current; from.current = to;
+    if (a === to || matchMedia('(prefers-reduced-motion:reduce)').matches) { setShown(to); return; }
+    let id = 0; const t0 = performance.now();
+    const step = (t: number) => { const p = Math.min(1, (t - t0) / 450), e = 1 - Math.pow(1 - p, 3); setShown(a + (to - a) * e); if (p < 1) id = requestAnimationFrame(step); };
+    id = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(id);
+  }, [to]);
+  return fmt(shown);
+}
+const Roll = ({ n }: { n: number }) => <>{useRoll(n)}</>;
+
+export function CreditsUsage({ features, limit, resets, dayOfCycle, daysLeft, busy, onTopUp, onViewActivity, onUpgrade, onManagePlan, accent, onAccent }: CreditsUsageProps) {
+  const vars = { ...(accent ? { '--accent': accent } : {}), ...(onAccent ? { '--on-accent': onAccent } : {}) } as CSSProperties;
+  const [hot, setHot] = useState(-1);
+  const total = features.reduce((a, f) => a + f.used, 0);
+  const unlimited = limit === null;
+  const left = unlimited ? 0 : Math.max(0, limit - total);
+  const perDay = Math.round(total / Math.max(1, dayOfCycle));
+  const lasts = perDay ? left / perDay : Infinity;
+  const days = Math.max(1, Math.round(lasts));
+  const state = unlimited ? 'unlimited' : left === 0 ? 'out' : lasts < daysLeft ? 'low' : 'ok';
+
+  type Btn = ['primary' | 'secondary', string, (() => void) | undefined, boolean?];
+  type View = { pill: [string, string]; note: [string, keyof typeof I, string, string]; ft: [Btn, Btn] };
+  const V: Record<typeof state, View> = {
+    ok: { pill: ['green', 'On track'], note: ['green', 'lightning', 'On pace to last the cycle', `You use about ${fmt(perDay)} credits a day. ${daysLeft} days to go.`],
+      ft: [['secondary', 'Top up', onTopUp, true], ['secondary', 'View activity', onViewActivity]] },
+    low: { pill: ['amber', 'Running low'], note: ['amber', 'warning', `About ${days} day${days > 1 ? 's' : ''} left at this pace`, `You use about ${fmt(perDay)} credits a day. Resets ${resets}.`],
+      ft: [['secondary', 'View activity', onViewActivity], ['primary', 'Top up credits', onTopUp, true]] },
+    out: { pill: ['red', 'Limit reached'], note: ['red', 'pause', 'Generation is paused', `Credits come back ${resets}, or top up to keep going.`],
+      ft: [['secondary', 'Upgrade plan', onUpgrade], ['primary', 'Top up credits', onTopUp, true]] },
+    unlimited: { pill: ['', 'Unlimited'], note: ['blue', 'infinity', 'No cap on this plan', 'Fair use applies above 20,000 credits a month.'],
+      ft: [['secondary', 'Manage plan', onManagePlan], ['secondary', 'View activity', onViewActivity]] },
+  };
+  const v = V[state];
+  const seg = (n: number, c: string, i: number) => (
+    <i key={i} className={`${n ? '' : 'z'}${hot === i ? ' hot' : ''}`} style={{ '--v': n, '--c': c } as CSSProperties} />
+  );
+
+  return (
+    <div className="usr" style={vars}>
+      <section className="card" aria-label="Credits">
+        <div className="hd">
+          <h2>Credits</h2>
+          <span className={`pill ${v.pill[0]}${unlimited ? ' nd' : ''}`}>{!unlimited && <i className="dt" />}{v.pill[1]}</span>
+        </div>
+        <div className="panel">
+          <div className="sec tot">
+            <div className="amt num"><b><Roll n={unlimited ? total : left} /></b><span>{unlimited ? ' used' : ` of ${fmt(limit)}`}</span></div>
+            <span className="s">{unlimited ? `No monthly limit · Cycle ends ${resets}` : `Credits left · Resets ${resets}`}</span>
+          </div>
+          <div className="sec prog">
+            <div className="lb"><b>Used this cycle</b><span className="num">{unlimited ? 'No limit' : `${Math.round((total / limit) * 100)}% used`}</span></div>
+            <div className={`bar${hot >= 0 ? ' dim' : ''}`} role="img" aria-label={features.map(f => `${f.name} ${fmt(f.used)}`).join(', ') + (unlimited ? '' : `, ${fmt(left)} left`)}>
+              {features.map((f, i) => seg(f.used, f.color, i))}
+              {seg(left, 'var(--raised)', features.length)}
+            </div>
+            <ul className="leg">
+              {features.map((f, i) => (
+                <li key={f.id} tabIndex={0} onPointerEnter={() => setHot(i)} onPointerLeave={() => setHot(-1)} onFocus={() => setHot(i)} onBlur={() => setHot(-1)}>
+                  <i className="d" style={{ '--c': f.color } as CSSProperties} /><span className="n">{f.name}</span>
+                  <span className="u num">{f.detail}</span><b className="num"><Roll n={f.used} /></b>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="sec rw swap" key={state}>
+            <span className={`tile ${v.note[0]}`}><Icon n={v.note[1]} /></span>
+            <div className="gr nt"><b>{v.note[2]}</b><span className="s">{v.note[3]}</span></div>
+          </div>
+        </div>
+        <div className="ft">
+          {v.ft.map(([kind, label, fn, isTopUp]) => busy && isTopUp
+            ? <button key={label} className={`btn ${kind}`} disabled><Icon n="notch" cls="i spin" />Adding credits</button>
+            : <button key={label} className={`btn ${kind}`} onClick={fn} disabled={busy}>{label}</button>)}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+export default CreditsUsage;

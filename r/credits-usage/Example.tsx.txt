@@ -1,0 +1,56 @@
+import { useState } from 'react';
+import { CreditsUsage } from './CreditsUsage';
+
+/* Sample data. Nothing is charged. */
+const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
+const START = { chat: 1120, images: 560, voice: 160 };
+
+export default function Example() {
+  const [used, setUsed] = useState(START);
+  const [extra, setExtra] = useState(0);
+  const [unlimited, setUnlimited] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [last, setLast] = useState('');
+  const limit = 4000 + extra;
+  const total = used.chat + used.images + used.voice;
+
+  const use = () => {
+    const left = unlimited ? 400 : Math.max(0, limit - total);
+    if (!left) { setLast('Nothing left to use. Top up or wait for the reset.'); return; }
+    const n = Math.min(400, left), a = Math.round(n * 0.6), b = Math.round(n * 0.3);
+    setUsed(u => ({ chat: u.chat + a, images: u.images + b, voice: u.voice + n - a - b }));
+    setLast(`Used ${n} credits.`);
+  };
+
+  return (
+    <div style={{ display: 'grid', justifyItems: 'center', gap: 16, padding: 24 }}>
+      <div className="usr" style={{ display: 'flex', gap: 6 }}>
+        <button className="chipb" onClick={use}>Use 400 credits</button>
+        <button className="chipb" aria-pressed={unlimited} onClick={() => setUnlimited(u => !u)}>Unlimited plan</button>
+        <button className="chipb" onClick={() => { setUsed({ chat: 0, images: 0, voice: 0 }); setExtra(0); setLast('New cycle. Your credits are back.'); }}>New cycle</button>
+      </div>
+      <CreditsUsage
+        features={[
+          { id: 'chat', name: 'Chat', used: used.chat, detail: `${Math.round(used.chat / 2.72)} messages`, color: 'var(--blue)' },
+          { id: 'images', name: 'Images', used: used.images, detail: `${Math.round(used.images / 10)} images`, color: 'var(--purple)' },
+          { id: 'voice', name: 'Voice', used: used.voice, detail: `${Math.round(used.voice / 10)} min`, color: 'var(--t1)' },
+        ]}
+        limit={unlimited ? null : limit}
+        resets="Jan 1"
+        dayOfCycle={17}
+        daysLeft={14}
+        busy={busy}
+        // accent="#cbbcff"  ← re-theme the primary colour
+        onTopUp={async () => {
+          setBusy(true);
+          await wait(800); // your payment step goes here
+          setBusy(false); setExtra(e => e + 1000); setLast('Added 1,000 credits. They last until Jan 1.');
+        }}
+        onViewActivity={() => setLast('View activity: open the credit history here.')}
+        onUpgrade={() => setLast('Upgrade plan: open your plans here.')}
+        onManagePlan={() => setLast('Manage plan: open billing here.')}
+      />
+      <p style={{ color: '#85888D', fontSize: 12, margin: 0, minHeight: 20 }}>{last}</p>
+    </div>
+  );
+}

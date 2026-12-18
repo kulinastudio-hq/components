@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Getting-started checklist prototype</title>
+<meta name="claude:search" content="A working prototype of a setup checklist for a new consumer account. It shows progress, opens the one step to do now with its time cost, names the reward for finishing, and collapses to a small pill for the sidebar. Similar to onboarding checklists in Substack, Squarespace and HoneyBook.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--accent:#fff;--on-accent:#111;--accent-h:color-mix(in oklab,var(--accent) 90%,#000);--page:#08090A;--canvas:#0D0E10;--surface:#161719;--raised:#212326;--hover:#2A2C30;--active:#33363A;--line:rgb(255 255 255/.1);--div:rgb(255 255 255/.07);--hair:1px;--mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,monospace;--ring:rgb(255 255 255/.09);--ring2:rgb(255 255 255/.16);--t1:#F4F5F7;--t2:#94979C;--t3:#85888D;--t4:#5E6065;--strong:#C4C6CA;--red:#F4858A;--redbg:#3B1C1D;--redbg2:#4A2325;--green:#44C77E;--greenbg:#152C1E;--amber:#D89F3C;--amberbg:#302413;--blue:#83ABF3;--bluebg:#19263F;--purple:#B896F3;--purplebg:#2A203B;--out:cubic-bezier(.22,1,.36,1);--pop:cubic-bezier(.24,1.34,.38,1)}
+@media (min-resolution:2dppx){:root{--hair:.5px}}
+body{margin:0;background:var(--page);color:var(--t1);font:14px/20px Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none;overflow-x:clip}
+*{box-sizing:border-box;min-width:0}
+b,strong{font-weight:500}
+button,input{font:inherit;color:inherit;letter-spacing:inherit}
+button{-webkit-tap-highlight-color:transparent}
+.num{font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid rgb(255 255 255/.55);outline-offset:2px}
+svg.i{width:16px;height:16px;flex:none;display:block;fill:none;stroke:currentColor;stroke-width:16;stroke-linecap:round;stroke-linejoin:round}
+svg.i .f{fill:currentColor;stroke:none}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-property:opacity,background-color,color,box-shadow!important;transition-delay:0s!important}}
+</style>
+<!--lib-embed--><script>{const h=location.hash,r=document.documentElement,set=(a,o)=>{r.style.setProperty('--accent',a);r.style.setProperty('--on-accent',o)};if(h.startsWith('#embed')){r.classList.add('embed');const m=h.match(/#embed-([0-9a-f]{6})-([0-9a-f]{6})/i);if(m)set('#'+m[1],'#'+m[2]);addEventListener('message',e=>{if(e.source===parent&&e.data&&e.data.libAccent)set(...e.data.libAccent)})}}</script><style>.embed main>header{display:none}.embed main{padding:24px 20px 40px!important}</style><!--/lib-embed-->
+</head>
+<body>
+
+<style>
+main{max-width:860px;margin:0 auto;padding:48px 24px 120px}
+header h1{margin:0;font-size:32px;line-height:1.1;font-weight:500;letter-spacing:-.02em}
+header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-width:68ch}
+.try{display:flex;flex-wrap:wrap;gap:8px 18px;margin:16px 0 32px;color:var(--t2)}
+.try span{display:inline-flex;align-items:center;gap:6px}
+.kbd{display:inline-block;min-width:20px;height:18px;padding:0 5px;border-radius:6px;background:var(--active);font:500 12px/18px var(--mono);color:var(--t2);text-align:center;flex:none}
+@media (pointer:coarse){.try .k{display:none}}
+.demo{display:flex;flex-direction:column;align-items:center;gap:16px}
+.ctl{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.fld{width:100%;max-width:404px;height:40px;padding:0 16px;border:0;outline:0;border-radius:999px;background:var(--raised);color:var(--t1);font:12px var(--mono);transition:box-shadow .15s ease}
+.fld::placeholder{color:var(--t2)}
+.fld:focus{box-shadow:inset 0 0 0 1px var(--t2),0 0 0 3px rgb(255 255 255/.08)}
+@media (pointer:coarse){.fld{font-size:16px}}
+.log{min-height:20px;margin:0;color:var(--t3);font-size:12px;text-align:center}
+</style>
+<style>
+.card{width:100%;max-width:404px;display:flex;flex-direction:column;gap:14px;padding:20px 4px 4px;background:var(--canvas);border-radius:28px;box-shadow:inset 0 0 0 1px var(--ring)}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:22px;padding:0 16px}
+.hd h2{margin:0;font-size:16px;line-height:20px;font-weight:500;letter-spacing:-.011em}
+.meta{display:inline-flex;align-items:center;gap:6px;color:var(--t2);font-size:12px;line-height:16px;white-space:nowrap}
+.panel{background:var(--surface);border-radius:24px;padding:4px 16px}
+.sec{padding:14px 0;border-bottom:var(--hair) solid var(--div)}
+.sec:last-child{border-bottom:0}
+.rw{display:flex;align-items:center;gap:12px}
+.gr{flex:1;display:flex;flex-direction:column;gap:3px}
+.t{font-size:16px;line-height:20px;font-weight:500;letter-spacing:-.011em}
+.s{color:var(--t2);font-size:12px;line-height:16px}
+.lb{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;line-height:16px}
+.lb b{font-weight:500}
+.lb span{color:var(--t2);text-align:right}
+.nt b{display:block;font-size:14px;line-height:18px;font-weight:500}
+.pill{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px 0 7px;border-radius:999px;background:var(--raised);color:var(--t2);font-size:12px;font-weight:500;white-space:nowrap}
+.pill .i{width:12px;height:12px}
+.pill .dt{width:6px;height:6px;border-radius:50%;background:currentColor}
+.tile{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex:none;background:var(--raised);color:var(--t2)}
+.green{background:var(--greenbg);color:var(--green)}
+.amber{background:var(--amberbg);color:var(--amber)}
+.red{background:var(--redbg);color:var(--red)}
+.blue{background:var(--bluebg);color:var(--blue)}
+.coin{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:14px;line-height:1;font-weight:500;color:#111;background:var(--c,var(--strong))}
+.coin.sm{width:16px;height:16px;font-size:10px}
+.ft{display:flex;gap:8px;padding:2px 4px 4px}
+.btn{position:relative;flex:1;height:44px;padding:0 18px;border:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out,scale .1s ease-out}
+.btn:active{scale:.97}
+.primary{background:var(--accent);color:var(--on-accent)}
+.primary:hover{background:var(--accent-h)}
+.secondary{background:var(--raised);color:var(--t1)}
+.secondary:hover{background:var(--hover)}
+.ghost{background:none;color:var(--t2)}
+.ghost:hover{background:var(--raised);color:var(--t1)}
+.danger{background:var(--redbg);color:var(--red)}
+.danger:hover{background:var(--redbg2)}
+.btn:disabled{background:var(--raised);color:var(--t4);pointer-events:none}
+.chipb{position:relative;height:32px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
+.chipb::before{content:"";position:absolute;inset:-4px 0}
+.chipb:hover,.chipb[aria-pressed=true],.chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}
+.chipb .i{width:14px;height:14px}
+.spin{animation:w3-spin .9s linear infinite}
+@keyframes w3-spin{to{rotate:360deg}}
+.purple{background:var(--purplebg);color:var(--purple)}
+.sky{background:#152934;color:#42B8ED}
+.pill.nd{padding:0 8px}
+.pill,.tile{transition:background-color .2s ease-out,color .2s ease-out}
+.val{display:flex;flex-direction:column;align-items:flex-end;gap:3px;text-align:right}
+.prog{display:flex;flex-direction:column;gap:10px}
+.steps{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;list-style:none}
+.steps li{display:flex;align-items:center;gap:8px;font-size:14px;line-height:18px}
+.steps .x{flex:1}
+.steps time{font:12px var(--mono);color:var(--t2);white-space:nowrap}
+.steps .ok .i{color:var(--green)}
+.steps .todo{color:var(--t2)}
+.dot{width:14px;height:14px;margin:1px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1.5px var(--t4)}
+.segs{display:flex;gap:3px}
+.segs i{flex:1;height:8px;border-radius:4px;background:var(--raised);transition:background-color .35s var(--out)}
+.segs i.on{background:var(--green)}
+.swap{animation:b2c-in .28s var(--out) both}
+@keyframes b2c-in{from{opacity:0;translate:0 4px}}
+.pop{animation:b2c-pop .36s var(--pop) both}
+@keyframes b2c-pop{from{opacity:0;scale:.6}}
+.stage{width:100%;display:flex;flex-direction:column;align-items:center}
+.list{display:flex;flex-direction:column;margin:-5px -8px;padding:0;list-style:none}
+.it{display:flex;align-items:flex-start;gap:8px;width:100%;padding:5px 8px;border:0;border-radius:8px;background:none;text-align:left;font-size:14px;line-height:18px;color:var(--t2);cursor:pointer;transition:background-color .15s ease-out,color .2s ease-out}
+.it:hover{background:var(--raised)}
+.it:disabled,.it.cur{cursor:default;background:none}
+.it .mk{width:16px;height:18px;display:grid;place-items:center;flex:none}
+.it .mk .i{color:var(--green)}
+.it .ring{width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--t4);transition:box-shadow .2s ease-out}
+.it.cur{color:var(--t1)}
+.it.cur .lbl{font-weight:500}
+.it.cur .ring{box-shadow:inset 0 0 0 1.5px var(--blue)}
+.it .tx{flex:1;display:flex;flex-direction:column}
+.it .desc{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s var(--out)}
+.it.cur .desc{grid-template-rows:1fr}
+.it .desc span{min-height:0;overflow:hidden;color:var(--t2);font-size:12px;line-height:18px}
+.it .tm{font-size:12px;line-height:18px;color:var(--t2);white-space:nowrap;transition:opacity .2s ease-out}
+.it.done .tm{opacity:0}
+.mini{width:100%;max-width:404px;height:50px;padding:0 16px;border:0;border-radius:25px;display:flex;align-items:center;gap:10px;background:var(--canvas);box-shadow:inset 0 0 0 1px var(--ring);color:var(--t1);font-size:16px;line-height:20px;font-weight:500;letter-spacing:-.011em;text-align:left;cursor:pointer;transition:background-color .15s ease-out}
+.mini:hover{background:var(--surface)}
+.mini .x{flex:1}
+.mini>.i{color:var(--t2)}
+</style>
+<main>
+<header>
+  <h1>Getting-started checklist</h1>
+  <p>A setup checklist that shows one step at a time. The step to do now is open with its time cost and its own button, finished steps fade back, and the whole card folds into a pill when you want it out of the way. Everything below works.</p>
+  <div class="try">
+    <span>Press the main button to finish the open step</span>
+    <span>Click a later step to do it first</span>
+    <span>Press Skip for now to fold it into a pill, then click the pill</span>
+    <span>Finish all five to get the reward</span>
+  </div>
+</header>
+<div class="demo">
+  <div class="ctl"><button class="chipb" id="restart">Restart</button></div>
+  <div class="stage" id="stage"></div>
+  <p class="log" id="log" aria-live="polite"></p>
+</div>
+</main>
+
+<script>
+{
+const I={
+checkCircle:'<circle cx="128" cy="128" r="96"/><polyline points="88 136 112 160 168 104"/>',
+gift:'<rect x="32" y="80" width="192" height="48" rx="8"/><path d="M208,128v72a8,8,0,0,1-8,8H56a8,8,0,0,1-8-8V128"/><line x1="128" y1="80" x2="128" y2="208"/><path d="M128,80S110.4,32,84,32a24,24,0,0,0,0,48Z"/><path d="M128,80s17.6-48,44-48a24,24,0,0,1,0,48Z"/>',
+caretDown:'<polyline points="208 96 128 176 48 96"/>',
+notch:'<path d="M168,40a97,97,0,0,1,56,88,96,96,0,0,1-192,0A97,97,0,0,1,88,40"/>'
+};
+const ic=(n,c='i')=>`<svg class="${c}" viewBox="0 0 256 256" aria-hidden="true">${I[n]}</svg>`;
+const $=s=>document.querySelector(s);
+const say=t=>{$('#log').textContent=t;};
+
+/* ---------- sample data: swap for your own setup steps ---------- */
+const STEPS=[
+  {id:'style',label:'Pick a writing style',desc:'Three questions so drafts sound like you.',min:1,cta:'Pick a style',busy:'Saving'},
+  {id:'draft',label:'Write your first draft',desc:'Start from a prompt or a blank page.',min:2,cta:'Write a draft',busy:'Opening'},
+  {id:'calendar',label:'Connect your calendar',desc:'Drafts can then prepare for your meetings.',min:2,cta:'Connect calendar',busy:'Connecting'},
+  {id:'import',label:'Import a past document',desc:'Bring in something you wrote before.',min:3,cta:'Import a document',busy:'Importing'},
+  {id:'invite',label:'Invite a friend',desc:'You both get 100 bonus credits.',min:1,cta:'Invite a friend',busy:'Sending'}
+];
+const REWARD={credits:'500',balance:'4,500'};
+
+let done=new Set(['style','draft']),cur='calendar',collapsed=false,hidden=false,busy=false,noteKey='';
+
+$('#stage').innerHTML=`<section class="card" id="card" aria-label="Get started">
+  <div class="hd"><h2>Get started</h2><span id="pill"></span></div>
+  <div class="panel">
+    <div class="sec prog">
+      <div class="lb"><b>Setup</b><span class="num" id="left"></span></div>
+      <div class="segs" id="segs" role="progressbar" aria-label="Setup steps done" aria-valuemin="0" aria-valuemax="${STEPS.length}">${STEPS.map(()=>'<i></i>').join('')}</div>
+      <ol class="list" id="list">${STEPS.map(s=>`<li><button class="it" data-step="${s.id}"><span class="mk"></span><span class="tx"><span class="lbl">${s.label}</span><span class="desc"><span>${s.desc}</span></span></span><span class="tm num">${s.min} min</span></button></li>`).join('')}</ol>
+    </div>
+    <div class="sec rw" id="note"></div>
+  </div>
+  <div class="ft" id="ft"></div>
+</section>
+<button class="mini" id="mini" hidden aria-label="Open the setup checklist"><span class="x">Get started</span><span class="pill blue" id="mpill"></span>${ic('caretDown')}</button>`;
+
+function update(justDone){
+  const n=done.size,all=n===STEPS.length,left=STEPS.filter(s=>!done.has(s.id)).reduce((a,s)=>a+s.min,0),c=STEPS.find(s=>s.id===cur);
+  $('#card').hidden=collapsed||hidden;$('#mini').hidden=!collapsed||hidden;
+  $('#pill').className=`pill ${all?'green':n?'blue':'nd'}`;
+  $('#pill').innerHTML=(n?'<i class="dt"></i>':'')+(all?'All done':`${n} of ${STEPS.length}`);
+  $('#mpill').innerHTML=`<i class="dt"></i>${n} of ${STEPS.length}`;
+  $('#left').textContent=all?'':`About ${left} min left`;
+  $('#segs').setAttribute('aria-valuenow',n);
+  [...$('#segs').children].forEach((s,i)=>s.classList.toggle('on',i<n));
+  for(const b of $('#list').querySelectorAll('.it')){
+    const id=b.dataset.step,d=done.has(id);
+    b.classList.toggle('done',d);b.classList.toggle('cur',id===cur&&!d);b.disabled=d||busy;
+    if(id===cur&&!d)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');
+    const mk=b.firstElementChild,want=d?'check':'ring';
+    if(mk.dataset.k!==want){mk.dataset.k=want;mk.innerHTML=d?ic('checkCircle',id===justDone?'i pop':'i'):'<i class="ring"></i>';}
+  }
+  const nk=all?'all':'todo';
+  if(nk!==noteKey){$('#note').className='sec rw'+(noteKey?' swap':'');noteKey=nk;
+    $('#note').innerHTML=all?`<span class="tile green">${ic('checkCircle')}</span><div class="gr nt"><b>${REWARD.credits} credits added</b><span class="s">Your balance is now ${REWARD.balance} credits.</span></div>`
+      :`<span class="tile purple">${ic('gift')}</span><div class="gr nt"><b>Finish setup, get ${REWARD.credits} credits</b><span class="s">Added to your balance when you finish the last step.</span></div>`;}
+  $('#ft').innerHTML=all?`<button class="btn secondary" data-act="hide">Hide checklist</button><button class="btn primary" data-act="start">Start writing</button>`
+    :busy?`<button class="btn secondary" disabled>Skip for now</button><button class="btn primary" disabled>${ic('notch','i spin')}${c.busy}</button>`
+    :`<button class="btn secondary" data-act="skip">Skip for now</button><button class="btn primary" data-act="do">${c.cta}</button>`;
+}
+
+$('#stage').addEventListener('click',e=>{
+  const step=e.target.closest('[data-step]')?.dataset.step;
+  if(step&&!done.has(step)&&!busy&&step!==cur){cur=step;update();say('');return;}
+  const act=e.target.closest('[data-act]')?.dataset.act;if(!act)return;
+  if(act==='do'){busy=true;update();say('');
+    /* demo: open the real step here, and mark it done when it is */
+    setTimeout(()=>{const was=STEPS.find(s=>s.id===cur);busy=false;done.add(cur);cur=(STEPS.find(s=>!done.has(s.id))||{}).id;update(was.id);
+      $('#ft .btn:last-child').focus();say(done.size===STEPS.length?`Setup finished. ${REWARD.credits} credits added.`:`Done: ${was.label.toLowerCase()}.`);},700);}
+  else if(act==='skip'){collapsed=true;update();$('#mini').classList.add('swap');$('#mini').focus();say('Folded away. It waits in the sidebar.');}
+  else if(act==='hide'){hidden=true;update();say('Checklist hidden. Press Restart to bring it back.');}
+  else if(act==='start')say('Start writing: open the editor here.');
+});
+$('#mini').addEventListener('click',()=>{collapsed=false;update();$('#card').classList.add('swap');$('#ft .btn:last-child').focus();say('');});
+$('#restart').addEventListener('click',()=>{done=new Set();cur=STEPS[0].id;collapsed=hidden=busy=false;update();say('');});
+update();
+}
+</script>
+</body>
+</html>

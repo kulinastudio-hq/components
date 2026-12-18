@@ -1,0 +1,190 @@
+import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import './cancel-flow.css';
+
+/* ---------------------------------------------------------------------------
+   Cancel and save
+   A cancel flow that tries to keep the customer without trapping them. It
+   asks why, makes one offer that fits the answer (a discount or a pause),
+   says exactly what is lost and when, and keeps the way out on every step.
+
+   <CancelFlow />   → the card. It only draws the step you pass in, so your
+                      own billing code decides what each button really does.
+   No dependencies besides React. Icons are Phosphor, inlined.
+--------------------------------------------------------------------------- */
+
+const I = {
+  tag: '<path d="M42.34,138.34A8,8,0,0,1,40,132.69V40h92.69a8,8,0,0,1,5.65,2.34l99.32,99.32a8,8,0,0,1,0,11.31L153,237.66a8,8,0,0,1-11.31,0Z"/><circle class="f" cx="84" cy="84" r="12"/>',
+  pause: '<rect x="152" y="40" width="56" height="176" rx="8"/><rect x="48" y="40" width="56" height="176" rx="8"/>',
+  clock: '<circle cx="128" cy="128" r="96"/><polyline points="128 72 128 128 184 128"/>',
+  lightning: '<polygon points="160 16 144 96 208 120 96 240 112 160 48 136 160 16"/>',
+  calendar: '<rect x="40" y="40" width="176" height="176" rx="8"/><line x1="176" y1="24" x2="176" y2="56"/><line x1="80" y1="24" x2="80" y2="56"/><line x1="40" y1="88" x2="216" y2="88"/>',
+  warning: '<path d="M142.41,40.22l87.46,151.87C236,202.79,228.08,216,215.46,216H40.54C27.92,216,20,202.79,26.13,192.09L113.59,40.22C119.89,29.26,136.11,29.26,142.41,40.22Z"/><line x1="128" y1="136" x2="128" y2="104"/><circle class="f" cx="128" cy="176" r="12"/>',
+  checkCircle: '<circle cx="128" cy="128" r="96"/><polyline points="88 136 112 160 168 104"/>',
+  check: '<polyline points="40 144 96 200 224 72"/>',
+  x: '<line x1="200" y1="56" x2="56" y2="200"/><line x1="200" y1="200" x2="56" y2="56"/>',
+  undo: '<polyline points="24 56 24 104 72 104"/><path d="M67.59,192A88,88,0,1,0,65.77,65.77L24,104"/>',
+  notch: '<path d="M168,40a97,97,0,0,1,56,88,96,96,0,0,1-192,0A97,97,0,0,1,88,40"/>',
+} as const;
+type IconName = keyof typeof I;
+const Icon = ({ n, cls = 'i' }: { n: IconName; cls?: string }) => (
+  <svg className={cls} viewBox="0 0 256 256" aria-hidden="true" dangerouslySetInnerHTML={{ __html: I[n] }} />
+);
+
+export type CancelStep = 'reason' | 'offer' | 'confirm' | 'cancelled' | 'saved' | 'paused';
+export type CancelReason = { id: string; label: string; /** the one offer that fits this reason, if any */ offer?: 'discount' | 'pause' };
+export type CancelFlowProps = {
+  plan: { name: string; price: number; /** end of the paid period, e.g. "Jan 4" */ ends: string; /** unused credits, e.g. "1,840" */ credits: string; freeCredits: string };
+  reasons: CancelReason[];
+  /** what the plan includes; the first one is replaced by the unused credits on the confirm step */
+  perks: string[];
+  discount: { pct: number; bills: number; /** last discounted bill */ until: string; /** first full-price bill */ after: string };
+  pauseOptions: { months: number; resumes: string }[];
+  step: CancelStep;
+  reason: string | null;
+  pauseMonths: number;
+  /** today's date for the confirmation line, e.g. "Dec 18" */
+  today: string;
+  /** which request is running, if any */
+  busy?: 'claim' | 'pause' | 'cancel' | null;
+  onReason: (id: string) => void;
+  onPauseMonths: (months: number) => void;
+  onContinue: () => void;
+  onDecline: () => void;
+  onClaim: () => void;
+  onPause: () => void;
+  onCancel: () => void;
+  onKeep: () => void;
+  onResume: () => void;
+  onDone?: () => void;
+  onManage?: () => void;
+  accent?: string;
+  onAccent?: string;
+};
+
+const usd = (n: number) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+const Note = ({ tone, icon, a, b }: { tone: string; icon: IconName; a: string; b: string }) => (
+  <div className="sec rw"><span className={`tile ${tone}`}><Icon n={icon} /></span><div className="gr nt"><b>{a}</b><span className="s">{b}</span></div></div>
+);
+const Lead = ({ tone, icon, a, b, va, vb, strike }: { tone: string; icon: IconName; a: string; b: string; va?: string; vb?: string; strike?: boolean }) => (
+  <div className="sec rw">
+    <span className={`tile ${tone}`}><Icon n={icon} /></span>
+    <div className="gr"><span className="t">{a}</span><span className="s">{b}</span></div>
+    {va && <div className="val num"><span className="t">{va}</span><span className={`s${strike ? ' strike' : ''}`}>{vb}</span></div>}
+  </div>
+);
+const List = ({ head, side, children }: { head: string; side?: string; children: ReactNode }) => (
+  <div className="sec prog"><div className="lb"><b>{head}</b>{side && <span>{side}</span>}</div><ul className="steps">{children}</ul></div>
+);
+
+export function CancelFlow(p: CancelFlowProps) {
+  const { plan, reasons, perks, discount: d, pauseOptions, step, reason, pauseMonths, today, busy } = p;
+  const vars = { ...(p.accent ? { '--accent': p.accent } : {}), ...(p.onAccent ? { '--on-accent': p.onAccent } : {}) } as CSSProperties;
+  const offer = reasons.find(r => r.id === reason)?.offer;
+  const total = !reason || offer ? 3 : 2;
+  const half = usd(plan.price * (1 - d.pct / 100)), full = usd(plan.price);
+  const pause = pauseOptions.find(o => o.months === pauseMonths) ?? pauseOptions[0];
+  const kind = step === 'offer' ? `offer-${offer}` : step;
+
+  /* the panel glides to the height of the new step */
+  const panel = useRef<HTMLDivElement>(null), prev = useRef(0), seen = useRef(kind);
+  useLayoutEffect(() => {
+    const el = panel.current; if (!el) return;
+    const h1 = el.offsetHeight, h0 = prev.current; prev.current = h1;
+    if (seen.current === kind || !h0 || h0 === h1 || matchMedia('(prefers-reduced-motion:reduce)').matches) { seen.current = kind; return; }
+    seen.current = kind;
+    el.classList.add('sizing'); el.style.height = h0 + 'px'; void el.offsetHeight; el.style.height = h1 + 'px';
+    const t = setTimeout(() => { el.style.height = ''; el.classList.remove('sizing'); }, 340);
+    return () => { clearTimeout(t); el.style.height = ''; el.classList.remove('sizing'); };
+  });
+
+  const Btn = ({ kind: k, act, label, spin, on, off }: { kind: string; act?: string; label: string; spin?: string; on?: () => void; off?: boolean }) =>
+    busy && busy === act ? <button className={`btn ${k}`} disabled><Icon n="notch" cls="i spin" />{spin}</button>
+      : <button className={`btn ${k}`} onClick={on} disabled={!!busy || off}>{label}</button>;
+
+  let title = '', pill: [string, string, boolean?] = ['', ''], body: ReactNode = null, foot: ReactNode = null;
+  if (step === 'reason') {
+    title = `Cancel ${plan.name}`; pill = ['', `Step 1 of ${total}`];
+    body = <>
+      <div className="sec intro"><b id="cf-q">What made you want to leave?</b><span className="s">Your answer decides what we show next.</span></div>
+      <div className="sec pick"><fieldset className="opts" aria-labelledby="cf-q">
+        {reasons.map(r => <label className="opt" key={r.id}><input className="sr" type="radio" name="cf-reason" checked={r.id === reason} onChange={() => p.onReason(r.id)} /><span className="rd" /><span className="x">{r.label}</span></label>)}
+      </fieldset></div>
+    </>;
+    foot = <><Btn kind="secondary" label={`Keep ${plan.name}`} on={p.onKeep} /><Btn kind="primary" label="Continue" on={p.onContinue} off={!reason} /></>;
+  } else if (step === 'offer' && offer === 'discount') {
+    title = 'Before you go'; pill = ['', 'Step 2 of 3'];
+    body = <>
+      <Lead tone="green" icon="tag" a={`${d.pct}% off for ${d.bills} months`} b={`Then ${full} a month again`} va={half} vb={full} strike />
+      <List head="You keep" side={`Everything in ${plan.name}`}>{perks.map(k => <li className="ok" key={k}><Icon n="check" /><span className="x">{k}</span></li>)}</List>
+      <Note tone="" icon="clock" a={`Starts with your ${plan.ends} bill`} b={`Cancel any time. The discount ends after ${d.bills} bills.`} />
+    </>;
+    foot = <><Btn kind="secondary" label="No thanks, continue" on={p.onDecline} /><Btn kind="primary" act="claim" label={`Claim ${d.pct}% off`} spin="Applying" on={p.onClaim} /></>;
+  } else if (step === 'offer') {
+    title = 'Before you go'; pill = ['', 'Step 2 of 3'];
+    body = <>
+      <Lead tone="blue" icon="pause" a="Pause instead of cancelling" b="No charge while paused. Your work stays." />
+      <div className="sec prog"><div className="lb"><b id="cf-p">Pause for</b><span>Resumes automatically</span></div>
+        <fieldset className="opts" aria-labelledby="cf-p">
+          {pauseOptions.map(o => <label className="opt" key={o.months}><input className="sr" type="radio" name="cf-months" checked={o.months === pauseMonths} onChange={() => p.onPauseMonths(o.months)} /><span className="rd" /><span className="x">{o.months} month{o.months > 1 ? 's' : ''}</span><time>{o.resumes}</time></label>)}
+        </fieldset></div>
+      <Note tone="green" icon="lightning" a="Unused credits wait for you" b={`${plan.credits} credits carry over when you come back.`} />
+    </>;
+    foot = <><Btn kind="secondary" label="No thanks, continue" on={p.onDecline} /><Btn kind="primary" act="pause" label={`Pause ${pauseMonths} month${pauseMonths > 1 ? 's' : ''}`} spin="Pausing" on={p.onPause} /></>;
+  } else if (step === 'confirm') {
+    title = `Cancel ${plan.name}`; pill = ['', `Step ${total} of ${total}`];
+    body = <>
+      <Lead tone="" icon="calendar" a={`${plan.name} ends ${plan.ends}`} b="You are paid up until then" va={usd(0)} vb="due today" />
+      <List head={`You lose on ${plan.ends}`} side={`${perks.length} things`}>{[`${plan.credits} unused credits`, ...perks.slice(1)].map(k => <li className="lose" key={k}><Icon n="x" /><span className="x">{k}</span></li>)}</List>
+      <Note tone="amber" icon="warning" a="Your projects stay on the Free plan" b={`Free includes ${plan.freeCredits} credits a month.`} />
+    </>;
+    foot = <><Btn kind="secondary" label={`Keep ${plan.name}`} on={p.onKeep} /><Btn kind="danger" act="cancel" label={`Cancel ${plan.name}`} spin="Cancelling" on={p.onCancel} /></>;
+  } else if (step === 'cancelled') {
+    title = `${plan.name} cancelled`; pill = ['', `Ends ${plan.ends}`];
+    body = <>
+      <Lead tone="" icon="checkCircle" a={`You have ${plan.name} until ${plan.ends}`} b="No more charges after today" />
+      <List head="What happens next">
+        <li className="ok"><Icon n="checkCircle" /><span className="x">Cancellation confirmed</span><time>{today}</time></li>
+        <li className="todo"><i className="dot" /><span className="x">{plan.name} ends, Free starts</span><time>{plan.ends}</time></li>
+        <li className="todo"><i className="dot" /><span className="x">Unused credits expire</span><time>{plan.ends}</time></li>
+      </List>
+      <Note tone="blue" icon="undo" a="Changed your mind?" b={`Resume before ${plan.ends} and nothing changes.`} />
+    </>;
+    foot = <><Btn kind="secondary" label={`Resume ${plan.name}`} on={p.onResume} /><Btn kind="primary" label="Done" on={p.onDone} /></>;
+  } else if (step === 'saved') {
+    title = `You kept ${plan.name}`; pill = ['green', 'Discount applied', true];
+    body = <>
+      <Lead tone="green" icon="tag" a={`${d.pct}% off for ${d.bills} months`} b={`Applies to your next ${d.bills} bills`} va={half} vb={`next bill ${plan.ends}`} />
+      <List head="Your next bills">
+        <li><span className="x">{plan.ends} to {d.until}</span><time>{half}</time></li>
+        <li className="todo"><span className="x">From {d.after}</span><time>{full}</time></li>
+      </List>
+      <Note tone="green" icon="checkCircle" a="Nothing else changes" b="You keep your credits, projects and settings." />
+    </>;
+    foot = <><Btn kind="secondary" label="Manage plan" on={p.onManage} /><Btn kind="primary" label="Done" on={p.onDone} /></>;
+  } else {
+    title = `${plan.name} paused`; pill = ['blue', 'Paused', true];
+    body = <>
+      <Lead tone="blue" icon="pause" a={`Paused until ${pause.resumes}`} b="No charges until then" va={usd(0)} vb="while paused" />
+      <List head="What happens next">
+        <li className="ok"><Icon n="checkCircle" /><span className="x">Pause confirmed</span><time>{today}</time></li>
+        <li className="todo"><i className="dot" /><span className="x">{plan.name} pauses</span><time>{plan.ends}</time></li>
+        <li className="todo"><i className="dot" /><span className="x">{plan.name} resumes, billing restarts</span><time>{pause.resumes}</time></li>
+      </List>
+      <Note tone="green" icon="lightning" a={`${plan.credits} credits are waiting`} b="They come back with your plan." />
+    </>;
+    foot = <><Btn kind="secondary" label="Resume now" on={p.onResume} /><Btn kind="primary" label="Done" on={p.onDone} /></>;
+  }
+
+  return (
+    <div className="usr" style={vars}>
+      <section className="card" aria-label="Cancel plan">
+        <div className="hd"><h2>{title}</h2><span className={`pill ${pill[0]}${pill[2] ? '' : ' nd'}`}>{pill[2] && <i className="dt" />}{pill[1]}</span></div>
+        <div className="panel" ref={panel}><div className="swap" key={kind}>{body}</div></div>
+        <div className="ft">{foot}</div>
+      </section>
+    </div>
+  );
+}
+
+export default CancelFlow;

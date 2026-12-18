@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Credits and usage prototype</title>
+<meta name="claude:search" content="A working prototype of a credit balance card for a consumer AI app. It shows how many credits are left, where they went by feature, when they reset, and one clear next step for each state: on track, running low, limit reached and unlimited. Similar to usage panels in ElevenLabs, Descript and Manus.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--accent:#fff;--on-accent:#111;--accent-h:color-mix(in oklab,var(--accent) 90%,#000);--page:#08090A;--canvas:#0D0E10;--surface:#161719;--raised:#212326;--hover:#2A2C30;--active:#33363A;--line:rgb(255 255 255/.1);--div:rgb(255 255 255/.07);--hair:1px;--mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,monospace;--ring:rgb(255 255 255/.09);--ring2:rgb(255 255 255/.16);--t1:#F4F5F7;--t2:#94979C;--t3:#85888D;--t4:#5E6065;--strong:#C4C6CA;--red:#F4858A;--redbg:#3B1C1D;--redbg2:#4A2325;--green:#44C77E;--greenbg:#152C1E;--amber:#D89F3C;--amberbg:#302413;--blue:#83ABF3;--bluebg:#19263F;--purple:#B896F3;--purplebg:#2A203B;--out:cubic-bezier(.22,1,.36,1);--pop:cubic-bezier(.24,1.34,.38,1)}
+@media (min-resolution:2dppx){:root{--hair:.5px}}
+body{margin:0;background:var(--page);color:var(--t1);font:14px/20px Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none;overflow-x:clip}
+*{box-sizing:border-box;min-width:0}
+b,strong{font-weight:500}
+button,input{font:inherit;color:inherit;letter-spacing:inherit}
+button{-webkit-tap-highlight-color:transparent}
+.num{font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid rgb(255 255 255/.55);outline-offset:2px}
+svg.i{width:16px;height:16px;flex:none;display:block;fill:none;stroke:currentColor;stroke-width:16;stroke-linecap:round;stroke-linejoin:round}
+svg.i .f{fill:currentColor;stroke:none}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-property:opacity,background-color,color,box-shadow!important;transition-delay:0s!important}}
+</style>
+<!--lib-embed--><script>{const h=location.hash,r=document.documentElement,set=(a,o)=>{r.style.setProperty('--accent',a);r.style.setProperty('--on-accent',o)};if(h.startsWith('#embed')){r.classList.add('embed');const m=h.match(/#embed-([0-9a-f]{6})-([0-9a-f]{6})/i);if(m)set('#'+m[1],'#'+m[2]);addEventListener('message',e=>{if(e.source===parent&&e.data&&e.data.libAccent)set(...e.data.libAccent)})}}</script><style>.embed main>header{display:none}.embed main{padding:24px 20px 40px!important}</style><!--/lib-embed-->
+</head>
+<body>
+
+<style>
+main{max-width:860px;margin:0 auto;padding:48px 24px 120px}
+header h1{margin:0;font-size:32px;line-height:1.1;font-weight:500;letter-spacing:-.02em}
+header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-width:68ch}
+.try{display:flex;flex-wrap:wrap;gap:8px 18px;margin:16px 0 32px;color:var(--t2)}
+.try span{display:inline-flex;align-items:center;gap:6px}
+.kbd{display:inline-block;min-width:20px;height:18px;padding:0 5px;border-radius:6px;background:var(--active);font:500 12px/18px var(--mono);color:var(--t2);text-align:center;flex:none}
+@media (pointer:coarse){.try .k{display:none}}
+.demo{display:flex;flex-direction:column;align-items:center;gap:16px}
+.ctl{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.fld{width:100%;max-width:404px;height:40px;padding:0 16px;border:0;outline:0;border-radius:999px;background:var(--raised);color:var(--t1);font:12px var(--mono);transition:box-shadow .15s ease}
+.fld::placeholder{color:var(--t2)}
+.fld:focus{box-shadow:inset 0 0 0 1px var(--t2),0 0 0 3px rgb(255 255 255/.08)}
+@media (pointer:coarse){.fld{font-size:16px}}
+.log{min-height:20px;margin:0;color:var(--t3);font-size:12px;text-align:center}
+</style>
+<style>
+.card{width:100%;max-width:404px;display:flex;flex-direction:column;gap:14px;padding:20px 4px 4px;background:var(--canvas);border-radius:28px;box-shadow:inset 0 0 0 1px var(--ring)}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:22px;padding:0 16px}
+.hd h2{margin:0;font-size:16px;line-height:20px;font-weight:500;letter-spacing:-.011em}
+.meta{display:inline-flex;align-items:center;gap:6px;color:var(--t2);font-size:12px;line-height:16px;white-space:nowrap}
+.panel{background:var(--surface);border-radius:24px;padding:4px 16px}
+.sec{padding:14px 0;border-bottom:var(--hair) solid var(--div)}
+.sec:last-child{border-bottom:0}
+.rw{display:flex;align-items:center;gap:12px}
+.gr{flex:1;display:flex;flex-direction:column;gap:3px}
+.t{font-size:16px;line-height:20px;font-weight:500;letter-spacing:-.011em}
+.s{color:var(--t2);font-size:12px;line-height:16px}
+.lb{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;line-height:16px}
+.lb b{font-weight:500}
+.lb span{color:var(--t2);text-align:right}
+.nt b{display:block;font-size:14px;line-height:18px;font-weight:500}
+.pill{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px 0 7px;border-radius:999px;background:var(--raised);color:var(--t2);font-size:12px;font-weight:500;white-space:nowrap}
+.pill .i{width:12px;height:12px}
+.pill .dt{width:6px;height:6px;border-radius:50%;background:currentColor}
+.tile{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex:none;background:var(--raised);color:var(--t2)}
+.green{background:var(--greenbg);color:var(--green)}
+.amber{background:var(--amberbg);color:var(--amber)}
+.red{background:var(--redbg);color:var(--red)}
+.blue{background:var(--bluebg);color:var(--blue)}
+.coin{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:14px;line-height:1;font-weight:500;color:#111;background:var(--c,var(--strong))}
+.coin.sm{width:16px;height:16px;font-size:10px}
+.ft{display:flex;gap:8px;padding:2px 4px 4px}
+.btn{position:relative;flex:1;height:44px;padding:0 18px;border:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out,scale .1s ease-out}
+.btn:active{scale:.97}
+.primary{background:var(--accent);color:var(--on-accent)}
+.primary:hover{background:var(--accent-h)}
+.secondary{background:var(--raised);color:var(--t1)}
+.secondary:hover{background:var(--hover)}
+.ghost{background:none;color:var(--t2)}
+.ghost:hover{background:var(--raised);color:var(--t1)}
+.danger{background:var(--redbg);color:var(--red)}
+.danger:hover{background:var(--redbg2)}
+.btn:disabled{background:var(--raised);color:var(--t4);pointer-events:none}
+.chipb{position:relative;height:32px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
+.chipb::before{content:"";position:absolute;inset:-4px 0}
+.chipb:hover,.chipb[aria-pressed=true],.chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}
+.chipb .i{width:14px;height:14px}
+.spin{animation:w3-spin .9s linear infinite}
+@keyframes w3-spin{to{rotate:360deg}}
+.purple{background:var(--purplebg);color:var(--purple)}
+.sky{background:#152934;color:#42B8ED}
+.pill.nd{padding:0 8px}
+.pill,.tile{transition:background-color .2s ease-out,color .2s ease-out}
+.val{display:flex;flex-direction:column;align-items:flex-end;gap:3px;text-align:right}
+.prog{display:flex;flex-direction:column;gap:10px}
+.steps{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;list-style:none}
+.steps li{display:flex;align-items:center;gap:8px;font-size:14px;line-height:18px}
+.steps .x{flex:1}
+.steps time{font:12px var(--mono);color:var(--t2);white-space:nowrap}
+.steps .ok .i{color:var(--green)}
+.steps .todo{color:var(--t2)}
+.dot{width:14px;height:14px;margin:1px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1.5px var(--t4)}
+.segs{display:flex;gap:3px}
+.segs i{flex:1;height:8px;border-radius:4px;background:var(--raised);transition:background-color .35s var(--out)}
+.segs i.on{background:var(--green)}
+.swap{animation:b2c-in .28s var(--out) both}
+@keyframes b2c-in{from{opacity:0;translate:0 4px}}
+.pop{animation:b2c-pop .36s var(--pop) both}
+@keyframes b2c-pop{from{opacity:0;scale:.6}}
+.stage{width:100%;display:flex;flex-direction:column;align-items:center}
+.tot{display:flex;flex-direction:column;gap:4px;padding:16px 0}
+.amt{font-size:28px;line-height:34px;font-weight:500;letter-spacing:-.02em}
+.amt span{color:var(--t2)}
+.bar{display:flex;gap:3px;height:8px}
+.bar i{height:8px;border-radius:4px;flex:var(--v) 1 0;background:var(--c);transition:flex-grow .5s var(--out),margin .5s var(--out),opacity .2s ease-out}
+.bar i.z{margin-right:-3px;opacity:0}
+.bar.dim i:not(.hot){opacity:.3}
+.leg{display:flex;flex-direction:column;margin:-5px -8px;padding:0;list-style:none}
+.leg li{display:flex;align-items:center;gap:8px;height:28px;padding:0 8px;border-radius:8px;font-size:14px;line-height:18px;cursor:default;transition:background-color .15s ease-out}
+.leg li:hover,.leg li:focus-visible{background:var(--raised)}
+.leg .d{width:8px;height:8px;border-radius:50%;flex:none;background:var(--c)}
+.leg .n{flex:1}
+.leg .u{color:var(--t2);font-size:12px;line-height:16px}
+.leg b{min-width:40px;text-align:right}
+</style>
+<main>
+<header>
+  <h1>Credits and usage</h1>
+  <p>A credit balance that answers three questions at a glance: how much is left, where it went, and what to do now. The card works out your pace, warns before you run dry, and only raises its voice when there is something to do. Everything below works.</p>
+  <div class="try">
+    <span>Press Use 400 credits a few times to run low, then run out</span>
+    <span>Press Top up credits to see the balance refill</span>
+    <span>Point at a feature to find it in the bar</span>
+    <span>Turn on Unlimited plan</span>
+  </div>
+</header>
+<div class="demo">
+  <div class="ctl"><button class="chipb" id="use">Use 400 credits</button><button class="chipb" id="unl" aria-pressed="false">Unlimited plan</button><button class="chipb" id="reset">New cycle</button></div>
+  <div class="stage" id="stage"></div>
+  <p class="log" id="log" aria-live="polite"></p>
+</div>
+</main>
+
+<script>
+{
+const I={
+lightning:'<polygon points="160 16 144 96 208 120 96 240 112 160 48 136 160 16"/>',
+warning:'<path d="M142.41,40.22l87.46,151.87C236,202.79,228.08,216,215.46,216H40.54C27.92,216,20,202.79,26.13,192.09L113.59,40.22C119.89,29.26,136.11,29.26,142.41,40.22Z"/><line x1="128" y1="136" x2="128" y2="104"/><circle class="f" cx="128" cy="176" r="12"/>',
+pause:'<rect x="152" y="40" width="56" height="176" rx="8"/><rect x="48" y="40" width="56" height="176" rx="8"/>',
+infinity:'<path d="M106.63,152.13l-8.69,9.81a48,48,0,1,1,0-67.88l60.12,67.88a48,48,0,1,0,0-67.88l-8.69,9.81"/>',
+notch:'<path d="M168,40a97,97,0,0,1,56,88,96,96,0,0,1-192,0A97,97,0,0,1,88,40"/>'
+};
+const ic=(n,c='i')=>`<svg class="${c}" viewBox="0 0 256 256" aria-hidden="true">${I[n]}</svg>`;
+const $=s=>document.querySelector(s);
+const fmt=n=>Math.round(n).toLocaleString('en-US');
+const say=t=>{$('#log').textContent=t;};
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+/* ---------- sample data: swap for your own plan and usage ---------- */
+const PLAN={limit:4000,resets:'Jan 1',dayOfCycle:17,daysLeft:14,topUp:1000};
+const FEATURES=[
+  {id:'chat',name:'Chat',unit:'messages',cost:2.72,color:'var(--blue)'},
+  {id:'images',name:'Images',unit:'images',cost:10,color:'var(--purple)'},
+  {id:'voice',name:'Voice',unit:'min',cost:10,color:'var(--t1)'}
+];
+const START={chat:1120,images:560,voice:160};
+
+let used={...START},extra=0,unlimited=false,busy=false,key='';
+
+$('#stage').innerHTML=`<section class="card" aria-label="Credits">
+  <div class="hd"><h2>Credits</h2><span id="pill"></span></div>
+  <div class="panel">
+    <div class="sec tot"><div class="amt num"><b id="big"></b><span id="of"></span></div><span class="s" id="cap"></span></div>
+    <div class="sec prog">
+      <div class="lb"><b>Used this cycle</b><span class="num" id="pct"></span></div>
+      <div class="bar" id="bar" role="img">${FEATURES.map(f=>`<i style="--c:${f.color}"></i>`).join('')}<i style="--c:var(--raised)"></i></div>
+      <ul class="leg" id="leg">${FEATURES.map((f,i)=>`<li tabindex="0" data-i="${i}"><i class="d" style="--c:${f.color}"></i><span class="n">${f.name}</span><span class="u num"></span><b class="num"></b></li>`).join('')}</ul>
+    </div>
+    <div class="sec rw" id="note"></div>
+  </div>
+  <div class="ft" id="ft"></div>
+</section>`;
+
+/* numbers count to their new value instead of jumping */
+const raf=new Map();
+function roll(el,to){
+  const from=el.dataset.v===undefined?to:+el.dataset.v;el.dataset.v=to;
+  cancelAnimationFrame(raf.get(el));
+  if(calm||from===to){el.textContent=fmt(to);return;}
+  const t0=performance.now();
+  const step=t=>{const p=Math.min(1,(t-t0)/450),e=1-Math.pow(1-p,3);el.textContent=fmt(from+(to-from)*e);if(p<1)raf.set(el,requestAnimationFrame(step));};
+  raf.set(el,requestAnimationFrame(step));
+}
+
+function update(focus){
+  const total=FEATURES.reduce((a,f)=>a+used[f.id],0),cap=PLAN.limit+extra,left=Math.max(0,cap-total);
+  const perDay=Math.round(total/PLAN.dayOfCycle),lasts=perDay?left/perDay:Infinity;
+  const state=unlimited?'unlimited':left===0?'out':lasts<PLAN.daysLeft?'low':'ok';
+  const days=Math.max(1,Math.round(lasts));
+  const V={
+    ok:       {pill:['green','On track'],note:['green','lightning','On pace to last the cycle',`You use about ${fmt(perDay)} credits a day. ${PLAN.daysLeft} days to go.`],ft:[['secondary','topup','Top up'],['secondary','activity','View activity']]},
+    low:      {pill:['amber','Running low'],note:['amber','warning',`About ${days} day${days>1?'s':''} left at this pace`,`You use about ${fmt(perDay)} credits a day. Resets ${PLAN.resets}.`],ft:[['secondary','activity','View activity'],['primary','topup','Top up credits']]},
+    out:      {pill:['red','Limit reached'],note:['red','pause','Generation is paused',`Credits come back ${PLAN.resets}, or top up to keep going.`],ft:[['secondary','upgrade','Upgrade plan'],['primary','topup','Top up credits']]},
+    unlimited:{pill:['','Unlimited'],note:['blue','infinity','No cap on this plan','Fair use applies above 20,000 credits a month.'],ft:[['secondary','plan','Manage plan'],['secondary','activity','View activity']]}
+  }[state];
+
+  roll($('#big'),unlimited?total:left);
+  $('#of').textContent=unlimited?' used':` of ${fmt(cap)}`;
+  $('#cap').textContent=unlimited?`No monthly limit · Cycle ends ${PLAN.resets}`:`Credits left · Resets ${PLAN.resets}`;
+  $('#pct').textContent=unlimited?'No limit':`${Math.round(total/cap*100)}% used`;
+  const segs=$('#bar').children,rest=unlimited?0:left;
+  FEATURES.forEach((f,i)=>{segs[i].style.setProperty('--v',used[f.id]);segs[i].classList.toggle('z',!used[f.id]);});
+  segs[FEATURES.length].style.setProperty('--v',rest);segs[FEATURES.length].classList.toggle('z',!rest);
+  $('#bar').setAttribute('aria-label',FEATURES.map(f=>`${f.name} ${fmt(used[f.id])}`).join(', ')+(unlimited?'':`, ${fmt(left)} left`));
+  [...$('#leg').children].forEach((li,i)=>{const f=FEATURES[i];li.children[2].textContent=`${fmt(used[f.id]/f.cost)} ${f.unit}`;roll(li.children[3],used[f.id]);});
+
+  const k=state+(busy?'-busy':'');
+  if(k!==key){
+    const first=!key;key=k;
+    $('#pill').className=`pill ${V.pill[0]}${state==='unlimited'?' nd':''}`;
+    $('#pill').innerHTML=(state==='unlimited'?'':'<i class="dt"></i>')+V.pill[1];
+    $('#ft').innerHTML=V.ft.map(b=>busy&&b[1]==='topup'?`<button class="btn ${b[0]}" disabled>${ic('notch','i spin')}Adding credits</button>`:`<button class="btn ${b[0]}" data-act="${b[1]}"${busy?' disabled':''}>${b[2]}</button>`).join('');
+    $('#note').className='sec rw'+(first?'':' swap');
+  }
+  $('#note').innerHTML=`<span class="tile ${V.note[0]}">${ic(V.note[1])}</span><div class="gr nt"><b>${V.note[2]}</b><span class="s">${V.note[3]}</span></div>`;
+  if(focus)$('#ft [data-act="activity"]')?.focus();
+}
+
+$('#stage').addEventListener('click',e=>{
+  const act=e.target.closest('[data-act]')?.dataset.act;if(!act)return;
+  if(act==='topup'){busy=true;update();say('');
+    /* demo: your payment step goes here */
+    setTimeout(()=>{busy=false;extra+=PLAN.topUp;update(true);say(`Added ${fmt(PLAN.topUp)} credits. They last until ${PLAN.resets}.`);},800);}
+  else if(act==='activity')say('View activity: open the credit history here.');
+  else if(act==='upgrade')say('Upgrade plan: open your plans here.');
+  else if(act==='plan')say('Manage plan: open billing here.');
+});
+const hot=(i,on)=>{$('#bar').classList.toggle('dim',on);$('#bar').children[i].classList.toggle('hot',on);};
+for(const li of $('#leg').children){const i=+li.dataset.i;
+  li.addEventListener('pointerenter',()=>hot(i,true));li.addEventListener('pointerleave',()=>hot(i,false));
+  li.addEventListener('focus',()=>hot(i,true));li.addEventListener('blur',()=>hot(i,false));}
+$('#use').addEventListener('click',()=>{
+  const total=FEATURES.reduce((a,f)=>a+used[f.id],0),left=unlimited?400:Math.max(0,PLAN.limit+extra-total);
+  if(!left){say('Nothing left to use. Top up or wait for the reset.');return;}
+  const n=Math.min(400,left);used.chat+=Math.round(n*.6);used.images+=Math.round(n*.3);used.voice+=n-Math.round(n*.6)-Math.round(n*.3);
+  update();say(`Used ${fmt(n)} credits.`);
+});
+$('#unl').addEventListener('click',e=>{unlimited=!unlimited;e.currentTarget.setAttribute('aria-pressed',unlimited);update();say('');});
+$('#reset').addEventListener('click',()=>{used={chat:0,images:0,voice:0};extra=0;update();say('New cycle. Your credits are back.');});
+update();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,58 @@
+import { useState } from 'react';
+import { ReferralRewards, type ReferredFriend } from './ReferralRewards';
+
+/* Sample data. No email is sent. */
+const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
+const today = () => new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+const START: ReferredFriend[] = [
+  { name: 'Maya Chen', status: 'joined', date: 'Dec 9' },
+  { name: 'Ravi Shah', status: 'joined', date: 'Dec 14' },
+];
+const NEXT = ['Leo Kim', 'Sara Ali', 'Noor Khan', 'Jon Park'];
+
+export default function Example() {
+  const [friends, setFriends] = useState(START);
+  const [claimed, setClaimed] = useState(false);
+  const [busy, setBusy] = useState<'claim' | 'send' | null>(null);
+  const [last, setLast] = useState('');
+
+  const join = () => setFriends(list => {
+    const i = list.findIndex(f => f.status === 'invited');
+    if (i < 0) return list.length >= 6 ? list : [...list, { name: NEXT[list.length % NEXT.length], status: 'joined', date: today() }];
+    return list.map((f, k) => k === i ? { ...f, status: 'joined', date: today() } : f);
+  });
+
+  return (
+    <div style={{ display: 'grid', justifyItems: 'center', gap: 16, padding: 24 }}>
+      <div className="usr" style={{ display: 'flex', gap: 6 }}>
+        <button className="chipb" onClick={join}>A friend joins</button>
+        <button className="chipb" onClick={() => { setFriends([]); setClaimed(false); setLast(''); }}>Restart</button>
+      </div>
+      <ReferralRewards
+        link="lumen.app/r/alex-7k2x"
+        goal={3}
+        friends={friends}
+        reward="1 month of Pro"
+        friendReward="20% off their first month"
+        claimLabel="Claim free month"
+        claimedDetail="Your next bill moves to Feb 4."
+        claimed={claimed}
+        busy={busy}
+        // accent="#cbbcff"  ← re-theme the primary colour
+        onCopied={() => setLast('Link copied.')}
+        onInvite={async email => {
+          setBusy('send');
+          await wait(700); // your invite email goes here
+          setBusy(null); setFriends(list => [...list, { name: email, status: 'invited' }]); setLast(`Invite sent to ${email}.`);
+          return true;
+        }}
+        onClaim={async () => {
+          setBusy('claim');
+          await wait(800); // your reward request goes here
+          setBusy(null); setClaimed(true); setLast('1 month of Pro added to your account.');
+        }}
+      />
+      <p style={{ color: '#85888D', fontSize: 12, margin: 0, minHeight: 20 }}>{last}</p>
+    </div>
+  );
+}

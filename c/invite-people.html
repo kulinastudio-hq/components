@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Invite people prototype</title>
+<meta name="claude:search" content="A working prototype of an invite-people dialog: paste or type emails that turn into chips, see who is outside the company, already a member or not a valid address, fix each problem in one click, pick a role, share an invite link, and send with progress and a sent state. Similar to the invite flows in Linear, Notion and Slack.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--accent:#fff;--on-accent:#111;--accent-h:color-mix(in oklab,var(--accent) 90%,#000);--page:#08090A;--canvas:#0D0E10;--surface:#161719;--raised:#212326;--hover:#2A2C30;--active:#33363A;--line:rgb(255 255 255/.1);--div:rgb(255 255 255/.07);--hair:1px;--mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,monospace;--ring:rgb(255 255 255/.09);--ring2:rgb(255 255 255/.16);--t1:#F4F5F7;--t2:#94979C;--t3:#85888D;--t4:#5E6065;--strong:#C4C6CA;--red:#F4858A;--redbg:#3B1C1D;--green:#44C77E;--greenbg:#152C1E;--amber:#D89F3C;--amberbg:#302413;--out:cubic-bezier(.22,1,.36,1);--pop:cubic-bezier(.24,1.34,.38,1);--sheet:cubic-bezier(.32,.72,0,1)}
+@media (min-resolution:2dppx){:root{--hair:.5px}}
+*{box-sizing:border-box;min-width:0}
+b,strong{font-weight:500}
+body{margin:0;background:var(--page);color:var(--t1);font:14px/20px Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none;overflow-x:clip}
+button,input{font:inherit;color:inherit;letter-spacing:inherit}
+button{-webkit-tap-highlight-color:transparent}
+.num{font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid rgb(255 255 255/.55);outline-offset:2px}
+svg.i{width:16px;height:16px;fill:currentColor;flex:none;display:block}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.kbd{display:inline-block;min-width:20px;height:18px;padding:0 5px;border-radius:6px;background:var(--active);font-size:12px;line-height:18px;color:var(--t2);text-align:center;font-weight:500;flex:none;font-family:var(--mono)}
+.av{width:20px;height:20px;border-radius:50%;flex:none;object-fit:cover;display:grid;place-items:center;background:var(--active);font-size:8px;font-weight:500;color:var(--strong);outline:1px solid rgb(255 255 255/.1);outline-offset:-1px}
+.av.lg{width:32px;height:32px;font-size:12px}
+.btn{position:relative;height:32px;padding:0 14px;border:0;border-radius:999px;font-weight:500;cursor:pointer;white-space:nowrap;flex:none;display:inline-flex;align-items:center;gap:6px;transition:background-color .15s ease,color .15s ease,box-shadow .15s ease,scale .15s var(--out),opacity .15s ease}
+.btn:active{scale:.97}
+.btn .i{color:currentColor}
+.primary{background:var(--accent);color:var(--on-accent)}.primary:hover{background:var(--accent-h)}
+.secondary{background:var(--raised)}.secondary:hover{background:var(--hover)}
+.ghost{background:none;color:var(--t2)}.ghost:hover{background:var(--hover);color:var(--t1)}
+.btn:disabled{opacity:.4;pointer-events:none}
+.btn.wait:disabled{opacity:.55}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-property:opacity,background-color,color,box-shadow!important;transition-delay:0s!important}}
+</style>
+<!--lib-embed--><script>{const h=location.hash,r=document.documentElement,set=(a,o)=>{r.style.setProperty('--accent',a);r.style.setProperty('--on-accent',o)};if(h.startsWith('#embed')){r.classList.add('embed');const m=h.match(/#embed-([0-9a-f]{6})-([0-9a-f]{6})/i);if(m)set('#'+m[1],'#'+m[2]);addEventListener('message',e=>{if(e.source===parent&&e.data&&e.data.libAccent)set(...e.data.libAccent)})}}</script><style>.embed main>header{display:none}.embed main{padding:24px 20px 40px!important}</style><!--/lib-embed-->
+</head>
+<body>
+
+<style>
+main{max-width:860px;margin:0 auto;padding:48px 24px 120px}
+header h1{margin:0;font-size:32px;line-height:1.1;font-weight:500;letter-spacing:-.02em}
+header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-width:68ch}
+.try{display:flex;flex-wrap:wrap;gap:8px 18px;margin:16px 0 32px;color:var(--t2)}
+.try span{display:inline-flex;align-items:center;gap:6px}
+@media (pointer:coarse){.try .k{display:none}}
+.card{background:var(--canvas);border-radius:28px;box-shadow:inset 0 0 0 1px var(--ring);overflow:hidden;padding:4px}
+.ch{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 8px 8px 16px}
+.ch h2{margin:0;font-size:16px;font-weight:500;line-height:20px;letter-spacing:-.011em}.ch span{color:var(--t2);font-size:12px;font-weight:400;margin-left:6px}
+.mems{background:var(--surface);border-radius:24px;padding:4px 16px}
+.mem{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:var(--hair) solid var(--div);transition:opacity .2s ease,translate .2s var(--out)}
+.mem:first-child{border-top:0}
+.mem.enter{opacity:0;translate:0 6px}
+.mem .who{flex:1;display:flex;flex-direction:column}
+.mem .who b{font-weight:500}.mem .who span{color:var(--t3);font-size:12px;line-height:16px}
+.mem .role{color:var(--t2)}
+.pend{height:20px;padding:0 7px;border-radius:999px;background:var(--active);color:var(--t2);font-size:12px;font-weight:500;line-height:20px}
+@media (max-width:520px){.mem .role{display:none}}
+</style>
+<main>
+<header>
+  <h1>Invite people</h1>
+  <p>Paste a whole list or type one email at a time. Each address becomes a chip that tells you what will happen to it, and every problem comes with the fix beside it.</p>
+  <div class="try">
+    <span>Paste “a@acme.com, b@gmail.com, oops@acme”</span>
+    <span>Type “pri” to pick from the directory</span>
+    <span class="k"><kbd class="kbd">⌫</kbd> on an empty field removes the last chip</span>
+    <span class="k"><kbd class="kbd">I</kbd> opens the dialog</span>
+  </div>
+</header>
+<section class="card" aria-label="Members">
+  <div class="ch"><h2>Members<span class="num" id="memCount"></span></h2><button class="btn primary" id="openBtn"><svg class="i" viewBox="0 0 256 256" aria-hidden="true"><path d="M256,136a8,8,0,0,1-8,8H232v16a8,8,0,0,1-16,0V144H200a8,8,0,0,1,0-16h16V112a8,8,0,0,1,16,0v16h16A8,8,0,0,1,256,136Zm-57.87,58.85a8,8,0,0,1-12.26,10.3C165.75,181.19,138.09,168,108,168s-57.75,13.19-77.87,37.15a8,8,0,0,1-12.25-10.3c14.94-17.78,33.52-30.41,54.17-37.17a68,68,0,1,1,71.9,0C164.6,164.44,183.18,177.07,198.13,194.85ZM108,152a52,52,0,1,0-52-52A52.06,52.06,0,0,0,108,152Z"/></svg>Invite people</button></div>
+  <div class="mems" id="members"></div>
+</section>
+<p style="color:var(--t3);font-size:12px;margin-top:12px">Sample workspace. Nothing is sent.</p>
+</main>
+
+<style>
+.scrim{position:fixed;inset:0;z-index:90;background:rgb(0 0 0/.55);opacity:0;pointer-events:none;transition:opacity .2s ease}
+.scrim[data-open]{opacity:1;pointer-events:auto}
+.dlg{position:fixed;z-index:100;left:50%;top:50%;width:520px;max-width:calc(100vw - 24px);max-height:calc(100dvh - 48px);display:flex;flex-direction:column;background:var(--canvas);border-radius:28px;padding:4px;box-shadow:inset 0 0 0 1px var(--ring),0 24px 60px -12px rgb(0 0 0/.7);opacity:0;translate:-50% -50%;scale:.96;pointer-events:none;transition:opacity .15s ease,scale .15s var(--out)}
+.dlg:focus{outline:none}
+.dlg[data-open]{opacity:1;scale:1;pointer-events:auto;transition-duration:.2s,.24s}
+.dh{display:flex;align-items:flex-start;gap:12px;padding:12px 10px 12px 14px}
+.dh div{flex:1}.dh h2{margin:0;font-size:16px;line-height:20px;font-weight:500;letter-spacing:-.011em}.dh p{margin:2px 0 0;color:var(--t2)}
+.x{position:relative;width:28px;height:28px;border:0;border-radius:50%;background:none;color:var(--t2);display:grid;place-items:center;cursor:pointer;flex:none;transition:background-color .15s ease,color .15s ease}
+.x::before{content:"";position:absolute;inset:-8px}
+.x:hover{background:var(--hover);color:var(--t1)}
+.stage{position:relative;overflow:hidden;transition:height .32s var(--out)}
+.view{display:flex;flex-direction:column;gap:4px;transition:opacity .2s ease .06s,translate .26s var(--out),filter .2s ease}
+.view.leave{position:absolute;inset:0 0 auto;opacity:0;translate:0 -6px;filter:blur(3px);pointer-events:none;transition-delay:0s;transition-duration:.14s}
+.view.pre{opacity:0;translate:0 8px;filter:blur(3px);transition:none}
+.box{background:var(--surface);border-radius:24px;padding:16px}
+.divider{height:1px;background:var(--div);margin:16px 0}
+.bh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-weight:500}
+.bh span{color:var(--t3);font-size:12px;font-weight:400}
+.field{position:relative;display:flex;align-items:flex-start;gap:8px;min-height:40px;padding:4px 4px 4px 8px;background:var(--raised);border-radius:16px;cursor:text;transition:box-shadow .15s ease}
+.field:focus-within{box-shadow:inset 0 0 0 1px var(--t3)}
+.field.bad,.field.bad:focus-within{box-shadow:inset 0 0 0 1px #6C3437}
+.field.lock{opacity:.6;pointer-events:none}
+.chips{flex:1;display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-height:32px}
+.chip{position:relative;display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 2px 0 3px;border-radius:999px;background:var(--active);font-size:12px;line-height:16px;max-width:100%;transition:background-color .2s ease,color .2s ease,box-shadow .2s ease,opacity .14s ease,scale .18s var(--out),translate .22s var(--out)}
+.chip .av{width:18px;height:18px;outline-color:rgb(255 255 255/.08)}
+.chip:hover{background:var(--hover)}
+.chip .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip .ci{width:14px;height:14px;margin:0 0 0 3px}
+.chip.out,.chip.out:hover{background:var(--amberbg);color:var(--amber)}
+.chip.mem,.chip.pending,.chip.mem:hover,.chip.pending:hover{background:var(--raised);color:var(--t3)}
+.chip.bad,.chip.bad:hover{background:var(--redbg);color:var(--red);cursor:pointer}
+.chip.sel{box-shadow:inset 0 0 0 1.5px var(--accent)}
+.chip.enter{opacity:0;scale:.9}
+.chip.gone{opacity:0;scale:.9;pointer-events:none}
+.chip.shake{animation:shake .32s var(--out)}
+@keyframes shake{20%{translate:-4px 0}40%{translate:4px 0}60%{translate:-3px 0}80%{translate:2px 0}}
+.cx{position:relative;width:18px;height:18px;padding:0;margin-left:-2px;border:0;border-radius:50%;background:none;color:var(--strong);display:grid;place-items:center;cursor:pointer;flex:none;transition:background-color .15s ease,color .15s ease}
+.cx::before{content:"";position:absolute;inset:-6px -4px}
+.cx:hover{color:var(--t1);background:var(--active)}
+.chip:hover .cx:hover{background:#3D4045}
+.cx svg{display:block;width:12px;height:12px;fill:currentColor}
+.chip.out .cx{color:var(--amber)}.chip.bad .cx{color:var(--red)}.chip.mem .cx,.chip.pending .cx{color:var(--t2)}
+.chip.out .cx:hover{background:#574427}.chip.bad .cx:hover{background:#6C3437}
+.inp{flex:1 1 120px;min-width:120px;height:24px;border:0;outline:0;background:none;padding:0 4px;color:var(--t1)}
+.inp::placeholder{color:var(--t2)}
+.sel-r{position:relative;height:32px;display:inline-flex;align-items:center;gap:4px;padding:0 8px 0 10px;border:0;border-radius:999px;background:none;color:var(--t2);cursor:pointer;flex:none;font-weight:500;transition:background-color .15s ease,color .15s ease}
+.sel-r:hover,.sel-r[aria-expanded=true]{background:var(--hover);color:var(--t1)}
+.sel-r .car{width:12px;height:12px;transition:rotate .2s var(--out)}
+.sel-r[aria-expanded=true] .car{rotate:180deg}
+.sug{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:5;padding:6px;background:var(--surface);border-radius:20px;box-shadow:inset 0 0 0 1px var(--ring),0 12px 32px -4px rgb(0 0 0/.5);opacity:0;translate:0 -4px;pointer-events:none;transition:opacity .12s ease,translate .14s var(--out)}
+.sug[data-open]{opacity:1;translate:0 0;pointer-events:auto}
+.sg{display:flex;align-items:center;gap:10px;width:100%;height:40px;padding:0 10px;border:0;border-radius:14px;background:none;text-align:left;cursor:pointer}
+.sg[data-on]{background:var(--hover)}
+.sg b{font-weight:500}.sg span{color:var(--t3);font-size:12px;margin-left:auto}
+.issues{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .26s var(--out),opacity .18s ease}
+.issues[data-open]{grid-template-rows:1fr;opacity:1}
+.issues>div{overflow:hidden}
+.ilist{background:var(--raised);border-radius:16px;padding:6px;margin-top:8px}
+.is{display:flex;align-items:center;gap:8px;min-height:36px;padding:0 4px 0 8px;font-size:12px;transition:opacity .16s ease}
+.is .i{width:14px;height:14px;flex:none}
+.is .m{flex:1;color:var(--t1)}.is .m span{color:var(--t3)}
+.is .btn{height:28px;padding:0 10px;font-size:12px}
+.is.r .i{color:var(--red)}.is.a .i{color:var(--amber)}.is.g .i{color:var(--t3)}.is.g .m{color:var(--t2)}
+.share{display:flex;align-items:center;gap:8px}
+.st.warn{color:var(--red)}
+.share>div{flex:1}.share b{display:block;font-weight:500}.share small{display:block;color:var(--t3);font-size:12px;line-height:16px}
+.copy .ico{position:relative;width:16px;height:16px}
+.copy .ico svg{position:absolute;inset:0;transition:opacity .15s ease,scale .2s var(--out),filter .15s ease}
+.copy .ico .b{opacity:0;scale:.6;filter:blur(2px)}
+.copy[data-done] .ico .a{opacity:0;scale:.6;filter:blur(2px)}
+.copy[data-done] .ico .b{opacity:1;scale:1;filter:none}
+.df{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:8px 6px 6px}
+.df .st{flex:1;display:flex;align-items:center;gap:8px;color:var(--t2);padding-left:6px}
+.df .btn{height:36px;padding:0 16px}
+.pie{width:16px;height:16px;rotate:-90deg;flex:none}
+.pie circle{fill:none;stroke-width:2.5}.pie .bg{stroke:var(--line)}.pie .fg{stroke:var(--accent);stroke-linecap:round;transition:stroke-dashoffset .2s linear}
+.banner{display:flex;align-items:center;gap:8px;height:40px;padding:0 12px;border-radius:14px;background:var(--greenbg);color:var(--green);font-weight:500}
+.sent{display:flex;align-items:center;gap:12px;padding:10px 4px 10px 6px;transition:opacity .24s ease,translate .3s var(--out)}
+.sent.pre{opacity:0;translate:0 6px;transition:none}
+.sent .who{flex:1;display:flex;flex-direction:column}.sent .who b{font-weight:500}.sent .who span{color:var(--t3);font-size:12px;line-height:16px}
+.menu{position:fixed;z-index:120;top:0;left:0;width:280px;padding:6px;background:var(--surface);border-radius:20px;box-shadow:inset 0 0 0 1px var(--ring),0 12px 32px -4px rgb(0 0 0/.5);opacity:0;scale:.97;translate:0 -4px;pointer-events:none;transition:opacity .12s ease,scale .12s var(--out),translate .12s var(--out)}
+.menu[data-open]{opacity:1;scale:1;translate:0 0;pointer-events:auto;transition-duration:.16s,.18s,.18s}
+.ro{display:flex;align-items:flex-start;gap:10px;width:100%;padding:8px 10px;border:0;border-radius:14px;background:none;text-align:left;cursor:pointer}
+.ro[data-on]{background:var(--hover)}
+.ro:focus-visible{outline:none}
+.ro .i{color:var(--t2);margin-top:2px}
+.ro div{flex:1}.ro b{display:block;font-weight:500}.ro small{display:block;color:var(--t3);font-size:12px;line-height:16px}
+.ro .ok{opacity:0;color:var(--t1)}
+.ro[aria-checked=true] .ok{opacity:1}
+.mi2{display:flex;align-items:center;justify-content:space-between;width:100%;height:34px;padding:0 10px;border:0;border-radius:14px;background:none;cursor:pointer}
+.mi2[data-on]{background:var(--hover)}
+.mi2 .ok{opacity:0}.mi2[aria-checked=true] .ok{opacity:1}
+@media (max-width:560px){
+  .dlg{left:0;right:0;top:auto;bottom:0;width:100%;max-width:none;max-height:92dvh;border-radius:24px 24px 0 0;padding-bottom:calc(8px + env(safe-area-inset-bottom));translate:0 100%;scale:1;opacity:1;transition:translate .5s var(--sheet)}
+  .dlg[data-open]{translate:0 0;transition:translate .5s var(--sheet)}
+  .inp{font-size:16px;height:28px}
+  .share{flex-wrap:wrap}.share>div{flex-basis:100%}
+  .df .btn{flex:1;height:40px}
+  .df .st{flex-basis:100%;order:-1}.df{flex-wrap:wrap}
+}
+</style>
+<div class="scrim" id="scrim"></div>
+<div class="dlg" id="dlg" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="dlgT">
+  <div class="dh"><div><h2 id="dlgT">Invite people to Acme</h2><p>They’ll get an email and join with the role you pick.</p></div><button class="x" id="xBtn" aria-label="Close"><svg class="i" viewBox="0 0 256 256" aria-hidden="true"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"/></svg></button></div>
+  <div class="stage" id="stage"></div>
+</div>
+<div class="menu" id="menu" role="menu"></div>
+<div class="sr" aria-live="polite" id="live"></div>
+
+<script>
+{
+/* sample avatars: 80px WebP, inlined so the file works offline */
+const AV={sara:"data:image/webp;base64,UklGRjwDAABXRUJQVlA4IDADAADQEQCdASpQAFAAPpE8mEgloyIhMfJK6LASCWQAuzQhqQ84Gy/5njfbnbazca708oTophC1NvgjJfc3lKRgC449MSpm13SE4/HmMS3o0XaXz/sHCeltYBd+woEAfoOxs3Y82AKoeKJ7yN9E4F3Z+T743Yr/iTBxN872O017oF1pR89Z41Gl8gN8NcECdaN4Kth6JeqoQruAAP7qT7l4irfo+TkHcJTks8I7VH+/bTy/yqiCWZ+vh6n6fbhcygJCH9lt62N/i0G6MzawWHEsr/S+CvAyKgV1M/1J7XLtDQJlhrkisWutcA6YIKAQp71iy4LA7Lj8KGibuwQr8w9NxSUH9VWATbToEBVVTSV2Pu6uD/2X0MeMclh51P+YzvnsmlRnBDdjYZpLutjkSp2afBjmBAPfOmiZ+a9/fStaZSzzDejniWi8q6B7kuIYr817E/Uwbe6LMzenMtGvapRrRa2SOfjq5mMmFDoEEAb+yoorRrwZ4398cbbvzLuraKF5cQAAv0SJRQ13emi8p+AHKAeRMy2Px4lHEkHoU4a+Sqld6G7HAgmrYlWtcqeLOsAayQA3q+DGweFJJUTSjAYZbOKwPqgO/ex+rDJWQvfs3PJ9F4mKXUbW+IroZx1FUhgKa6CaZIMeJIX+1ZxfHvRjTo0/SoZaWOAT201CX71F43OjOmmHeYbrij6F0517zUryigSHwczBSGyZvPZK0p+qkaUL25d9WmpxlQUX9P4F16ptzKNRb4VhQw5Jmo9q9sozuGG9ZMxIPQ1PqO2LWUQarhYMzs1giPvZj1rHEUMAfnUAjSR7Ts+hzk/HXu2BmbXP5l3kF7VP6UCcpHINtc+Iz+26+/OnTPlpqx+vOpui2lHPRX2ikw/kjOmuq7WrYjIJZ7Lkc4K/D308ZrPpoPHJbbWsPkWA7fLstF9wmYeBiwrBWeT/fQ1SqUSBoFr7SqCtOfUAzVf3+q9oGkqmvWFRDdYzWFWx3d4QarL333/TYUGqltJG/eyoa9JwqJ74TjaLzuYRxMO+p0y2s4m/XnzOp+CW2jRvN05Tkun06rSatqkNNAQDbVcubUxCr2IEWPwAAAA=",omar:"data:image/webp;base64,UklGRjwDAABXRUJQVlA4IDADAAAQEgCdASpQAFAAPpFAm0ilo6KhKlQMOLASCWUA0XiNvr0Yotn+HvEXOKCgUvXHeOMGxKUyDlr4lv7Rvm08w//QpwHP8kDSw8FADR6MeCGi9+66o1T1FmpgqJehmwboUKmVvnTaqDiqdiTcj8CEgiYvaV5RdmDqFgPJbE3rxDB4m3IDzyzYQ0CFmSL8LFJig4FuOBF/wDeqoAAA/v1QyJz5nuRC/9cgT0+JwBPufpyOGJaZmwKmmzeDm+TXXtqD5pn9+xUSLj9vZv2bv9G/SIdPe35CI4D9nRIb8ZmeBWIftKUKeZNgfBO+weYcMUHaw69KB35vvhSxxjwghxkaIwPveNnVQvnGH8RdU1i5NXzf4Y5Z5PW7unJlvfKV/9aXXJA6zOGVEc9VLbi7Y4gKx+zYv90Xp83uEMTscYdYIjQNw1LV+XYfqJCt36PcrlV2lE9sIm8WHtMm9oKh9J0mAAtdJ+YT/xaXOhRx93LIDTxjfu8d0iOnidB7UWoCvvkmsSOLXyy6Tt0mq8CUIWsm8vfHVsOumioOsfmjxkNL3ZZhh0rFMdh4K1I2bqAT6qxjCaAYVJ5pJHhZ/BD4mdpmYxDCu/EXc5ykmvM6pMNlmM4aT+fuinPIUZt/XIHfXTyInTwC25XUjAQl6X2HeJ4f5fk84Rp3pe+nuyFBkQzUPThqxiovLC1Y89GpDtgkKaWk9P2cdIneHN/nkadqPPMatP9N4haPp8t4kSYzbBqW9lCT96qO5l4bMaDwoCbxeO3f6MjCz/eUOdrL5epl7kae0o2HdVn5jfusblHFsuNKkAk5PGVLi5YNxw8QNB9fKW88Fx+Y+v4LdibuQNciBixz2OS7TnMtOjEn1tRorzX0JsYTRyEXtg5OiARIwMN57lcn/GlNwy//7BjF7CmRMDunF0hSZHl4iiAuhndDLbW/SmQLu0NnIPz4cx2WJD7gdGA+GJceViLSHzTRDyQ+hr6WiHefXeL/6vjqorUfIFt5/ht0mmz3skV2r6sIyNwUbETOnKo+ee+vX4Zp3UFE5WjwXDaFbCfMratD+ZRHkYdn6jE8h6OQsKpT713Ml4sRUud0AAA=",li:"data:image/webp;base64,UklGRsIDAABXRUJQVlA4ILYDAAAwFwCdASpQAFAAPpE+mEelo6KhL1VcSLASCUAZMAASQyvKFoZNvJz2j054VLLLbtQcg9lq1/sIqe6NHBNstNasuZLarTdmbEjpnOFowFvT69g4jAhGo8NeXSi+nZoda9yZwpHpXEajMVn2zIy1zTQlFacSjzYD3iqXE7btIni4fOOjWhv4hKgky7+gnAZfTjXc5+86fNP8CH0fjMujxk0sIDwFMtSq/p5BNlvWfMKustwPUdHolD/KwQGwErvBvkKWAAD+tb6AlljAHsPDRNGeG7fenwTgTa+6VIQramaTHw7jBbz8NVcox9CKUmTu4BZsDy91vekhhSgwQo/vfIPe400a+BHKtiqlp0dpBY1JA8YmVQXhINeduYkDa0FwKt6onScs6A0Apg6y37da+CiiUOem0yNSsQwDFLu5662O2+fxgoYgr1RnPzw2zcKiAffE7F31bqFMGL71xO9fcdDQBagKObDIBe6u0+h/rDJ5XRsdPFcH53P9ZbLTWW1IFaRDs/r1xq3WuuU78W8sIn0kdrqYues+JsiUxpO14t2R7nT3rw0LX2uqy2RQrPL/5GFbwNp7+CLFPtgxAAd8wHe7IbprkiX0IOd6xQ1An6gUbQiuKAXIyMC7QVKTiSimYr99aN3gO/wZangw3FlmPANzmL8megWmCrvd/FofxpnUsCtqcj80/Rs5HaVF/NUCWF0RRvs2tq8v/AOzmQ9xHfAdHmhByHURqBII5eXzVP4at3psjVuabWnrrneqqpEYqxYbQm2OzOOfNsl64Vh1sZ0x4CeRBgKzynqDoHPsIPEa+mKL2dEogEJVmp9ufNP8+hmI4y7tDesIuh2Yda/VFuIp6KAigX3Y9KkWmv2/1B9OHJ5NogeeNNnhs5mVvnZTi/Hfm/w/jwGS9vqjRbEruua0UCGO18dkExXTRBZFuAmFgqsMqz3A9tbLzSBNfOsNB6O3Ps8+fNvm2/kclWte2gwKprrPJ9I7tgMIDfOC7wND+mH8BjAJJa6PZVdDYcE2rfzrWfOxFUSRcTsU/PMJ3IGEZG1Kf34XTrSixLX7WjSBKjivMYnwW9EwE/u4d5zi7+5SrHjSvQyiTHWscpGqtyBIWyJmBPZ4qIUlYLEO+FiiH1QUKsb1At5qBruELFbVFCgdXQ4n0bFBgj1w0W9xaOMwranpJYi+c5P1GltMspkm0o6knkgv837VlbbLpIInf0gO370zynz4biYa5CwbPm53c2MxoPGKNiwt2baaQG+S/1xZ4WYAAA==",priya:"data:image/webp;base64,UklGRvgDAABXRUJQVlA4IOwDAACwFQCdASpQAFAAPpE4lkeloyIhMLdt+LASCUAX5fE6PClhRYCIwvp38xzEUVBpuAKwvnRaoPM3YXoEjBnwF/zQnAgK9HqJOvaJ6iFix+B8FeoBdZkeKz9+Q1z7JzUcL8Sr0J5ctmJ97U9twaeK4vBGQU9cXT6lZP5+Jbiuq5GHxYdN94ti30xKaSaEmUgyOlx+y9LwZYskudj+ummsz0dVQy9PdXjRtEwOCuYUAFerh4CQVW6iQAD+/JEZuXWyDzIsLaZ38wm7XkWJ2LmEfTGd0c0CanLMLtwuWtp2s2hMjGKr2E55KCe3xZpmH7HAY0nnpWecvMAbgYjiQeLmNGWO2MjpZ6Is/qf6qB5oug8BOVN2zK3gzQWbRtd4Y2mCaGneWG17LwTkgMQOGxN1mOfx+CzaVlkNn5QOa+UaNzawFv+bQuZrFPUiGl9MKx3CmV9J0bGDOfSCYne3oisU5Bvt9CacvTaOQOE/uwxSJUTtcCaT5cl63YH5sQuZ0r6lgaThU0R7rTYJ5XOhn5BPp5d7oREkDQswBMLpvH+HOFvqzQpyD3+30AHBcNu20LcCuZjkT82H3DoL1iTisrhgkf/VnOnfU6m4PLHdwf7W0Khfcu+IanLg/TSHJSed14/2UByHAbzAM1+UrQpUl2z9MIHv2C09CtCZVyfAOs4k7GEA/6MWbQLJXlJY2qoFGFcywEwOoM/D99AT3Nbadpc4l+TJOfFAeHSCH3iJjT8keyNUfX0XlxP5vqrUONo8YWHY0ncILjstlq+an0U1pM1HaUNZx8sCUWM48YNlhwsBZppALuHQ3iZbi0FsoAbgIqinSsKgjW+Jp3N+9nYu0of9R1lnNzUcBb2zes0ZvVCc6d8Mb4t9jLpI7zpbu1PXcbxFaqvibxyQ3S266fQsrDPippUyRutNRNFtRExTc1TAGWlqKlPUEaka6e/biPX+VaaLDr2MEAw6WHWMMnpeFki2gHEPfVYX0BG6tKXOqWgDwdim1aZelMvnMvdAe8adYFW4J0i5oVShrc/SGbt8Mo8geUSenEuoqRyvLqGZRJa1fuORLeViIJzczbm2qoyvnubbWcU9FMxXo8EnWo+0Dw/kaqw/evDqxBbP1x0j9mefOWEfBNDpc9w0utJaJoirvbJZyjCXlImRfoKsi6U71JGn9/A+8Sm7U5r2NEwFKFvhrX2rlpHNbFagn8mhME9FbkRU3KDNYoLyZNGed3nRm1puiejgOjP1PPYJ7VOESRa1R78qwHAWr4YI8i9dSctk9yl+wvlDty4WnKSnLi7eAytCbT4NXtMYKnxsthpt0x1ZCkOZ39kxM/mTc/Fk4egAAA==",jordan:"data:image/webp;base64,UklGRrQFAABXRUJQVlA4IKgFAACQGwCdASpQAFAAPpE8mUiloyIhK5cceLASCUAYOIQ6WJO937sR4r0+4Wq5IvQfwb8lHwaX63j6kfdfjF4UzYonuat5SPrVWIAtGPV2QYtDtPYn225tbz7vTz7v7jxOtHeEAH7Ss/rTIEsROAopGZ0p+bKJsp5dW1oOXDdMEqrC0N7T7+g29D4s7gVCV24L1kCgSXo4baU1DVhcfvU1/sq05ba2lMyGn0Q+5kUCgmE0zMHAcIn14uC6jRo5FufyeAlJ7OpUgCrceUEy8MJ40jTpGLJ78CeO7bSKqeFdlfukKViaDVJAAP78fDvw0jZUyyJJpANnr4IaAPPqVDjWYk7pKxFVPrcXDTJdGMsNvGRWCNQ7Bk5moYsWZQTuZNiMgrYwohWdli5m0cMTwnw6N4SDj8nvpKtaseGXtWmUgfFJhn3X1MUOo2pPpkQRLcNC0Gn7/fFeHrjnejSB/tgxop+e8t5s/BdSdfSHuKv0uXX53RG3YlquS9z7XZZ+NKg1K2k9G8ZGefoE4+tZcL93q45Qn0eOSummS+By2jnrhd3CAR3Ldp5hwgobddfBzAcBsXkC7rlMtYNVDUvajfY27g4Kv5jojDVaEFuoSroitK2FtsBVrIkppkxmH5qX1/7/9m4P4/zfevQR945XPwxysofM3s7ncDv9NrnSIh0ks+6r7osvlnWNALpj/T39T5i+eim78FO7TjjV83sbpOa9NlMQvatCecbCsm9p8HTD2j2tpH5jqORnY4H9AHm88sK7PGfhbrSkZ9dAfKeN4V3StsvvNLcuPd5WxE1s+lfA3WMe/seNc4EEWjpzrFR6mDOuKautLPJgjYXD6Gk2hgHUQLPxmllENyc1IySU8OoTsX/mxqEhL9rs9ocxd8vMC9dP1efLLvJdm/cRpNeyvK19RklJHKqZjA94k+JTC66M2fFnpSKsaoP659I4WK5WyUBdSdy+yWMKng/TnSGILCihTfpuJ4supxT649Am43KFfmQMCwY0zL30BkCO1JRxqgbdnBkFLV7vIK5KRf7n0v3itvKb5O7jZKLWdtFLiLXN8BaK/QZCMMEIteDPRnz1U8X0lAVc+ivNNC8o9Oag+UdFRAKeKFtg6XYVPNUr6mkaFRHAotztC+kjBjxlTsP5YtC4AnncGMepvKYQpXt/Vo4QQNN1L18IivLf1gVW2Fgi/+jZBi/R1VwBYIY/6QejHJHis1qTKcgwUV91sq2ll+5MWDxeon6g2Vncv/1yJ+aiV+WyjkcHQEPFSsyjE0tvcTxBHrWtk0GA9SPvS89xjabZOixqeLqdy+rkDxZp5Ia9Aum5lEvdqA1vk5UR70ycY/Ano9ajdV54837bFXg7r476CmhWY5dI7+QDnO7ytn8KBcnwjRq797eQN25xfvCRc6zRrSrysi9kPJingOXJvo9J2sG4GG8/HQHkqFQDBnyzhS7QPs5ah5zcrBoPRInpxZMtH5knr8WlX4NfekfpwB2JeZa+ojZhu2RtMad4FKOs8UJp2uYhsjD7LmOHOsKOOdbUwmB7qTFa2ezDSwnwFwuYxnbru4rNy1QkFZBdLGJ4P85OKg3UubFXiND56Gli0Mz4K+Cm3mMAaRkpoFakla/2ky1JCE7Z7Y99mskAS7GLmlA1N9fDA10Cu5FfHxKVJ2wDOIA+VOHkCPzwiiRBhQsjqvktIhzWqpg1uT35QKoNR62jKi3QfKMmdioyW3WtKl1Gs2S8roofTT1ysSp3Y1PzJsEOvgJR876a4pHNKhD96k3TcUe1p0rLShKrHlThN72lMFRlnv8KASGrk36VWatH4FHvj1clOb7/pYK/kVpO/G0MoGAcVuA1j6K7puVj6xtCbm/DHWyIFoqSQASB3u9PUOo9bqc/BPDo471EICCskpdZ7+9MKjxR6KIwHO0Jl30UxttQSdYxfgAAAA==",nina:"data:image/webp;base64,UklGRmQDAABXRUJQVlA4IFgDAADQEgCdASpQAFAAPo06lEelIyIhMfgNEKARiWUAy4l8e7mCS+eflrXZurJV7Ac4SliNl6K/CxZrcAjFG4yu2ASizbPT43ICcCnM0zP6hognAFqchu05RQ/DxIiTJV/rxeukA2IRagszEmJUblcNcGrL9QDcnIz/ba7PMS/tLEf1CjNst2WaaZFuUet5pkKx7p1t1n6g1m1GbK3Qh+L0cAAA/vpA8Hngj0gUeCzaLMf5Ge6ylWeiTXBfTcC0U5ORir5r2o6HjyF0LZjUSpf1EPi90SJKFfpBg7rq+nWbpx+RVHoOEBOrNnybXAIxKjifkYWGF5oBMQnGo/PmBWn94534Al8ui+WTIvGTQ7WqvptYIp4ZEdJiWQz5hZ/zBlw3HAWlUia2x3r6X5Nen05etRrnIe129oIjQ3jIAOgcwM9kJrOT0Nf9CZz3T+niD9iI+smbMaeHFzOQh6DzpTL1npz9TDdbuJM1UxW7IJIpkr7af4WZGcB4o5J1kYVgOu+IoZKkOZjY+4/tJfi3FCVvzP8LuJqC/tYbR0OKvtzArTMASMHifDib2BOFjOLBXTzCVWb7OijQEBu7YMNwko3K3KkZVD06rDpcJLVFYH+F7x5zrCFCnAD9qPnxGrMj8fF3lXwOb3dctu0GlG6fx/tiQLFc2ncY0NNcaKLyMn8exB1HtAbgBqtVGmEQ/x8aDhJiQjYRNtxstZLCklT2VBpkxEDPmyVWQMlJ2zzLCrmB6YoJfv3MEx2YPr0sHCU3WArHVnNWMt0zCTIhrvUv+EcZy+vPZ5FSfzomez2XMAjezB5aG1BL43YwZhKOu5JJiueAzz5qEtXp1V26vRfXvsqDj0GyG+lpg4+WQxAYm3jYOcKx0Ua5kVles4V1vSXmaZ2jQW+b81Ib7HbFsniHmKshzUYuHy9k1U70hvU2XcbSzDWEVBuj0ykMg9baeV+WAdEvZL8bDKFZBraKxuQRGppkpfg4mohGsetZ+m5k2ej8TSRA5U76OLOnEIOziXA9P84VuW3CbmXpE6sxj0rEKh6eiTdUx/cyf/ooAIUCrM9VFE/PZBWI38lQLeBZq+/ULACifva+HymPx/J3VTRo3rC+TA30zr3JO9LkvOGUcuyFzpT4/0+gJhYhAQAA",marco:"data:image/webp;base64,UklGRvQDAABXRUJQVlA4IOgDAACQFACdASpQAFAAPpE8mUgloyKlr1aqcLASCUAYGpAaGBen4Usd6hMyfsRH53j2DzFU+Czjk38A89t1Lk1/mFja5vnKVVwzFf+Z/ldAe8KVE9oenow/zDqUSut8rGCcoOMkaYJanDTYR/Db9nA15kvrMxtQxUIu/UPoKxX81KkDVxIM4iaTIy4kZhuyqzp1r+biKkU6o0wWkSDfaWNt1HcdI8584KPspL4k7MdkAADgXIvCdR961aHsOX6+S1iWzicbfyx1sO0uW5vwoxeJdIWDwY206FA49J0ioyXRs8ZGfu+mDeotZ1euQ64nuRiWHMTNnEB3ewBffYLob4x10F0OBJvLlhAzsuliTpGX0rhf6kXQxcnHMfsUC8zvi9/jado/HPPIf9CGikKXtFfnI0OFJlYuzwLR71D6oCcP6JBlhC16kKCouJwNV3MzUzbrbjk0V9JpHWAubl7mYZiN+Ihgo0/laiH1Lfk1jLKF7zVgOIr2ljfMc7EerFun5mjywRgnvXPkvTKx6v22Bcg8qmlrQ3ado8ZX9sAYcQKPRiXM8zl440DbX9Caq/AWKme/a3sEzTzKQO9XWSD9PrBvp4uGR+YbR0iODskkurPJPaG5T8R6veZcwz8m203sCQAatxfl5JfsJkrxzcqooiOCfhsowob+YV8d+J8BbbJ6ncVLCshCj/ekTkzIDENAomWAAC49sJqEaL45Sj30IiZ6O4bzLTLNv5LpP4zZQIEIcD9uLftL1Q0uCMmAIDKs385uzSmsPkknpkWn99W19jIokj4EGR95F3oQX5lCr1wuMWsxwJjNdLoB+TihwWjlY9kSGTFqLuK2P6ChiBP228/gQx4ocZjutJc8sjvF4lPTnkOWjSmO6KW4+rmFPKu5wv34SJEHpHbQONLJrqaP+Nmzx/C7DyyXLF/Bb0O5BcThNT7xk2ZGQfDzQrqCGIwjZ21mqu4SdNBcBV6x9cc+sPY7mRMaiHtGxVANYX7e7/s1jDOa8+qAtCsPTBBG7zGwGiNlzjWbclNmO+b7JyTd8RZwZGI4PuseuA8aAbDNnIE3k4nnqBlb7GbbEUJjkRinhvk+90iV+jP9R6GM90v3uAsxQsw+hs/vZqLNysPwGDhwoaVE8TVKFn32c0gZdBYlSb8LG7N84ZtCH98OXu9jTGHx+CNQY47SwLFV7I1lpnWTXtQq8WOVEpAPV6agWj7WRcO37AUAezl/KZZoJmvR/XjGneWJMxXdAj+l01hn9g2XRqASxhLm9wOFx30BCKIHkTb8fzpZ2n6bGxsML1PxkJJLU2hP05exMs9j6q3cfGTiV52Em/MC34VsAAAA",aisha:"data:image/webp;base64,UklGRoAEAABXRUJQVlA4IHQEAADQFgCdASpQAFAAPpE+mkmloyIhKlQLwLASCUAYVneyStfBCoqtXgZKhaNjV32A1/wEMWeRN8WE7/S5NGkaYOyn7cVy0nCN51qTiMO0W74rlwjpP5oMhcb1lhOi3IxYCcbzV6xJ4+tdkDKtqvQxhv7kGb5ejLe3/78RbbaPoz2o2vjNeFJurSpGpSbW0C/F9MYioTrcw7KZXpqIM68oJv8mHrairrdcw6k/7x54RS3vxOy61TU5TxlUHdkhYQu1qAD+959c6MhGnBRXjwDiwYokmIDfahdWXGOH/VujDXY29PtQqlQMcbAK8WUJkr8CIsL0Op9bo2gFc5Af++P/d3DuXWww6rnXZ1j6mLiauu59OeH5TL1KQ/Lv+962LcHZ2WM4GWfAULx9q0JPxMqu53plnZMycRA4QH30IlQoCdIPRuT7SiRS4xvf8QzVMG61gLHsu28UI1akD6g8fbxVsu1f8CRQ5SQrIihvBEYPt6bO05FaWlFLzfcNATfdn9kJrE3wf9Z0yWuhu6elOJXUT1Ia9jQ3K44LAEVWKILZNbYj32hxWouBzSlUpyYzVWZpNKXRcXLMnpJW+ZQc7HO/cXmjBGDWQu9NeWZ8i7fJn9oipOGE0cQxNkV9FXJytM151scu0EqmKBmbqdyujGyrjdQWVY7ZNyj7hhdBiWien2D0oT6580DdFCZv52b+6f3O4DInNmoZ752MF8NWKi6ue+61i9rWMhtnE41WsUJqr3bRcFfH/D4rIGYZrix/Bpf9GIp6LVy8a6yEw7MEtqqLRu+C/CXqFk5PqXRN5a+b+fhyElGxkWhzve0ER3jTWco5AEiaE2yG0Xzh6kpBcyumNKUnPbvLAZxBXQf23rGCUr5xlkJxPefngvCNUNa4jxpAO1h6Cm1B+GsT0D0n383dSI1m8Umn8axny2oIA2MDADSz+8IrR1ei5WHIX7Ji0QaYGKR4F6+YtcZ8FobqhO4z/gHLAQllI2erlwKRl2WYXfhP+6rbH+2DC3iYc49g2DHRl3vfdEKhBHgHWGPXlZgfwPYJzle7VxtLnTMLflS/rxeVnNLMxjm9Vlo5BNQs2grLg6dB59CqwY1BqRtgLa7zPrTYXnpHBU0FUUrnM1GgPb0iiHiHQDGQ3UNHMJuO1Uwt7YINiZ+l00WOKm8Ki1W8KE0XiS+VBP0Sb9XnO1aAgS3nTFsvxXn+i0rJ1toaNRjiGFxXrWMzcyxFRWoxrBRklgx5nB8Fk4xMdU1qtNmVTGl+60AVSYDeAwB0+FL00DGd67JCCRTnBsuBDIMEBgyZ5tXh2QPe9BDeKo+TKNVerD7c/PQU7dFXYt3//8dt9Sb92yTZ09OduNC6yqyWuIleGlMUx9U8S5Lwq2KeZZ+TpkDliTGN8RwjuRe0dGcnFwiEnzgM8+prW8pUnb7otgANjccCK34lyeNDbVCHz4edT39FyAVL7W82KmrzIGRNoFkZDhBEHt9+4xBVvTYSp0CGAxb6HIaeyf0zquo8jQSXaeV2xyd+AAA=",dev:"data:image/webp;base64,UklGRl4EAABXRUJQVlA4IFIEAAAQFwCdASpQAFAAPpE+m0qloyIhp7K7yLASCWUAzbheRGq++wBL9Jc4NZk3BvTozTPKNtH4R+GCDMTvzOjmVb7aHp1oQpWNsmoiJ8UH60y4D10fLbeW/oersDteSSyvAoH8FK1CRwgKx3pTmPsXgw5ofzeWFmurOG02jwye4LoF1NRNAhkuHzNVLDPNtRcp+1YU4fE9Rt/Rgb0Cc5MjIkc62wjCQNRLDxESXmlCCiPtTEPa5aWvATPcr8MNzyp2AzkAAP78FM/lmIJlbgw+RaIf16Lc53bG8xzESRUVMBu4/peb0PJwu+v9eSUwq94b22FQtWA5RQs1DYYc7JfYgXh9pN1m9AXU1djuyKCh91j5shFYQ+RsypVgISyg59QoOsmmEVPQnJmO6lLGdPyEn+7K2HbYk0N9pmeXfX9vaMKMV/bVy1OeY3XhGhJoIx5sur3j2wmGgKngO+hqBqBUzfeWVdoqy4OvLkN/Rk3OLKMJi6gXyYCmLVlKfuQDlJaxoeqGi5E/8+WPmtOYwzo44NRlcdjOoQzOKMkaMVbOTnp6bDawlCp8egZwRfHOPSoYJQPlrlXu35rWc0Hy455l3MWLLr98tHnQLb8IqfYfWLgkhQX/0lyVbcp6edFxCh6LBBBLVr86zKXkusEQ3JwfhtTmU6NOA/PcBy9KwiAHw3O43VUi4zGKw4Z5G42WY9SfEGnNHF5E+9lSZsM63NoJtIP2Iub1JKk/lMp1/BGDvQ8IHdpPvYECWzj/EjaS3/kwu1O7jk2JuI226JHwLz90Uh6hpoTFrsG37j4ePlmOuS2kQ+6zWtvgOgzuziWtXyzG7QxsudjB1STPEVB1mGi/2yuQgcgIZboY4z1Sz/ekreJ6UCRLNmOwSSsdS/ShZD68L1Y4f/eM1g/KO1iaZTzFB0pUvh+RtlMRck5EPn+54rPkR8Dna78AuAXgXChntbqpDBzqWiMD2ICuG7xuY8Tk39PD6NxpDceyEhaX+Mv1kdhnQUgLdZKBWvPuQRv9AFtPADl+CO4d1C970ZE5afWv9RN4J5TmLKwy4pMNXkaAmhfK3sCJrE/yUJsRLi/y8vnJLZQL+/5dTz2ESt5pUM9U+DupMu6JgSyb8sgnKWktrcZPrgwhF0zJ6ILbfOkrKkADt3I1hvxEAf2Zs/BblUwzTR/kEzDiSRe/wD2yJ/6F9oki0J46AUKWIQh7ASEx+ayARUyeaF5oCRjrWZWBgnHlMSH4gLZr1vS8zzlHIE2sjm3blQGUcPFb2G5++hRyt1eS/wlCyZ1tyJVmjG/t0pBjw3RFiY2p24KGyxXw3NpgWSViZ73d/wrwpIBzDvHLhgof6NBjiiUGDOAusZ0l71HIlYynfv2jwnjHOWYQ1JL2gLl2uLFQg+Ye6C5z/Pu99mEjBCVtiW5vUOd0VmLGjhistFbwb29c/uhtqjM4MYBWIEhkz5UHGHB4pilJRobNnL84w+EAAA=="};
+const I={"UserPlus": ["M256,136a8,8,0,0,1-8,8H232v16a8,8,0,0,1-16,0V144H200a8,8,0,0,1,0-16h16V112a8,8,0,0,1,16,0v16h16A8,8,0,0,1,256,136Zm-57.87,58.85a8,8,0,0,1-12.26,10.3C165.75,181.19,138.09,168,108,168s-57.75,13.19-77.87,37.15a8,8,0,0,1-12.25-10.3c14.94-17.78,33.52-30.41,54.17-37.17a68,68,0,1,1,71.9,0C164.6,164.44,183.18,177.07,198.13,194.85ZM108,152a52,52,0,1,0-52-52A52.06,52.06,0,0,0,108,152Z"], "X": ["M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"], "CaretDown": ["M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"], "CheckCircle": ["M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z"], "WarningCircle": ["M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm-8-80V80a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,172Z"], "Warning": ["M236.8,188.09,149.35,36.22h0a24.76,24.76,0,0,0-42.7,0L19.2,188.09a23.51,23.51,0,0,0,0,23.72A24.35,24.35,0,0,0,40.55,224h174.9a24.35,24.35,0,0,0,21.33-12.19A23.51,23.51,0,0,0,236.8,188.09ZM222.93,203.8a8.5,8.5,0,0,1-7.48,4.2H40.55a8.5,8.5,0,0,1-7.48-4.2,7.59,7.59,0,0,1,0-7.72L120.52,44.21a8.75,8.75,0,0,1,15,0l87.45,151.87A7.59,7.59,0,0,1,222.93,203.8ZM120,144V104a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,180Z"], "Check": ["M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z"], "LinkSimple": ["M165.66,90.34a8,8,0,0,1,0,11.32l-64,64a8,8,0,0,1-11.32-11.32l64-64A8,8,0,0,1,165.66,90.34ZM215.6,40.4a56,56,0,0,0-79.2,0L106.34,70.45a8,8,0,0,0,11.32,11.32l30.06-30a40,40,0,0,1,56.57,56.56l-30.07,30.06a8,8,0,0,0,11.31,11.32L215.6,119.6a56,56,0,0,0,0-79.2ZM138.34,174.22l-30.06,30.06a40,40,0,1,1-56.56-56.57l30.05-30.05a8,8,0,0,0-11.32-11.32L40.4,136.4a56,56,0,0,0,79.2,79.2l30.06-30.07a8,8,0,0,0-11.32-11.31Z"], "GearSix": ["M128,80a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Zm109.94-52.79a8,8,0,0,0-3.89-5.4l-29.83-17-.12-33.62a8,8,0,0,0-2.83-6.08,111.91,111.91,0,0,0-36.72-20.67,8,8,0,0,0-6.46.59L128,41.85,97.88,25a8,8,0,0,0-6.47-.6A112.1,112.1,0,0,0,54.73,45.15a8,8,0,0,0-2.83,6.07l-.15,33.65-29.83,17a8,8,0,0,0-3.89,5.4,106.47,106.47,0,0,0,0,41.56,8,8,0,0,0,3.89,5.4l29.83,17,.12,33.62a8,8,0,0,0,2.83,6.08,111.91,111.91,0,0,0,36.72,20.67,8,8,0,0,0,6.46-.59L128,214.15,158.12,231a7.91,7.91,0,0,0,3.9,1,8.09,8.09,0,0,0,2.57-.42,112.1,112.1,0,0,0,36.68-20.73,8,8,0,0,0,2.83-6.07l.15-33.65,29.83-17a8,8,0,0,0,3.89-5.4A106.47,106.47,0,0,0,237.94,107.21Zm-15,34.91-28.57,16.25a8,8,0,0,0-3,3c-.58,1-1.19,2.06-1.81,3.06a7.94,7.94,0,0,0-1.22,4.21l-.15,32.25a95.89,95.89,0,0,1-25.37,14.3L134,199.13a8,8,0,0,0-3.91-1h-.19c-1.21,0-2.43,0-3.64,0a8.08,8.08,0,0,0-4.1,1l-28.84,16.1A96,96,0,0,1,67.88,201l-.11-32.2a8,8,0,0,0-1.22-4.22c-.62-1-1.23-2-1.8-3.06a8.09,8.09,0,0,0-3-3.06l-28.6-16.29a90.49,90.49,0,0,1,0-28.26L61.67,97.63a8,8,0,0,0,3-3c.58-1,1.19-2.06,1.81-3.06a7.94,7.94,0,0,0,1.22-4.21l.15-32.25a95.89,95.89,0,0,1,25.37-14.3L122,56.87a8,8,0,0,0,4.1,1c1.21,0,2.43,0,3.64,0a8.08,8.08,0,0,0,4.1-1l28.84-16.1A96,96,0,0,1,188.12,55l.11,32.2a8,8,0,0,0,1.22,4.22c.62,1,1.23,2,1.8,3.06a8.09,8.09,0,0,0,3,3.06l28.6,16.29A90.49,90.49,0,0,1,222.9,142.12Z"], "UserCircle": ["M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24ZM74.08,197.5a64,64,0,0,1,107.84,0,87.83,87.83,0,0,1-107.84,0ZM96,120a32,32,0,1,1,32,32A32,32,0,0,1,96,120Zm97.76,66.41a79.66,79.66,0,0,0-36.06-28.75,48,48,0,1,0-59.4,0,79.66,79.66,0,0,0-36.06,28.75,88,88,0,1,1,131.52,0Z"]};
+const ic=(n,c='i')=>`<svg class="${c}" viewBox="0 0 256 256" aria-hidden="true">${I[n].map(d=>`<path d="${d}"/>`).join('')}</svg>`;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const say=t=>{$('#live').textContent=t;};
+const DOMAIN='acme.com';
+
+/* ---------- workspace ---------- */
+const DIR=[
+ {name:'Sara Kim',email:'sara@acme.com',av:AV.sara},
+ {name:'Omar Farouk',email:'omar@acme.com',av:AV.omar},
+ {name:'Li Wei',email:'li.wei@acme.com',av:AV.li},
+ {name:'Priya Shah',email:'priya@acme.com',av:AV.priya},
+ {name:'Jordan Lee',email:'jordan@acme.com',av:AV.jordan},
+ {name:'Nina Alvarez',email:'nina@acme.com',av:AV.nina},
+];
+let MEMBERS=[
+ {name:'Marco Rossi',email:'marco@acme.com',role:'Admin',av:AV.marco},
+ {name:'Aisha Khan',email:'aisha@acme.com',role:'Admin',av:AV.aisha},
+ {name:'Dev Patel',email:'dev@acme.com',role:'Member',av:AV.dev},
+];
+const ROLES=[['Admin','GearSix','Manage billing, members and all settings'],['Member','UserCircle','Create and edit everything in shared projects'],['Guest','UserPlus','Only sees projects they’re invited to. Default for outside emails.']];
+const initials=s=>{const n=s.split('@')[0].split(/[._-]/).filter(Boolean);return((n[0]||'?')[0]+(n[1]?n[1][0]:'')).toUpperCase();};
+const avatar=(p,cls='av')=>p&&p.av?`<img class="${cls}" src="${p.av}" alt="">`:`<span class="${cls}">${esc(initials(p.email||p.name||'?'))}</span>`;
+const person=e=>DIR.find(p=>p.email===e)||MEMBERS.find(p=>p.email===e);
+
+/* ---------- members list ---------- */
+const membersEl=$('#members');
+function renderMembers(newOnes=[]){
+  membersEl.innerHTML=MEMBERS.map(m=>`<div class="mem${newOnes.includes(m.email)?' enter':''}">${avatar(m,'av lg')}<div class="who"><b>${esc(m.name||m.email)}</b><span>${esc(m.email)}</span></div>${m.pending?'<span class="pend">Invite pending</span>':''}<span class="role">${m.role}</span></div>`).join('');
+  $('#memCount').textContent=`${MEMBERS.length}`;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>membersEl.querySelectorAll('.mem.enter').forEach((el,i)=>{el.style.transitionDelay=i*40+'ms';el.classList.remove('enter');})));
+}
+
+/* ---------- invite state ---------- */
+let chips=[],role='Member',expiry='7 days',uid=0,phase='form',sent=[],selChip=null;
+const valid=e=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
+function kind(c){
+  if(!valid(c.email))return'bad';
+  const m=MEMBERS.find(x=>x.email===c.email);
+  if(m)return m.pending?'pending':'mem';
+  if(!c.email.endsWith('@'+DOMAIN)&&!c.asMember)return'out';
+  return'ok';
+}
+const invitable=()=>chips.filter(c=>['ok','out'].includes(kind(c)));
+const roleOf=c=>kind(c)==='out'?'Guest':role;
+
+/* ---------- views ---------- */
+const stage=$('#stage');
+const CAR=ic('CaretDown','i car');
+function formHTML(){
+  return`<div class="box">
+  <div class="bh"><span style="color:var(--t1);font-size:14px;font-weight:500">Email addresses</span><span class="num" id="cnt"></span></div>
+  <div class="field" id="field">
+    <div class="chips" id="chips" role="list"><input class="inp" id="inp" type="text" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Email addresses" placeholder="Add emails, paste a list or press Enter after each" aria-autocomplete="list" aria-controls="sug"></div>
+    <button class="sel-r" id="roleBtn" aria-haspopup="menu" aria-expanded="false"><span id="roleLbl">${role}</span>${CAR}</button>
+    <div class="sug" id="sug" role="listbox" aria-label="People in Acme"></div>
+  </div>
+  <div class="issues" id="issues"><div><div class="ilist" id="ilist"></div></div></div>
+  <div class="divider"></div>
+  <div class="share"><div><b>Or share an invite link</b><small id="linkSub"></small></div>
+    <button class="sel-r" id="expBtn" aria-haspopup="menu" aria-expanded="false"><span id="expLbl">${expiry}</span>${CAR}</button>
+    <button class="btn secondary copy" id="copyBtn"><span class="ico">${ic('LinkSimple','i a')}${ic('Check','i b')}</span><span id="copyLbl">Copy link</span></button></div></div>
+  <div class="df"><span class="st" id="st"></span><button class="btn ghost" id="cancelBtn">Cancel</button><button class="btn primary" id="sendBtn">Send invites</button></div>`;
+}
+function sentHTML(){
+  return`<div class="box"><div class="banner">${ic('CheckCircle')}<span class="num">${sent.length} invite${sent.length>1?'s':''} sent. They expire in ${expiry}.</span></div>
+  <div style="margin-top:6px">${sent.map(s=>`<div class="sent pre">${avatar(person(s.email)||s,'av lg')}<div class="who"><b>${esc(s.email)}</b><span>${s.role} · Invite pending</span></div><button class="btn ghost resend" data-e="${esc(s.email)}">Resend</button></div>`).join('')}</div></div>
+  <div class="df"><button class="btn secondary" id="moreBtn">Invite more</button><button class="btn primary" id="doneBtn">Done</button></div>`;
+}
+function swap(html,first){
+  const old=stage.querySelector('.view:not(.leave)');
+  const h0=stage.offsetHeight;
+  const v=document.createElement('div');v.className='view';v.innerHTML=html;
+  if(old&&!first&&!reduced.matches){
+    old.classList.add('leave');setTimeout(()=>old.remove(),160);
+    v.classList.add('pre');stage.appendChild(v);
+    stage.style.height=h0+'px';stage.offsetWidth;stage.style.height=v.offsetHeight+'px';
+    requestAnimationFrame(()=>requestAnimationFrame(()=>v.classList.remove('pre')));
+    setTimeout(()=>{stage.style.height='';},340);
+  } else {stage.innerHTML='';stage.appendChild(v);}
+  return v;
+}
+function showForm(first){
+  phase='form';swap(formHTML(),first);wireForm();renderChips();
+}
+
+/* ---------- chips ---------- */
+function chipHTML(c){
+  const k=kind(c),p=person(c.email);
+  const lead=k==='bad'?ic('WarningCircle','i ci'):k==='out'?ic('Warning','i ci'):(k==='mem'||k==='pending')?ic('CheckCircle','i ci'):avatar(p||c);
+  const why={bad:'not a valid email, click to edit',out:'outside acme.com, joins as Guest',mem:'already a member, will be skipped',pending:'already invited, will be skipped',ok:`will join as ${role}`}[k];
+  return`<span class="chip ${k}${selChip===c.id?' sel':''}" role="listitem" data-id="${c.id}" title="${esc(why)}">${lead}<span class="t">${esc(c.email)}</span><span class="sr">, ${esc(why)}</span><button class="cx" data-rm="${c.id}" aria-label="Remove ${esc(c.email)}" tabindex="-1">${ic('X','')}</button></span>`;
+}
+function renderChips(entering=[]){
+  const box=$('#chips');if(!box)return;
+  const inp=$('#inp');
+  const before=new Map();
+  if(!reduced.matches)box.querySelectorAll('.chip:not(.gone)').forEach(el=>before.set(el.dataset.id,el.getBoundingClientRect()));
+  box.querySelectorAll('.chip').forEach(el=>el.remove());
+  inp.insertAdjacentHTML('beforebegin',chips.map(chipHTML).join(''));
+  inp.placeholder=chips.length?'':'Add emails, paste a list or press Enter after each';
+  box.querySelectorAll('.chip').forEach((el,i)=>{
+    const b=before.get(el.dataset.id);
+    if(!b){if(entering.includes(+el.dataset.id)&&!reduced.matches){el.classList.add('enter');el.style.transitionDelay=Math.min(entering.indexOf(+el.dataset.id)*30,240)+'ms';requestAnimationFrame(()=>requestAnimationFrame(()=>{el.classList.remove('enter');setTimeout(()=>el.style.transitionDelay='',300);}));}return;}
+    const r=el.getBoundingClientRect(),dx=b.left-r.left,dy=b.top-r.top;
+    if(dx||dy){el.style.transition='none';el.style.translate=`${dx}px ${dy}px`;el.offsetWidth;el.style.transition='';el.style.translate='';}
+  });
+  renderMeta();
+}
+function renderMeta(){
+  const n=chips.length,inv=invitable().length,bad=chips.filter(c=>kind(c)==='bad'),out=chips.filter(c=>kind(c)==='out'),skip=chips.filter(c=>['mem','pending'].includes(kind(c)));
+  $('#cnt').textContent=n?(inv===n?`${n} added`:`${n} added · ${inv} will be invited`):'';
+  $('#field').classList.toggle('bad',bad.length>0);
+  const rows=[];
+  if(bad.length)rows.push(`<div class="is r">${ic('WarningCircle')}<span class="m">${bad.length} ${bad.length>1?'aren’t valid emails':'isn’t a valid email'} <span>· ${esc(bad.map(c=>c.email).join(', '))}</span></span><button class="btn ghost" id="fixBtn">Fix</button></div>`);
+  if(out.length)rows.push(`<div class="is a">${ic('Warning')}<span class="m">${out.length} ${out.length>1?'are':'is'} outside ${DOMAIN} <span>· join${out.length>1?'':'s'} as Guest</span></span><button class="btn ghost" id="mkBtn">Make ${role}</button></div>`);
+  if(skip.length)rows.push(`<div class="is g">${ic('CheckCircle')}<span class="m">${skip.length} ${skip.length>1?'are':'is'} already ${skip.every(c=>kind(c)==='pending')?'invited':'a member'} <span>· skipped</span></span><button class="btn ghost" id="skipBtn">Remove</button></div>`);
+  const iss=$('#issues');
+  if(rows.length){$('#ilist').innerHTML=rows.join('');iss.setAttribute('data-open','');}else iss.removeAttribute('data-open');
+  const send=$('#sendBtn');send.disabled=!inv||bad.length>0;send.textContent=inv?`Send ${inv} invite${inv>1?'s':''}`:'Send invites';
+  if(phase==='form'){const s=$('#st');s.classList.toggle('warn',bad.length>0);s.textContent=bad.length?`Fix or remove ${bad.length} invalid email${bad.length>1?'s':''} to send`:'';}
+  $('#linkSub').textContent=`Anyone with the link joins as ${role}${expiry==='Never'?'':` · expires in ${expiry}`}`;
+  $('#roleLbl').textContent=role;
+}
+function addEmails(list){
+  const added=[];let dup=null;
+  for(let raw of list){
+    let e=raw.trim().replace(/^.*<(.+)>$/,'$1').replace(/^mailto:/i,'').replace(/[<>"'(),;]/g,'').toLowerCase();
+    if(!e)continue;
+    const ex=chips.find(c=>c.email===e);
+    if(ex){dup=ex;continue;}
+    const c={id:++uid,email:e};chips.push(c);added.push(c.id);
+  }
+  selChip=null;renderChips(added);
+  if(dup){const el=$(`.chip[data-id="${dup.id}"]`);if(el&&!reduced.matches){el.classList.remove('shake');el.offsetWidth;el.classList.add('shake');}say(`${dup.email} is already in the list`);}
+  if(added.length)say(`${added.length} added. ${invitable().length} will be invited.`);
+}
+function removeChip(id,focusInput=true){
+  const el=$(`.chip[data-id="${id}"]`);chips=chips.filter(c=>c.id!==id);if(selChip===id)selChip=null;
+  if(el&&!reduced.matches){el.classList.add('gone');setTimeout(()=>renderChips(),130);}else renderChips();
+  renderMeta();if(focusInput)$('#inp')?.focus();
+}
+
+/* ---------- typing, pasting, suggestions ---------- */
+let sugOn=-1,sugList=[];
+function renderSug(){
+  const q=$('#inp').value.trim().toLowerCase(),sug=$('#sug');
+  sugList=q.length<1?[]:DIR.concat(MEMBERS.filter(m=>!DIR.some(d=>d.email===m.email))).filter(p=>!chips.some(c=>c.email===p.email)&&(p.email.startsWith(q)||(p.name||'').toLowerCase().split(' ').some(w=>w.startsWith(q))||(p.name||'').toLowerCase().startsWith(q))).slice(0,5);
+  if(!sugList.length){sug.removeAttribute('data-open');sugOn=-1;$('#inp').removeAttribute('aria-activedescendant');return;}
+  sugOn=Math.min(Math.max(sugOn,0),sugList.length-1);
+  sug.innerHTML=sugList.map((p,i)=>{const m=MEMBERS.find(x=>x.email===p.email);return`<button class="sg" role="option" id="sg${i}" data-i="${i}" tabindex="-1" ${i===sugOn?'data-on aria-selected="true"':''}>${avatar(p)}<b>${esc(p.name)}</b><span>${m?(m.pending?'Invited':'Member'):esc(p.email)}</span></button>`;}).join('');
+  $('#inp').setAttribute('aria-activedescendant','sg'+sugOn);
+  sug.setAttribute('data-open','');
+}
+function closeSug(){$('#sug')?.removeAttribute('data-open');sugOn=-1;sugList=[];}
+function wireForm(){
+  const inp=$('#inp'),field=$('#field');
+  field.addEventListener('mousedown',e=>{if(e.target===field||e.target.id==='chips'){e.preventDefault();inp.focus();}});
+  inp.addEventListener('input',()=>{
+    selChip=null;
+    if(/[\s,;]/.test(inp.value)){const parts=inp.value.split(/[\s,;]+/);const last=parts.pop();addEmails(parts);inp.value=last;}
+    sugOn=0;renderSug();
+    if(chips.some(c=>c.id===selChip))renderChips();
+  });
+  inp.addEventListener('paste',e=>{
+    const t=(e.clipboardData||window.clipboardData)?.getData('text')||'';
+    if(/[\s,;\n]/.test(t.trim())){e.preventDefault();addEmails(parseList(inp.value+' '+t));inp.value='';closeSug();}
+  });
+  inp.addEventListener('keydown',e=>{
+    const open=sugList.length>0;
+    if(e.key==='ArrowDown'&&open){e.preventDefault();sugOn=(sugOn+1)%sugList.length;renderSug();return;}
+    if(e.key==='ArrowUp'&&open){e.preventDefault();sugOn=(sugOn-1+sugList.length)%sugList.length;renderSug();return;}
+    if((e.key==='Enter'||e.key==='Tab')&&open&&sugOn>-1&&!(e.key==='Enter'&&(e.metaKey||e.ctrlKey))){e.preventDefault();addEmails([sugList[sugOn].email]);inp.value='';closeSug();return;}
+    if(e.key==='Enter'||(e.key==='Tab'&&inp.value.trim())){
+      if(inp.value.trim()){e.preventDefault();addEmails([inp.value]);inp.value='';closeSug();return;}
+      if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)&&invitable().length){e.preventDefault();send();return;}
+    }
+    if(e.key==='Escape'&&open){e.preventDefault();e.stopPropagation();closeSug();return;}
+    if(e.key==='Backspace'&&!inp.value&&chips.length){
+      e.preventDefault();const last=chips[chips.length-1];
+      if(selChip===last.id)removeChip(last.id);else{selChip=last.id;renderChips();say(`${last.email} selected, press Backspace again to remove`);}
+    }
+  });
+  inp.addEventListener('blur',()=>{setTimeout(()=>{if(document.activeElement!==inp){closeSug();if(inp.value.trim()&&phase==='form'&&!document.activeElement?.closest('#sug')){addEmails([inp.value]);inp.value='';}}},120);});
+  $('#sug').addEventListener('mousedown',e=>e.preventDefault());
+  $('#sug').addEventListener('click',e=>{const b=e.target.closest('.sg');if(!b)return;addEmails([sugList[+b.dataset.i].email]);inp.value='';closeSug();inp.focus();});
+  $('#sug').addEventListener('pointermove',e=>{const b=e.target.closest('.sg');if(!b||+b.dataset.i===sugOn)return;sugOn=+b.dataset.i;$('#sug').querySelectorAll('.sg').forEach((x,i)=>x.toggleAttribute('data-on',i===sugOn));});
+  $('#chips').addEventListener('click',e=>{
+    const rm=e.target.closest('[data-rm]');if(rm){e.stopPropagation();removeChip(+rm.dataset.rm);return;}
+    const ch=e.target.closest('.chip.bad');if(ch)fixChip(+ch.dataset.id);
+  });
+  $('#issues').addEventListener('click',e=>{
+    if(e.target.closest('#fixBtn')){const b=chips.find(c=>kind(c)==='bad');if(b)fixChip(b.id);}
+    if(e.target.closest('#mkBtn')){chips.forEach(c=>{if(kind(c)==='out')c.asMember=true;});renderChips();say(`Outside emails will join as ${role}`);$('#inp').focus();}
+    if(e.target.closest('#skipBtn')){chips.filter(c=>['mem','pending'].includes(kind(c))).forEach(c=>removeChip(c.id,false));$('#inp').focus();}
+  });
+  $('#roleBtn').addEventListener('click',e=>openMenu(e.currentTarget,'role',e.detail===0));
+  $('#expBtn').addEventListener('click',e=>openMenu(e.currentTarget,'exp',e.detail===0));
+  $('#copyBtn').addEventListener('click',copyLink);
+  $('#cancelBtn').addEventListener('click',()=>close());
+  $('#sendBtn').addEventListener('click',send);
+}
+function parseList(t){
+  const out=[];
+  for(const seg of t.split(/[,;\n]+/)){
+    const s=seg.trim();if(!s)continue;
+    const ang=s.match(/<([^>]+)>/);
+    if(ang){out.push(ang[1]);continue;}
+    const parts=s.split(/\s+/),mails=parts.filter(p=>p.includes('@'));
+    if(mails.length)out.push(...mails);else if(parts.length===1)out.push(s);
+  }
+  return out;
+}
+function fixChip(id){
+  const c=chips.find(x=>x.id===id),inp=$('#inp');if(!c)return;
+  if(inp.value.trim())addEmails([inp.value]);
+  chips=chips.filter(x=>x.id!==id);renderChips();
+  inp.value=c.email;inp.focus();
+  const at=c.email.indexOf('@');inp.setSelectionRange(at>-1?c.email.length:0,c.email.length);
+  say(`Editing ${c.email}`);
+}
+
+/* ---------- copy link ---------- */
+let copyT;
+async function copyLink(){
+  const b=$('#copyBtn');const url=`https://acme.example/join/${Math.random().toString(36).slice(2,10)}`;
+  let ok=false;try{await navigator.clipboard.writeText(url);ok=true;}catch(e){}
+  if(!ok){try{const t=document.createElement('textarea');t.value=url;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();ok=document.execCommand('copy');t.remove();}catch(e){}}
+  b.setAttribute('data-done','');$('#copyLbl').textContent=ok?'Copied':'Link ready';say(ok?'Invite link copied':'Copying is blocked here');
+  clearTimeout(copyT);copyT=setTimeout(()=>{b.removeAttribute('data-done');const l=$('#copyLbl');if(l)l.textContent='Copy link';},1800);
+}
+
+/* ---------- menus ---------- */
+const menu=$('#menu');let M=null;
+function openMenu(btn,k,viaKey){
+  if(M&&M.btn===btn){closeMenu(true);return;}closeMenu(false);closeSug();
+  M={btn,k,on:0};btn.setAttribute('aria-expanded','true');
+  if(k==='role'){menu.style.width='300px';menu.innerHTML=ROLES.map(([n,icn,d],i)=>`<button class="ro" role="menuitemradio" aria-checked="${n===role}" data-v="${n}" tabindex="-1">${ic(icn)}<div><b>${n}</b><small>${d}</small></div>${ic('Check','i ok')}</button>`).join('');M.on=ROLES.findIndex(r=>r[0]===role);}
+  else{menu.style.width='180px';const ex=['1 day','7 days','30 days','Never'];menu.innerHTML=ex.map(v=>`<button class="mi2" role="menuitemradio" aria-checked="${v===expiry}" data-v="${v}" tabindex="-1">${v}${ic('Check','i ok')}</button>`).join('');M.on=ex.indexOf(expiry);}
+  const r=btn.getBoundingClientRect(),w=menu.offsetWidth,h=menu.offsetHeight;
+  let x=Math.min(Math.max(12,r.right-w),innerWidth-w-12),y=r.bottom+6;const up=y+h>innerHeight-12;if(up)y=r.top-h-6;
+  menu.style.left=x+'px';menu.style.top=y+'px';menu.style.transformOrigin=`${r.right-x-12}px ${up?'100%':'0'}`;
+  menu.setAttribute('data-open','');hi();
+  if(viaKey)menu.querySelectorAll('[data-v]')[M.on]?.focus();
+}
+function hi(){menu.querySelectorAll('[data-v]').forEach((b,i)=>b.toggleAttribute('data-on',i===M.on));}
+function closeMenu(focus){if(!M)return;M.btn.setAttribute('aria-expanded','false');if(focus)M.btn.focus();M=null;menu.removeAttribute('data-open');}
+menu.addEventListener('pointermove',e=>{const b=e.target.closest('[data-v]');if(!b||!M)return;const i=[...menu.querySelectorAll('[data-v]')].indexOf(b);if(i!==M.on){M.on=i;hi();}});
+menu.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b||!M)return;
+  if(M.k==='role'){role=b.dataset.v;$('#roleLbl').textContent=role;renderChips();say(`New invites join as ${role}`);}
+  else{expiry=b.dataset.v;$('#expLbl').textContent=expiry;renderMeta();}
+  closeMenu(true);});
+document.addEventListener('pointerdown',e=>{if(M&&!menu.contains(e.target)&&!M.btn.contains(e.target))closeMenu(false);},true);
+
+/* ---------- sending ---------- */
+let sendT;
+function send(){
+  const inp=$('#inp');if(inp.value.trim()){addEmails([inp.value]);inp.value='';}
+  const list=invitable();if(!list.length||chips.some(c=>kind(c)==='bad'))return;
+  phase='sending';closeSug();closeMenu(false);
+  $('#field').classList.add('lock');$('#issues').removeAttribute('data-open');
+  const b=$('#sendBtn'),c=$('#cancelBtn');b.disabled=true;b.classList.add('wait');b.textContent='Sending…';c.disabled=true;
+  const C=2*Math.PI*6;
+  $('#st').innerHTML=`<svg class="pie" viewBox="0 0 16 16" aria-hidden="true"><circle class="bg" cx="8" cy="8" r="6"/><circle class="fg" cx="8" cy="8" r="6" stroke-dasharray="${C}" stroke-dashoffset="${C}"/></svg><span class="num">Sending ${list.length} invite${list.length>1?'s':''}…</span>`;
+  say(`Sending ${list.length} invites`);
+  let i=0;const fg=$('#st .fg');
+  sendT=setInterval(()=>{i++;fg.style.strokeDashoffset=C*(1-i/list.length);if(i>=list.length){clearInterval(sendT);setTimeout(()=>done(list),260);}},reduced.matches?60:Math.max(140,900/list.length));
+}
+function done(list){
+  sent=list.map(c=>({email:c.email,role:roleOf(c)}));
+  const fresh=[];
+  sent.forEach(s=>{const p=person(s.email);MEMBERS.push({name:p?.name||s.email,email:s.email,role:s.role,pending:true,av:p?.av});fresh.push(s.email);});
+  chips=chips.filter(c=>!list.includes(c)&&kind(c)==='bad');
+  renderMembers(fresh);
+  phase='sent';swap(sentHTML());
+  const rows=stage.querySelectorAll('.view:not(.leave) .sent');
+  rows.forEach((r,i)=>setTimeout(()=>r.classList.remove('pre'),reduced.matches?0:120+i*45));
+  say(`${sent.length} invites sent`);
+  stage.querySelector('#doneBtn').focus({preventScroll:true});
+  stage.querySelector('#doneBtn').addEventListener('click',()=>close());
+  stage.querySelector('#moreBtn').addEventListener('click',()=>{showForm();$('#inp').focus();});
+  stage.querySelectorAll('.resend').forEach(b=>b.addEventListener('click',()=>{b.disabled=true;b.textContent='Sent';say(`Invite resent to ${b.dataset.e}`);setTimeout(()=>{b.textContent='Resend';b.disabled=false;},4000);}));
+}
+
+/* ---------- dialog ---------- */
+const dlg=$('#dlg'),scrim=$('#scrim'),openBtn=$('#openBtn');let lastFocus=null;
+function open(){
+  if(dlg.hasAttribute('data-open'))return;lastFocus=document.activeElement;
+  if(phase!=='form')showForm(true);
+  dlg.setAttribute('data-open','');scrim.setAttribute('data-open','');
+  if(!matchMedia('(max-width:560px)').matches)setTimeout(()=>$('#inp')?.focus(),30);else dlg.focus({preventScroll:true});
+}
+function close(){
+  if(!dlg.hasAttribute('data-open'))return;
+  if(phase==='sending')return;
+  closeMenu(false);closeSug();dlg.removeAttribute('data-open');scrim.removeAttribute('data-open');
+  if(phase==='sent'){chips=[];showForm(true);}
+  (lastFocus&&lastFocus.isConnected?lastFocus:openBtn).focus({preventScroll:true});
+}
+openBtn.addEventListener('click',open);
+$('#xBtn').addEventListener('click',close);
+scrim.addEventListener('click',close);
+document.addEventListener('keydown',e=>{
+  if(M){
+    const it=[...menu.querySelectorAll('[data-v]')];
+    if(e.key==='Escape'){e.preventDefault();closeMenu(true);return;}
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();M.on=(M.on+(e.key==='ArrowDown'?1:-1)+it.length)%it.length;hi();it[M.on].focus();return;}
+    if(e.key==='Enter'||e.key===' '){if(menu.contains(document.activeElement)){e.preventDefault();it[M.on].click();}return;}
+  }
+  if(dlg.hasAttribute('data-open')){
+    if(e.key==='Escape'){e.preventDefault();close();return;}
+    if(e.key==='Tab'){const f=[...dlg.querySelectorAll('button:not(:disabled),input')].filter(x=>x.offsetParent&&!x.closest('.leave')&&x.tabIndex>-1);if(!f.length)return;const a=f[0],z=f[f.length-1];
+      if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus();}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus();}}
+    return;
+  }
+  const t=e.target;if(t&&(t.tagName==='INPUT'||t.isContentEditable))return;
+  if(!e.metaKey&&!e.ctrlKey&&!e.altKey&&(e.key==='i'||e.key==='I')){e.preventDefault();open();}
+});
+
+/* ---------- start mid-use ---------- */
+renderMembers();
+showForm(true);
+addEmails(['sara@acme.com','omar@acme.com','lee@gmail.com','dev@acme.com','jordan@acme']);
+open();
+}
+</script>
+</body>
+</html>

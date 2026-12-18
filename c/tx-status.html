@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Transaction status prototype</title>
+<meta name="claude:search" content="A working prototype of a crypto transaction status card. Watch a transfer confirm block by block, speed it up or cancel it while pending, and see confirmed, failed and cancelled states that each explain where the funds are. Similar to pending transaction screens in crypto wallets.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--accent:#fff;--on-accent:#111;--accent-h:color-mix(in oklab,var(--accent) 90%,#000);--page:#08090A;--canvas:#0D0E10;--surface:#161719;--raised:#212326;--hover:#2A2C30;--active:#33363A;--line:rgb(255 255 255/.1);--div:rgb(255 255 255/.07);--hair:1px;--mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,monospace;--ring:rgb(255 255 255/.09);--ring2:rgb(255 255 255/.16);--t1:#F4F5F7;--t2:#94979C;--t3:#85888D;--t4:#5E6065;--strong:#C4C6CA;--red:#F4858A;--redbg:#3B1C1D;--redbg2:#4A2325;--green:#44C77E;--greenbg:#152C1E;--amber:#D89F3C;--amberbg:#302413;--blue:#83ABF3;--bluebg:#19263F;--purple:#B896F3;--purplebg:#2A203B;--out:cubic-bezier(.22,1,.36,1);--pop:cubic-bezier(.24,1.34,.38,1)}
+@media (min-resolution:2dppx){:root{--hair:.5px}}
+body{margin:0;background:var(--page);color:var(--t1);font:14px/20px Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none;overflow-x:clip}
+*{box-sizing:border-box;min-width:0}
+b,strong{font-weight:500}
+button,input{font:inherit;color:inherit;letter-spacing:inherit}
+button{-webkit-tap-highlight-color:transparent}
+.num{font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid rgb(255 255 255/.55);outline-offset:2px}
+svg.i{width:16px;height:16px;flex:none;display:block;fill:none;stroke:currentColor;stroke-width:16;stroke-linecap:round;stroke-linejoin:round}
+svg.i .f{fill:currentColor;stroke:none}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-property:opacity,background-color,color,box-shadow!important;transition-delay:0s!important}}
+</style>
+<!--lib-embed--><script>{const h=location.hash,r=document.documentElement,set=(a,o)=>{r.style.setProperty('--accent',a);r.style.setProperty('--on-accent',o)};if(h.startsWith('#embed')){r.classList.add('embed');const m=h.match(/#embed-([0-9a-f]{6})-([0-9a-f]{6})/i);if(m)set('#'+m[1],'#'+m[2]);addEventListener('message',e=>{if(e.source===parent&&e.data&&e.data.libAccent)set(...e.data.libAccent)})}}</script><style>.embed main>header{display:none}.embed main{padding:24px 20px 40px!important}</style><!--/lib-embed-->
+</head>
+<body>
+
+<style>
+main{max-width:860px;margin:0 auto;padding:48px 24px 120px}
+header h1{margin:0;font-size:32px;line-height:1.1;font-weight:500;letter-spacing:-.02em}
+header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-width:68ch}
+.try{display:flex;flex-wrap:wrap;gap:8px 18px;margin:16px 0 32px;color:var(--t2)}
+.try span{display:inline-flex;align-items:center;gap:6px}
+.kbd{display:inline-block;min-width:20px;height:18px;padding:0 5px;border-radius:6px;background:var(--active);font:500 12px/18px var(--mono);color:var(--t2);text-align:center;flex:none}
+@media (pointer:coarse){.try .k{display:none}}
+.demo{display:flex;flex-direction:column;align-items:center;gap:16px}
+.ctl{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.fld{width:100%;max-width:404px;height:40px;padding:0 16px;border:0;outline:0;border-radius:999px;background:var(--raised);color:var(--t1);font:12px var(--mono);transition:box-shadow .15s ease}
+.fld::placeholder{color:var(--t2)}
+.fld:focus{box-shadow:inset 0 0 0 1px var(--t2),0 0 0 3px rgb(255 255 255/.08)}
+@media (pointer:coarse){.fld{font-size:16px}}
+.log{min-height:20px;margin:0;color:var(--t3);font-size:12px;text-align:center}
+</style>
+<style>
+.card{width:100%;max-width:404px;display:flex;flex-direction:column;gap:14px;padding:20px 4px 4px;background:var(--canvas);border-radius:28px;box-shadow:inset 0 0 0 1px var(--ring)}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:22px;padding:0 16px}
+.hd h2{margin:0;font-size:16px;line-height:20px;font-weight:500;letter-spacing:-.011em}
+.meta{display:inline-flex;align-items:center;gap:6px;color:var(--t2);font-size:12px;line-height:16px;white-space:nowrap}
+.panel{background:var(--surface);border-radius:24px;padding:4px 16px}
+.sec{padding:14px 0;border-bottom:var(--hair) solid var(--div)}
+.sec:last-child{border-bottom:0}
+.rw{display:flex;align-items:center;gap:12px}
+.gr{flex:1;display:flex;flex-direction:column;gap:3px}
+.t{font-size:16px;line-height:20px;font-weight:500;letter-spacing:-.011em}
+.s{color:var(--t2);font-size:12px;line-height:16px}
+.lb{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;line-height:16px}
+.lb b{font-weight:500}
+.lb span{color:var(--t2);text-align:right}
+.nt b{display:block;font-size:14px;line-height:18px;font-weight:500}
+.pill{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px 0 7px;border-radius:999px;background:var(--raised);color:var(--t2);font-size:12px;font-weight:500;white-space:nowrap}
+.pill .i{width:12px;height:12px}
+.pill .dt{width:6px;height:6px;border-radius:50%;background:currentColor}
+.tile{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex:none;background:var(--raised);color:var(--t2)}
+.green{background:var(--greenbg);color:var(--green)}
+.amber{background:var(--amberbg);color:var(--amber)}
+.red{background:var(--redbg);color:var(--red)}
+.blue{background:var(--bluebg);color:var(--blue)}
+.coin{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:14px;line-height:1;font-weight:500;color:#111;background:var(--c,var(--strong));overflow:hidden;outline:1px solid var(--ring);outline-offset:-1px}
+.coin svg{display:block;width:100%;height:100%}
+.coin.sm{width:16px;height:16px;font-size:10px}
+.ft{display:flex;gap:8px;padding:2px 4px 4px}
+.btn{position:relative;flex:1;height:44px;padding:0 18px;border:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out,scale .1s ease-out}
+.btn:active{scale:.97}
+.primary{background:var(--accent);color:var(--on-accent)}
+.primary:hover{background:var(--accent-h)}
+.secondary{background:var(--raised);color:var(--t1)}
+.secondary:hover{background:var(--hover)}
+.ghost{background:none;color:var(--t2)}
+.ghost:hover{background:var(--raised);color:var(--t1)}
+.danger{background:var(--redbg);color:var(--red)}
+.danger:hover{background:var(--redbg2)}
+.btn:disabled{background:var(--raised);color:var(--t4);pointer-events:none}
+.chipb{position:relative;height:32px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
+.chipb::before{content:"";position:absolute;inset:-4px 0}
+.chipb:hover,.chipb[aria-pressed=true],.chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}
+.chipb .i{width:14px;height:14px}
+.spin{animation:w3-spin .9s linear infinite}
+@keyframes w3-spin{to{rotate:360deg}}
+.to{display:inline-flex;align-items:center;gap:5px}
+.val{display:flex;flex-direction:column;align-items:flex-end;gap:3px;text-align:right}
+.prog{display:flex;flex-direction:column;gap:10px}
+.lb .bad{color:var(--red)}
+.blocks{display:grid;grid-template-columns:repeat(12,1fr);gap:3px}
+.blocks i{height:8px;border-radius:4px;background:var(--raised);transition:background-color .15s ease-out}
+.blocks i.on{background:var(--c)}
+.steps{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;list-style:none}
+.steps li{display:flex;align-items:center;gap:8px;font-size:14px;line-height:18px}
+.steps span{flex:1}
+.steps time{font:12px var(--mono);color:var(--t2)}
+.steps .done .i{color:var(--green)}
+.steps .active{font-weight:500}
+.steps .active .i{color:var(--amber)}
+.steps .fail{font-weight:500;color:var(--red)}
+.steps .stop .i{color:var(--t2)}
+.steps .todo{color:var(--t2)}
+.dot{width:14px;height:14px;margin:1px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1.5px var(--line)}
+.mono{font:12px var(--mono)}
+</style>
+<!-- token and network icons: web3icons, background variant (github.com/0xa3k5/web3icons, MIT) -->
+<main>
+<header>
+  <h1>Transaction status</h1>
+  <p>Follows a transfer from signature to delivery: twelve blocks fill as it confirms, each step gets a time, and every outcome says what happened to the money. Everything below works.</p>
+  <div class="try">
+    <span>Watch the blocks fill, or press Speed up</span>
+    <span>Press Cancel while it is pending</span>
+    <span>Turn on Fail at block 3, then Restart</span>
+  </div>
+</header>
+<div class="demo">
+  <div class="ctl">
+    <button class="chipb" id="restart">Restart</button>
+    <button class="chipb" id="failBtn" aria-pressed="false">Fail at block 3</button>
+  </div>
+  <section class="card" id="card" aria-label="Transaction status">
+    <div class="hd"><h2 id="title"></h2><span id="pill"></span></div>
+    <div class="panel">
+      <div class="sec rw">
+        <span class="coin"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#0B53BF" d="M24 0H0v24h24z"/><path fill="#fff" fill-rule="evenodd" d="M12 20c4.435 0 8-3.565 8-8s-3.565-8-8-8-8 3.565-8 8 3.565 8 8 8m2.2-6.735c0-1.165-.7-1.565-2.1-1.73-1-.135-1.2-.4-1.2-.87 0-.465.335-.765 1-.765.6 0 .935.2 1.1.7.035.1.135.165.235.165h.53c.135 0 .235-.1.235-.23v-.036c-.135-.734-.735-1.434-1.5-1.5v-.734c0-.135-.1-.235-.265-.265h-.44c-.135 0-.26.1-.295.265V9c-1 .135-1.665.9-1.665 1.735 0 1.1.665 1.53 2.065 1.7.935.165 1.235.365 1.235.9 0 .53-.47.9-1.1.9-.87 0-1.17-.37-1.27-.87-.03-.13-.13-.2-.23-.2h-.57c-.13 0-.23.1-.23.235v.035c.13.83.665 1.4 1.765 1.565v.74c0 .135.1.224.265.26h.48c.13 0 .22-.09.255-.26V15c1-.165 1.7-.835 1.7-1.735m-5.566 2.49c.483.443 1.05.786 1.666 1.01.1.07.2.2.2.3v.47c0 .064 0 .1-.035.13-.03.134-.165.2-.3.134a6 6 0 0 1 0-11.435c.035-.03.1-.03.135-.03.135.03.2.13.2.265v.465c0 .17-.065.27-.2.335a4.93 4.93 0 0 0-2.965 2.965 4.965 4.965 0 0 0 1.299 5.391M13.535 6.5c.03-.135.165-.2.3-.135a6.05 6.05 0 0 1 3.9 3.935c1 3.165-.735 6.535-3.9 7.535-.035.03-.1.03-.135.03-.135-.03-.2-.13-.2-.265v-.465c0-.17.065-.27.2-.335a4.93 4.93 0 0 0 2.965-2.965 4.967 4.967 0 0 0-2.965-6.4c-.1-.07-.2-.2-.2-.335v-.465c0-.07 0-.1.035-.135" clip-rule="evenodd"/></svg></span>
+        <div class="gr"><span class="t">250 USDC</span><span class="s to">to priya.eth on<span class="coin sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#00F" d="M24 0H0v24h24z"/><path fill="#fff" d="M4 5.517c0-.52 0-.78.098-.98a.96.96 0 0 1 .44-.44C4.738 4 4.998 4 5.517 4h12.966c.52 0 .78 0 .98.098a.97.97 0 0 1 .439.44c.098.2.098.46.098.979v12.966c0 .52 0 .78-.098.98a.96.96 0 0 1-.44.439c-.2.098-.46.098-.979.098H5.517c-.52 0-.78 0-.98-.098a.96.96 0 0 1-.439-.44C4 19.263 4 19.002 4 18.484z"/></svg></span>Base</span></div>
+        <div class="val num"><span class="t">$250.00</span><span class="s">fee $0.01</span></div>
+      </div>
+      <div class="sec prog">
+        <div class="lb"><b id="phase"></b><span class="num" id="count"></span></div>
+        <div class="blocks" id="blocks" role="progressbar" aria-label="Block confirmations" aria-valuemin="0" aria-valuemax="12"></div>
+        <ol class="steps" id="steps"></ol>
+      </div>
+      <div class="sec rw" id="info"></div>
+    </div>
+    <div class="ft" id="ft"></div>
+  </section>
+  <p class="log" id="log" aria-live="polite"></p>
+</div>
+</main>
+
+<script>
+{
+const SHIELD='<path d="M40,114.79V56a8,8,0,0,1,8-8H208a8,8,0,0,1,8,8v58.77c0,84.18-71.31,112.07-85.54,116.8a7.54,7.54,0,0,1-4.92,0C111.31,226.86,40,199,40,114.79Z"/>';
+const I={
+check:'<polyline points="40 144 96 200 224 72"/>',
+checkCircle:'<circle cx="128" cy="128" r="96"/><polyline points="88 136 112 160 168 104"/>',
+xCircle:'<circle cx="128" cy="128" r="96"/><line x1="160" y1="96" x2="96" y2="160"/><line x1="160" y1="160" x2="96" y2="96"/>',
+x:'<line x1="200" y1="56" x2="56" y2="200"/><line x1="200" y1="200" x2="56" y2="56"/>',
+notch:'<path d="M168,40a97,97,0,0,1,56,88,96,96,0,0,1-192,0A97,97,0,0,1,88,40"/>',
+info:'<circle cx="128" cy="128" r="96"/><polyline points="120 120 128 120 128 176 136 176"/><circle class="f" cx="124" cy="84" r="12"/>',
+shield:SHIELD+'<polyline points="88 136 112 160 168 104"/>'
+};
+const ic=(n,c='i')=>`<svg class="${c}" viewBox="0 0 256 256" aria-hidden="true">${I[n]}</svg>`;
+const $=s=>document.querySelector(s);
+const clock=d=>d.toLocaleTimeString('en-GB');
+
+/* ---------- sample data: drive this from your node or indexer ---------- */
+const TOTAL=12;                 /* confirmations before a transfer counts as final */
+const HASH='0x9c1e…a77d';
+const EXPLORER='https://basescan.org/';
+const NETWORK='Base';
+
+let state,blocks,times,fast,timer,willFail,failAt3=false; /* state: confirming | confirmed | failed | cancelled */
+const say=t=>{$('#log').textContent=t;};
+const at=(key)=>times[key]?clock(times[key]):'—';
+
+function paint(focus){
+  const c={confirming:'var(--amber)',confirmed:'var(--green)',failed:'var(--red)',cancelled:'var(--t4)'}[state];
+  $('#title').textContent=state==='confirmed'?'Sent':state==='cancelled'?'Not sent':'Sending';
+  $('#pill').outerHTML={
+    confirming:'<span class="pill amber" id="pill"><i class="dt"></i>Pending</span>',
+    confirmed:`<span class="pill green" id="pill">${ic('check')}Delivered</span>`,
+    failed:`<span class="pill red" id="pill">${ic('x')}Failed</span>`,
+    cancelled:`<span class="pill" id="pill">${ic('x')}Cancelled</span>`}[state];
+  $('#phase').textContent={confirming:`Confirming on ${NETWORK}`,confirmed:`Confirmed on ${NETWORK}`,failed:`Stopped at block ${blocks}`,cancelled:'Cancelled before confirming'}[state];
+  const cnt=$('#count');cnt.className='num'+(state==='failed'?' bad':'');
+  cnt.textContent=state==='failed'?'Ran out of gas':state==='cancelled'?'Replaced by you':`${blocks} of ${TOTAL} blocks`;
+  const bl=$('#blocks');bl.style.setProperty('--c',c);bl.setAttribute('aria-valuenow',blocks);
+  bl.innerHTML=Array.from({length:TOTAL},(_,i)=>`<i${i<blocks?' class="on"':''}></i>`).join('');
+  const third={
+    confirming:['active',ic('notch','i spin'),'Confirming',`~${Math.ceil((TOTAL-blocks)*(fast?.5:1.6))} sec left`],
+    confirmed:['done',ic('checkCircle'),'Confirmed',at('end')],
+    failed:['fail',ic('xCircle'),'Failed while confirming',at('end')],
+    cancelled:['stop',ic('xCircle'),'Cancelled by you',at('end')]}[state];
+  const last=state==='confirmed'?['done',ic('checkCircle'),'Delivered',at('end')]:['todo','<i class="dot"></i>',state==='confirming'?'Delivered':'Not delivered','—'];
+  $('#steps').innerHTML=[['done',ic('checkCircle'),'Signed in wallet',at('sign')],['done',ic('checkCircle'),`Submitted to ${NETWORK}`,at('submit')],third,last]
+    .map(([k,icon,label,t])=>`<li class="${k}">${icon}<span>${label}</span><time>${t}</time></li>`).join('');
+  const secs=times.end?Math.max(1,Math.round((times.end-times.submit)/1000)):0;
+  const info={
+    confirming:['blue','info','Safe to close this window','We’ll notify you when it lands.'],
+    confirmed:['green','check',`Delivered in ${secs} seconds`,`Tx <span class="mono">${HASH}</span>`],
+    failed:['green','shield','Your 250 USDC is safe','It never left your wallet. Only the $0.01 fee was used.'],
+    cancelled:['green','shield','Your 250 USDC stayed in your wallet','Cancelling replaced the transfer and used $0.02 in fees.']}[state];
+  $('#info').innerHTML=`<span class="tile ${info[0]}">${ic(info[1])}</span><div class="gr nt"><b>${info[2]}</b><span class="s">${info[3]}</span></div>`;
+  $('#ft').innerHTML={
+    confirming:`<button class="btn ghost" data-act="cancel">Cancel</button><button class="btn secondary" data-act="speed" ${fast?'disabled':''}>${fast?'Sped up':'Speed up · $0.02'}</button>`,
+    confirmed:`<a class="btn secondary" href="${EXPLORER}" target="_blank" rel="noopener">Basescan</a><button class="btn primary" data-act="done">Done</button>`,
+    failed:'<button class="btn secondary" data-act="details">View details</button><button class="btn primary" data-act="retry">Retry with $0.03 fee</button>',
+    cancelled:`<a class="btn secondary" href="${EXPLORER}" target="_blank" rel="noopener">Basescan</a><button class="btn primary" data-act="retry">Send again</button>`}[state];
+  if(focus)$('#ft .btn:last-child')?.focus();
+}
+function end(s,msg){clearInterval(timer);state=s;times.end=new Date();paint(true);say(msg);}
+function tick(){
+  blocks++;
+  if(willFail&&blocks===3){end('failed','Failed: the fee limit was too low. Nothing was sent.');return;}
+  if(blocks>=TOTAL){blocks=TOTAL;end('confirmed','Delivered to priya.eth.');return;}
+  paint();
+}
+function run(){clearInterval(timer);timer=setInterval(tick,fast?500:1600);}
+function start(fail){
+  state='confirming';blocks=0;fast=false;willFail=fail;
+  const now=new Date();times={sign:new Date(now-1000),submit:now};
+  paint();say('');run();
+}
+$('#ft').addEventListener('click',e=>{
+  const act=e.target.closest('[data-act]')?.dataset.act;if(!act)return;
+  if(act==='speed'){fast=true;run();paint();say('Sped up with a higher fee.');}
+  else if(act==='cancel')end('cancelled','Cancelled. Your USDC stayed in your wallet.');
+  else if(act==='retry')start(false);
+  else if(act==='details')say('View details: open the failed transaction in your explorer.');
+  else if(act==='done')say('Done.');
+});
+$('#restart').addEventListener('click',()=>start(failAt3));
+$('#failBtn').addEventListener('click',e=>{failAt3=!failAt3;e.currentTarget.setAttribute('aria-pressed',failAt3);start(failAt3);});
+start(false);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,157 @@
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
+import './transactions-table.css';
+
+/* ---------------------------------------------------------------------------
+   Transactions table
+   A transactions list built for money. Days carry their own net, amounts are
+   signed, failed payments are struck through and never counted, and picking
+   rows turns the footer into a running total you can export.
+
+   <TransactionsTable />   → the card. Pass your transactions in the order
+                             you want them shown; rows with the same `day`
+                             are grouped under one header.
+   No dependencies besides React. Icons are Phosphor, inlined.
+--------------------------------------------------------------------------- */
+
+const I = {
+  calendar: '<rect x="40" y="40" width="176" height="176" rx="8"/><line x1="176" y1="24" x2="176" y2="56"/><line x1="80" y1="24" x2="80" y2="56"/><line x1="40" y1="88" x2="216" y2="88"/>',
+  check: '<polyline points="40 144 96 200 224 72"/>',
+  tray: '<rect x="40" y="40" width="176" height="176" rx="8"/><path d="M40,160H76.69a8,8,0,0,1,5.65,2.34l19.32,19.32a8,8,0,0,0,5.65,2.34h41.38a8,8,0,0,0,5.65-2.34l19.32-19.32a8,8,0,0,1,5.65-2.34H216"/>',
+} as const;
+const Icon = ({ n, cls = 'i' }: { n: keyof typeof I; cls?: string }) => (
+  <svg className={cls} viewBox="0 0 256 256" aria-hidden="true" dangerouslySetInnerHTML={{ __html: I[n] }} />
+);
+
+export type Txn = {
+  id: string | number;
+  /** group header, e.g. "Today · Dec 17" */
+  day: string;
+  name: string;
+  /** image URL for a person; merchants fall back to initials */
+  avatar?: string;
+  /** method and account, e.g. "Wire in · Checking ··2502" */
+  sub: string;
+  category: string;
+  status: 'settled' | 'pending' | 'failed';
+  /** negative for money out */
+  amount: number;
+};
+export type TransactionsTableProps = {
+  transactions: Txn[];
+  /** e.g. "Dec 16 – 17" */
+  range: string;
+  /** named in the empty state, e.g. "Checking ··2502" */
+  account: string;
+  /** how many transactions exist in total, for the "View all" button */
+  total?: number;
+  onExport?: (ids: Txn['id'][] | null) => void;
+  onCategorize?: (ids: Txn['id'][]) => void;
+  onViewAll?: () => void;
+  onImport?: () => void;
+  onAddFunds?: () => void;
+  accent?: string;
+  onAccent?: string;
+};
+
+const usd = (n: number) => '$' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const signed = (n: number) => (n < 0 ? '−' : '+') + usd(n);
+// a failed payment never moved money, so it is left out of every total
+const counts = (t: Txn) => t.status !== 'failed';
+const net = (list: Txn[]) => list.filter(counts).reduce((a, t) => a + t.amount, 0);
+const initials = (n: string) => n.split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+
+export function TransactionsTable({ transactions: rows, range, account, total, onExport, onCategorize, onViewAll, onImport, onAddFunds, accent, onAccent }: TransactionsTableProps) {
+  const [sel, setSel] = useState<Set<Txn['id']>>(new Set());
+  const anchor = useRef<Txn['id'] | null>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const vars = { ...(accent ? { '--accent': accent } : {}), ...(onAccent ? { '--on-accent': onAccent } : {}) } as CSSProperties;
+
+  const ids = rows.map(t => t.id);
+  const picked = rows.filter(t => sel.has(t.id));
+  const days = [...new Set(rows.map(t => t.day))];
+  const live = rows.filter(counts);
+  const inn = live.filter(t => t.amount > 0).reduce((a, t) => a + t.amount, 0);
+  const out = live.filter(t => t.amount < 0).reduce((a, t) => a + t.amount, 0);
+
+  const toggle = (id: Txn['id'], e: MouseEvent) => {
+    const next = new Set(sel);
+    if (e.shiftKey && anchor.current != null) {
+      const a = ids.indexOf(anchor.current), b = ids.indexOf(id);
+      for (const x of ids.slice(Math.min(a, b), Math.max(a, b) + 1)) next.add(x);
+    } else { next.has(id) ? next.delete(id) : next.add(id); anchor.current = id; }
+    setSel(next);
+  };
+
+  // Esc clears, ⌘A selects everything, while focus is inside the table
+  useEffect(() => {
+    const el = root.current; if (!el) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSel(new Set());
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'a') { e.preventDefault(); setSel(new Set(ids)); }
+    };
+    el.addEventListener('keydown', onKey);
+    return () => el.removeEventListener('keydown', onKey);
+  });
+
+  return (
+    <div className="usr" style={vars} ref={root}>
+      <section className="card" aria-label="Transactions">
+        <div className="hd">
+          <h2>Transactions</h2>
+          {picked.length ? <span className="pill blue num"><i className="dt" />{picked.length} selected</span>
+            : <span className="meta num"><Icon n="calendar" />{range}</span>}
+        </div>
+        <div className="panel">
+          {rows.length ? <>
+            <div className="sec sum num">
+              <div><span className="s">Money in</span><span className="t pos">{signed(inn)}</span></div>
+              <div><span className="s">Money out</span><span className="t">{signed(out)}</span></div>
+              <div><span className="s">Net change</span><span className="t">{signed(inn + out)}</span></div>
+            </div>
+            {days.flatMap(day => {
+              const list = rows.filter(t => t.day === day);
+              return [
+                <div className="grp num" key={day}><b>{day}</b><span>Net {signed(net(list))}</span></div>,
+                ...list.map(t => {
+                  const on = sel.has(t.id);
+                  return (
+                    <div className="tx" key={t.id} onClick={e => toggle(t.id, e)}>
+                      <button className="av" role="checkbox" aria-checked={on} aria-label={`Select ${t.name}, ${signed(t.amount)}`}>{on ? <Icon n="check" /> : t.avatar ? <img src={t.avatar} alt="" /> : initials(t.name)}</button>
+                      <div className="gr"><span className="nm">{t.name}</span><span className="s">{t.sub}</span></div>
+                      <span className="cat"><span className="pill">{t.category}</span></span>
+                      <span className="st">
+                        {t.status === 'pending' && <span className="pill amber"><i className="dt" />Pending</span>}
+                        {t.status === 'failed' && <span className="pill red"><i className="dt" />Failed</span>}
+                      </span>
+                      <span className={`amt num${t.status === 'failed' ? ' fail' : t.amount > 0 ? ' pos' : ''}`}>{signed(t.amount)}</span>
+                    </div>
+                  );
+                }),
+              ];
+            })}
+          </> : (
+            <div className="empty">
+              <span className="tile blue"><Icon n="tray" /></span>
+              <div><b>No transactions yet</b><span className="s">Money in and out of {account} will show up here.</span></div>
+            </div>
+          )}
+        </div>
+        <div className="ft">
+          {!rows.length ? <>
+            <button className="btn secondary" onClick={onImport}>Import CSV</button>
+            <button className="btn primary" onClick={onAddFunds}>Add funds</button>
+          </> : picked.length ? <>
+            <button className="btn ghost" onClick={() => setSel(new Set())}>Clear</button>
+            <button className="btn secondary" onClick={() => onCategorize?.(picked.map(t => t.id))}>Categorize</button>
+            <button className="btn primary num" onClick={() => onExport?.(picked.map(t => t.id))}>Export {picked.length} · {signed(net(picked))}</button>
+          </> : <>
+            <button className="btn ghost" onClick={() => onExport?.(null)}>Export CSV</button>
+            <button className="btn secondary" onClick={onViewAll}>View all{total ? ` ${total}` : ''}</button>
+          </>}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+export default TransactionsTable;
