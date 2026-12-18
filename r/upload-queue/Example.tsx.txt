@@ -1,0 +1,53 @@
+import { useEffect, useRef, useState } from 'react';
+import { UploadQueue, type UploadFile } from './UploadQueue';
+
+/* Sample upload. Nothing leaves your computer: progress is simulated. */
+const MB = 1024 * 1024, MAX = 25 * MB, TICK = 120, RATE = 0.62 * MB;
+const SAMPLE: [string, number, number?][] = [['Q4-invoices.pdf', 2.4 * MB], ['customers.csv', 860 * 1024], ['brand-shoot.png', 18.2 * MB, 0.64], ['contract-v3.pdf', 1.1 * MB], ['team-photo.jpg', 6.4 * MB]];
+type Item = UploadFile & { failAt?: number };
+
+export default function Example() {
+  const [files, setFiles] = useState<Item[]>([]);
+  const uid = useRef(0);
+  const add = (list: [string, number, number?][]) => setFiles(fs => [...fs, ...list.map(([name, bytes, failAt]) => ({ id: ++uid.current, name, bytes, loaded: 0, status: bytes > MAX ? 'big' as const : 'wait' as const, failAt }))]);
+
+  /* one file at a time. Replace this effect with your own upload and keep the same updates. */
+  const busy = files.some(f => f.status === 'wait' || f.status === 'up');
+  useEffect(() => {
+    if (!busy) return;
+    const t = setInterval(() => setFiles(fs => {
+      const i = fs.findIndex(f => f.status === 'up') >= 0 ? fs.findIndex(f => f.status === 'up') : fs.findIndex(f => f.status === 'wait');
+      if (i < 0) return fs;
+      const f = { ...fs[i], status: 'up' as Item['status'] };
+      f.loaded = Math.min(f.bytes, f.loaded + RATE);
+      if (f.failAt && f.loaded / f.bytes >= f.failAt) { f.loaded = f.bytes * f.failAt; f.failAt = 0; f.status = 'fail'; }
+      else if (f.loaded >= f.bytes) f.status = 'done';
+      return fs.map((x, j) => (j === i ? f : x));
+    }), TICK);
+    return () => clearInterval(t);
+  }, [busy]);
+
+  const left = files.reduce((a, f) => a + (f.status === 'wait' || f.status === 'up' ? f.bytes - f.loaded : 0), 0);
+
+  return (
+    <div style={{ display: 'grid', justifyItems: 'center', gap: 16, padding: 24 }}>
+      <div className="usr" style={{ display: 'flex', gap: 6 }}>
+        <button className="chipb" onClick={() => add(SAMPLE)}>Add 5 sample files</button>
+        <button className="chipb" onClick={() => setFiles([])}>Restart</button>
+      </div>
+      <UploadQueue
+        files={files}
+        maxBytes={MAX}
+        destination="Atlas redesign"
+        secondsLeft={Math.max(1, Math.round(left / (RATE * 1000 / TICK)))}
+        // accent="#cbbcff"  ← re-theme the primary colour
+        onAdd={list => add(list.map(f => [f.name, f.size]))}
+        onRemove={id => setFiles(fs => fs.filter(f => f.id !== id))}
+        onRetry={id => setFiles(fs => fs.map(f => (f.status === 'fail' && (id == null || f.id === id) ? { ...f, status: 'wait' } : f)))}
+        onSkip={() => setFiles(fs => fs.filter(f => f.status === 'done'))}
+        onCancel={() => setFiles(fs => fs.filter(f => f.status === 'done'))}
+        onDone={() => setFiles([])}
+      />
+    </div>
+  );
+}

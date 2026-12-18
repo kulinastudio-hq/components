@@ -1,0 +1,210 @@
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import './csv-import.css';
+
+/* ---------------------------------------------------------------------------
+   CSV import review
+   The review step before a CSV import. It matches the file's columns to your
+   fields, flags the ones with no match, counts the rows that will be left
+   out and says why, all before anything is written.
+
+   <CsvImport />   → the card. You parse the file and run the import; the
+                     card draws the mapping and tells you what was chosen.
+   No dependencies besides React. Icons are Phosphor, inlined.
+--------------------------------------------------------------------------- */
+
+const I = {
+  fileText: '<path class="f" d="M213.66,82.34l-56-56A8,8,0,0,0,152,24H56A16,16,0,0,0,40,40V216a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V88A8,8,0,0,0,213.66,82.34ZM160,51.31,188.69,80H160ZM200,216H56V40h88V88a8,8,0,0,0,8,8h48V216Zm-32-80a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,136Zm0,32a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,168Z"/>',
+  arrowRight: '<path class="f" d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"/>',
+  caretDown: '<path class="f" d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"/>',
+  check: '<path class="f" d="M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z"/>',
+  checkCircle: '<path class="f" d="M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z"/>',
+  minus: '<path class="f" d="M224,128a8,8,0,0,1-8,8H40a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128Z"/>',
+  notch: '<path class="f" d="M232,128a104,104,0,0,1-208,0c0-41,23.81-78.36,60.66-95.27a8,8,0,0,1,6.68,14.54C60.15,61.59,40,93.27,40,128a88,88,0,0,0,176,0c0-34.73-20.15-66.41-51.34-80.73a8,8,0,0,1,6.68-14.54C208.19,49.64,232,87,232,128Z"/>',
+  warningCircle: '<path class="f" d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm-8-80V80a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,172Z"/>',
+  columns: '<path class="f" d="M104,32H64A16,16,0,0,0,48,48V208a16,16,0,0,0,16,16h40a16,16,0,0,0,16-16V48A16,16,0,0,0,104,32Zm0,176H64V48h40ZM192,32H152a16,16,0,0,0-16,16V208a16,16,0,0,0,16,16h40a16,16,0,0,0,16-16V48A16,16,0,0,0,192,32Zm0,176H152V48h40Z"/>',
+  shield: '<path class="f" d="M208,40H48A16,16,0,0,0,32,56v56c0,52.72,25.52,84.67,46.93,102.19,23.06,18.86,46,25.26,47,25.53a8,8,0,0,0,4.2,0c1-.27,23.91-6.67,47-25.53C198.48,196.67,224,164.72,224,112V56A16,16,0,0,0,208,40Zm0,72c0,37.07-13.66,67.16-40.6,89.42A129.3,129.3,0,0,1,128,223.62a128.25,128.25,0,0,1-38.92-21.81C61.82,179.51,48,149.3,48,112l0-56,160,0ZM82.34,141.66a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32l-56,56a8,8,0,0,1-11.32,0Z"/>',
+  info: '<path class="f" d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm16-40a8,8,0,0,1-8,8,16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176ZM112,84a12,12,0,1,1,12,12A12,12,0,0,1,112,84Z"/>',
+} as const;
+type IconName = keyof typeof I;
+const Icon = ({ n, cls = 'i' }: { n: IconName; cls?: string }) => (
+  <svg className={cls} viewBox="0 0 256 256" aria-hidden="true" dangerouslySetInnerHTML={{ __html: I[n] }} />
+);
+
+/* Eases the panel's height whenever its content changes, from wherever it is. */
+function Panel({ k, children }: { k?: string; children: ReactNode }) {
+  const outer = useRef<HTMLDivElement>(null);
+  const inner = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const o = outer.current, i = inner.current;
+    if (!o || !i || typeof ResizeObserver === 'undefined') return;
+    const pad = o.offsetHeight - i.offsetHeight;
+    o.style.height = `${o.offsetHeight}px`;
+    const ro = new ResizeObserver(() => { o.style.height = `${i.offsetHeight + pad}px`; });
+    ro.observe(i);
+    return () => { ro.disconnect(); o.style.height = ''; };
+  }, []);
+  return <div className="panel" ref={outer}><div ref={inner}><div key={k}>{children}</div></div></div>;
+}
+
+/** field: one of your fields, "" when nothing matched yet, or "skip" to leave the column out */
+export type CsvColumn = { source: string; field: string };
+export type CsvImportProps = {
+  file: { name: string; rows: number };
+  columns: CsvColumn[];
+  /** the fields a column can go to. Each can be used once. */
+  fields: string[];
+  /** rows that can't be imported, grouped by reason */
+  badRows?: { reason: string; count: number }[];
+  /** what one row is, e.g. "customer" */
+  noun: string;
+  status: 'review' | 'importing' | 'imported';
+  /** rows added so far (importing) or in total (imported) */
+  added?: number;
+  onMap: (index: number, field: string) => void;
+  onSkipUnmatched: () => void;
+  onImport: () => void;
+  onCancel?: () => void;
+  onUndo?: () => void;
+  onDownloadBad?: () => void;
+  onBack?: () => void;
+  onView?: () => void;
+  accent?: string;
+  onAccent?: string;
+};
+
+const num = (n: number) => n.toLocaleString('en-US');
+const plural = (n: number, w: string) => `${num(n)} ${w}${n === 1 ? '' : 's'}`;
+const seg = (grow: number, color: string) => grow > 0 && <i className="on" key={color} style={{ flexGrow: grow, '--c': `var(${color})` } as CSSProperties} />;
+
+export function CsvImport({ file, columns, fields, badRows = [], noun, status, added = 0, onMap, onSkipUnmatched, onImport, onCancel, onUndo, onDownloadBad, onBack, onView, accent, onAccent }: CsvImportProps) {
+  const vars = { ...(accent ? { '--accent': accent } : {}), ...(onAccent ? { '--on-accent': onAccent } : {}) } as CSSProperties;
+  const [open, setOpen] = useState(false);
+  const stamp = useMemo(() => new Date().toLocaleTimeString('en-GB'), [status]);
+
+  const unmatched = columns.filter(c => !c.field).length;
+  const skipped = columns.filter(c => c.field === 'skip').length;
+  const matched = columns.length - unmatched - skipped;
+  const bad = badRows.reduce((a, b) => a + b.count, 0);
+  const ok = file.rows - bad;
+  const pct = ok ? Math.round((added / ok) * 100) : 0;
+  const Noun = noun[0].toUpperCase() + noun.slice(1);
+
+  /* unmatched columns first, then the rest in file order */
+  const order = columns.map((_, i) => i).sort((a, b) => (columns[a].field ? 1 : 0) - (columns[b].field ? 1 : 0) || a - b);
+  const compact = bad > 0 && !unmatched && !open;
+  const shown = open ? order : order.slice(0, 4);
+
+  const top = (s: string) => (
+    <div className="sec rw">
+      <span className="who green"><Icon n="fileText" /></span>
+      <div className="gr"><span className="t">{file.name}</span><span className="s">{s}</span></div>
+      <div className="val num"><span className="t">{num(file.rows)} rows</span><span className="s">{columns.length} columns</span></div>
+    </div>
+  );
+  const note = (tone: string, icon: IconName, title: string, text: string) => (
+    <div className="sec rw" key={title}><span className={`tile ${tone}`}><Icon n={icon} /></span><div className="gr nt in"><b>{title}</b><span className="s">{text}</span></div></div>
+  );
+
+  return (
+    <div className="usr" style={vars}>
+      <section className="card" aria-label={`Import ${noun}s`}>
+        <div className="hd">
+          <h2>{status === 'imported' ? 'Import finished' : status === 'importing' ? `Importing ${noun}s` : `Import ${noun}s`}</h2>
+          {status === 'imported' ? <span className="pill green"><Icon n="check" />Imported</span>
+            : status === 'importing' ? <span className="pill blue"><i className="dt" />Importing</span>
+            : unmatched ? <span className="pill amber"><i className="dt" /><span className="num">{unmatched} unmatched</span></span>
+            : bad ? <span className="pill red"><i className="dt" /><span className="num">{plural(bad, 'row')} skipped</span></span>
+            : <span className="pill green"><Icon n="check" />Ready</span>}
+        </div>
+        <Panel k={status}>
+          {status === 'imported' ? <>
+            {top('Imported just now')}
+            <div className="sec stack in">
+              <div className="lb"><b>What happened</b><span className="num">{num(added)} added</span></div>
+              <div className="segs">{seg(1, '--green')}</div>
+              <ul className="rows">
+                <li className="fr"><Icon n="checkCircle" cls="i ok" /><span>{plural(added, noun)} added</span><time>{stamp}</time></li>
+                <li className="fr"><Icon n="checkCircle" cls="i ok" /><span>0 duplicates created</span><time>{stamp}</time></li>
+                {bad > 0 && <li className="fr mu"><Icon n="minus" cls="i no" /><span>{plural(bad, 'row')} left out</span><b>—</b></li>}
+                {skipped > 0 && <li className="fr mu"><Icon n="minus" cls="i no" /><span>{plural(skipped, 'column')} skipped</span><b>—</b></li>}
+              </ul>
+            </div>
+            {note('green', 'shield', `${Noun}s are ready to use`, `Undo removes all ${num(added)} for the next 24 hours.`)}
+          </> : status === 'importing' ? <>
+            {top('Uploaded just now')}
+            <div className="sec stack in">
+              <div className="lb"><b>Adding {noun}s</b><span className="num">{num(added)} of {num(ok)}</span></div>
+              <div className="track" role="progressbar" aria-label="Import progress" aria-valuemin={0} aria-valuemax={ok} aria-valuenow={added}><i style={{ '--w': `${pct}%` } as CSSProperties} /></div>
+              <ul className="rows">
+                <li className="fr"><Icon n="checkCircle" cls="i ok" /><span>File read</span><time>{stamp}</time></li>
+                <li className="fr"><Icon n="checkCircle" cls="i ok" /><span>Columns matched</span><time>{stamp}</time></li>
+                {added < ok
+                  ? <li className="fr now" key="add"><Icon n="notch" cls="i spin go" /><span>Adding rows</span><b className="mono num">{pct}%</b></li>
+                  : <li className="fr" key="added"><Icon n="checkCircle" cls="i ok pop" /><span>Adding rows</span><time>{stamp}</time></li>}
+                {added < ok
+                  ? <li className="fr mu" key="dupe"><Icon n="minus" cls="i no" /><span>Checking for duplicates</span><b>—</b></li>
+                  : <li className="fr now" key="duping"><Icon n="notch" cls="i spin go" /><span>Checking for duplicates</span><b>—</b></li>}
+              </ul>
+            </div>
+            {note('blue', 'info', 'Safe to close this window', 'You’ll get an email when it finishes.')}
+          </> : <>
+            {top('Uploaded just now')}
+            <div className="sec stack">
+              <div className="lb"><b>Columns</b><span className="num">{matched} of {columns.length} matched{skipped ? ` · ${skipped} skipped` : ''}</span></div>
+              <div className="segs">{seg(matched, '--green')}{seg(unmatched, '--amber')}{seg(skipped, '--t4')}</div>
+              {!compact && (
+                <ul className="maps">{shown.map(i => {
+                  const c = columns[i];
+                  const used = new Set(columns.filter((x, j) => j !== i && x.field && x.field !== 'skip').map(x => x.field));
+                  return (
+                    <li className={`map${c.field === 'skip' ? ' skip' : ''}`} key={c.source}>
+                      <span>{c.source}</span><Icon n="arrowRight" />
+                      <span className={`sel${!c.field ? ' miss' : c.field === 'skip' ? ' skip' : ''}`}>
+                        <select aria-label={`Field for ${c.source}`} value={c.field} onChange={e => onMap(i, e.target.value)}>
+                          <option value="" disabled>Choose field</option>
+                          {fields.map(f => <option key={f} value={f} disabled={used.has(f)}>{f}</option>)}
+                          <option value="skip">Skip column</option>
+                        </select>
+                        <Icon n="caretDown" />
+                      </span>
+                    </li>
+                  );
+                })}</ul>
+              )}
+              {columns.length > 4 && (
+                <button className="more" aria-expanded={open} onClick={() => setOpen(o => !o)}>
+                  {open ? 'Show fewer' : compact ? `Show all ${columns.length} columns` : `${order.length - shown.length} more matched`}
+                </button>
+              )}
+            </div>
+            {bad > 0 && (
+              <div className="sec stack">
+                <div className="lb"><b>Rows</b><span className="num">{num(ok)} of {num(file.rows)} ready</span></div>
+                <div className="segs">{seg(ok, '--green')}{seg(Math.max(bad, file.rows * 0.02), '--red')}</div>
+                <ul className="rows">
+                  {badRows.map(b => <li className="fr" key={b.reason}><Icon n="warningCircle" cls="i er" /><span>{b.reason}</span><b className="num">{plural(b.count, 'row')}</b></li>)}
+                  <li className="fr"><Icon n="checkCircle" cls="i ok" /><span>Ready to import</span><b className="num">{plural(ok, 'row')}</b></li>
+                </ul>
+              </div>
+            )}
+            {unmatched ? note('amber', 'columns', `${plural(unmatched, 'column')} ${unmatched === 1 ? 'has' : 'have'} no match`, 'Pick a field, or skip them and import the rest.')
+              : bad ? note('red', 'warningCircle', `${plural(bad, 'row')} will be left out`, 'Download them, fix the sheet, and import those later.')
+              : note('green', 'shield', `${plural(ok, noun)} will be added`, 'No duplicates found by email.')}
+          </>}
+        </Panel>
+        <div className="ft">
+          {status === 'imported' ? <><button className="btn secondary" onClick={onUndo}>Undo import</button><button className="btn primary" onClick={onView}>View {noun}s</button></>
+            : status === 'importing' ? <><button className="btn secondary" onClick={onCancel}>Cancel import</button><button className="btn primary busy" aria-disabled="true"><Icon n="notch" cls="i spin" />Importing</button></>
+            : <>
+              {unmatched ? <button className="btn secondary" onClick={onSkipUnmatched}>Skip {plural(unmatched, 'column')}</button>
+                : bad ? <button className="btn secondary" onClick={onDownloadBad}>Download {plural(bad, 'row')}</button>
+                : <button className="btn secondary" onClick={onBack}>Back</button>}
+              <button className="btn primary num" onClick={onImport} disabled={unmatched > 0}>Import {plural(ok, 'row')}</button>
+            </>}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+export default CsvImport;

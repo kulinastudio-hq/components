@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CSV import review prototype</title>
+<meta name="claude:search" content="A working prototype of a CSV import review card. It matches the columns in a file to your fields, flags columns with no match, shows which rows will be skipped and why, imports with progress, and can undo the import. Similar to importers in HubSpot, Airtable and Attio.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--accent:#fff;--on-accent:#111;--accent-h:color-mix(in oklab,var(--accent) 90%,#000);--page:#08090A;--canvas:#0D0E10;--surface:#161719;--raised:#212326;--hover:#2A2C30;--active:#33363A;--line:rgb(255 255 255/.1);--div:rgb(255 255 255/.07);--hair:1px;--mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,monospace;--ring:rgb(255 255 255/.09);--ring2:rgb(255 255 255/.16);--t1:#F4F5F7;--t2:#94979C;--t3:#85888D;--t4:#5E6065;--strong:#C4C6CA;--red:#F4858A;--redbg:#3B1C1D;--redbg2:#4A2325;--green:#44C77E;--greenbg:#152C1E;--amber:#D89F3C;--amberbg:#302413;--blue:#83ABF3;--bluebg:#19263F;--purple:#B896F3;--purplebg:#2A203B;--out:cubic-bezier(.22,1,.36,1);--pop:cubic-bezier(.24,1.34,.38,1)}
+@media (min-resolution:2dppx){:root{--hair:.5px}}
+body{margin:0;background:var(--page);color:var(--t1);font:14px/20px Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none;overflow-x:clip}
+*{box-sizing:border-box;min-width:0}
+b,strong{font-weight:500}
+button,input{font:inherit;color:inherit;letter-spacing:inherit}
+button{-webkit-tap-highlight-color:transparent}
+.num{font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid rgb(255 255 255/.55);outline-offset:2px}
+svg.i{width:16px;height:16px;flex:none;display:block;fill:none;stroke:currentColor;stroke-width:16;stroke-linecap:round;stroke-linejoin:round}
+svg.i .f{fill:currentColor;stroke:none}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-property:opacity,background-color,color,box-shadow!important;transition-delay:0s!important}}
+</style>
+<!--lib-embed--><script>{const h=location.hash,r=document.documentElement,set=(a,o)=>{r.style.setProperty('--accent',a);r.style.setProperty('--on-accent',o)};if(h.startsWith('#embed')){r.classList.add('embed');const m=h.match(/#embed-([0-9a-f]{6})-([0-9a-f]{6})/i);if(m)set('#'+m[1],'#'+m[2]);addEventListener('message',e=>{if(e.source===parent&&e.data&&e.data.libAccent)set(...e.data.libAccent)})}}</script><style>.embed main>header{display:none}.embed main{padding:24px 20px 40px!important}</style><!--/lib-embed-->
+</head>
+<body>
+
+<style>
+main{max-width:860px;margin:0 auto;padding:48px 24px 120px}
+header h1{margin:0;font-size:32px;line-height:1.1;font-weight:500;letter-spacing:-.02em}
+header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-width:68ch}
+.try{display:flex;flex-wrap:wrap;gap:8px 18px;margin:16px 0 32px;color:var(--t2)}
+.try span{display:inline-flex;align-items:center;gap:6px}
+.kbd{display:inline-block;min-width:20px;height:18px;padding:0 5px;border-radius:6px;background:var(--active);font:500 12px/18px var(--mono);color:var(--t2);text-align:center;flex:none}
+@media (pointer:coarse){.try .k{display:none}}
+.demo{display:flex;flex-direction:column;align-items:center;gap:16px}
+.ctl{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.fld{width:100%;max-width:404px;height:40px;padding:0 16px;border:0;outline:0;border-radius:999px;background:var(--raised);color:var(--t1);font:12px var(--mono);transition:box-shadow .15s ease}
+.fld::placeholder{color:var(--t2)}
+.fld:focus{box-shadow:inset 0 0 0 1px var(--t2),0 0 0 3px rgb(255 255 255/.08)}
+@media (pointer:coarse){.fld{font-size:16px}}
+.log{min-height:20px;margin:0;color:var(--t3);font-size:12px;text-align:center}
+</style>
+<style>
+.card{width:100%;max-width:404px;display:flex;flex-direction:column;gap:14px;padding:20px 4px 4px;background:var(--canvas);border-radius:28px;box-shadow:inset 0 0 0 1px var(--ring)}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:22px;padding:0 16px}
+.hd h2{margin:0;font-size:16px;line-height:20px;font-weight:500;letter-spacing:-.011em}
+.meta{display:inline-flex;align-items:center;gap:6px;color:var(--t2);font-size:12px;line-height:16px;white-space:nowrap}
+.panel{background:var(--surface);border-radius:24px;padding:4px 16px}
+.sec{padding:14px 0;border-bottom:var(--hair) solid var(--div)}
+.sec:last-child{border-bottom:0}
+.rw{display:flex;align-items:center;gap:12px}
+.gr{flex:1;display:flex;flex-direction:column;gap:3px}
+.t{font-size:16px;line-height:20px;font-weight:500;letter-spacing:-.011em}
+.s{color:var(--t2);font-size:12px;line-height:16px}
+.lb{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;line-height:16px}
+.lb b{font-weight:500}
+.lb span{color:var(--t2);text-align:right}
+.nt b{display:block;font-size:14px;line-height:18px;font-weight:500}
+.pill{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px 0 7px;border-radius:999px;background:var(--raised);color:var(--t2);font-size:12px;font-weight:500;white-space:nowrap}
+.pill .i{width:12px;height:12px}
+.pill .dt{width:6px;height:6px;border-radius:50%;background:currentColor}
+.tile{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex:none;background:var(--raised);color:var(--t2)}
+.green{background:var(--greenbg);color:var(--green)}
+.amber{background:var(--amberbg);color:var(--amber)}
+.red{background:var(--redbg);color:var(--red)}
+.blue{background:var(--bluebg);color:var(--blue)}
+.coin{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:14px;line-height:1;font-weight:500;color:#111;background:var(--c,var(--strong))}
+.coin.sm{width:16px;height:16px;font-size:10px}
+.ft{display:flex;gap:8px;padding:2px 4px 4px}
+.btn{position:relative;flex:1;height:44px;padding:0 18px;border:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out,scale .1s ease-out}
+.btn:active{scale:.97}
+.primary{background:var(--accent);color:var(--on-accent)}
+.primary:hover{background:var(--accent-h)}
+.secondary{background:var(--raised);color:var(--t1)}
+.secondary:hover{background:var(--hover)}
+.ghost{background:none;color:var(--t2)}
+.ghost:hover{background:var(--raised);color:var(--t1)}
+.danger{background:var(--redbg);color:var(--red)}
+.danger:hover{background:var(--redbg2)}
+.btn:disabled{background:var(--raised);color:var(--t4);pointer-events:none}
+.chipb{position:relative;height:32px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
+.chipb::before{content:"";position:absolute;inset:-4px 0}
+.chipb:hover,.chipb[aria-pressed=true],.chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}
+.chipb .i{width:14px;height:14px}
+.spin{animation:w3-spin .9s linear infinite}
+@keyframes w3-spin{to{rotate:360deg}}
+.who{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--raised);color:var(--t2);font-size:12px;line-height:1;font-weight:500}
+.val{display:flex;flex-direction:column;align-items:flex-end;gap:3px;text-align:right}
+.segs{display:flex;gap:3px}
+.segs i{flex:1;height:8px;border-radius:4px;background:var(--raised);transition:background-color .2s ease-out}
+.segs i.on{background:var(--c)}
+.dot{width:14px;height:14px;margin:1px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1.5px var(--line)}
+.panel{overflow:hidden;transition:height .28s var(--out)}
+.in{animation:lib-in .26s var(--out) both}
+@keyframes lib-in{from{opacity:0;translate:0 4px;filter:blur(2px)}}
+.rows{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;list-style:none}
+.fr{display:flex;align-items:center;gap:8px;font-size:14px;line-height:18px}
+.fr>span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fr>b{font-weight:500;white-space:nowrap}
+.fr time,.fr .mono{font:12px var(--mono);color:var(--t2);white-space:nowrap}
+.fr.mu,.fr.mu>b{color:var(--t2)}
+.fr .i{color:var(--t2)}
+.fr .ok{color:var(--green)}.fr .go{color:var(--blue)}.fr .wr{color:var(--amber)}.fr .er{color:var(--red)}.fr .no{color:var(--t4)}
+.fr.now{font-weight:500}
+.stack{display:flex;flex-direction:column;gap:10px}
+.track{height:8px;border-radius:4px;background:var(--raised);overflow:hidden}
+.track i{display:block;height:100%;min-width:8px;border-radius:4px;background:var(--c,var(--blue));width:var(--w,0%);transition:width .35s var(--out),background-color .25s ease-out}
+.tile,.pill{transition:background-color .25s ease-out,color .25s ease-out}
+.pop{animation:lib-pop .32s var(--pop) both}
+@keyframes lib-pop{from{scale:.6;opacity:0}}
+.av{width:34px;height:34px;border-radius:50%;flex:none;object-fit:cover;box-shadow:0 0 0 var(--hair) var(--ring)}
+.ib{position:relative;width:28px;height:28px;margin:-5px -6px -5px 0;border:0;border-radius:999px;background:none;color:var(--t2);display:grid;place-items:center;flex:none;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out,scale .1s ease-out}
+.ib::before{content:"";position:absolute;inset:-6px}
+.ib:hover{background:var(--raised);color:var(--t1)}
+.ib:active{scale:.94}
+.chipb[aria-pressed=true]{background:var(--active);color:var(--t1)}
+.btn.busy{pointer-events:none}
+.lb .bad{color:var(--red)}
+.who.green{background:var(--greenbg);color:var(--green)}
+.maps{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.map{display:flex;align-items:center;gap:8px;font-size:14px;line-height:18px;min-height:32px}
+.map>span:first-child{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.map>.i{width:14px;height:14px;color:var(--t2)}
+.sel{position:relative;width:136px;flex:none}
+.sel select{appearance:none;-webkit-appearance:none;width:100%;height:32px;padding:0 28px 0 12px;border:0;outline:0;border-radius:999px;background:var(--raised);color:var(--t1);font:500 12px/16px Inter,system-ui,sans-serif;cursor:pointer;transition:background-color .15s ease-out,box-shadow .15s ease-out,color .15s ease-out}
+.sel select:hover{background:var(--hover)}
+.sel select:focus-visible{box-shadow:0 0 0 2px rgb(255 255 255/.55)}
+.sel .i{position:absolute;right:10px;top:10px;width:12px;height:12px;color:var(--t2);pointer-events:none}
+.sel.miss select{background:none;color:var(--amber);box-shadow:inset 0 0 0 1px var(--amber)}
+.sel.miss .i{color:var(--amber)}
+.sel.skip select{color:var(--t2)}
+.map.skip>span:first-child{color:var(--t2);text-decoration:line-through}
+@media (pointer:coarse){.sel select{font-size:16px}.sel{width:150px}}
+.more{align-self:flex-start;height:24px;margin:0 0 -4px -8px;padding:0 8px;border:0;border-radius:999px;background:none;color:var(--t2);font-size:12px;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
+.more:hover{background:var(--raised);color:var(--t1)}
+.segs i{transition:flex-grow .35s var(--out),background-color .2s ease-out}
+</style>
+<main>
+<header>
+  <h1>CSV import review</h1>
+  <p>A review step before a CSV import. It matches the file’s columns to your fields, flags the ones with no match, counts the rows that will be left out and says why, all before anything is written. Everything below works.</p>
+  <div class="try">
+    <span>Choose a field for the two unmatched columns, or skip them</span>
+    <span>Switch to Bad rows to see what gets left out</span>
+    <span>Press Import, then Undo import</span>
+    <span>A field can only be used once, so taken ones are greyed out</span>
+  </div>
+</header>
+<div class="demo">
+  <div class="ctl" role="group" aria-label="Sample file">
+    <button class="chipb" data-sample="unmatched" aria-pressed="true">Unmatched columns</button>
+    <button class="chipb" data-sample="rows" aria-pressed="false">Bad rows</button>
+    <button class="chipb" data-sample="clean" aria-pressed="false">Clean file</button>
+  </div>
+  <section class="card" id="card" aria-label="Import customers"><div class="hd" id="hd"></div><div class="panel" id="panel"></div><div class="ft" id="ft"></div></section>
+  <p class="log" id="log" aria-live="polite"></p>
+</div>
+</main>
+
+<script>
+{
+const I={
+fileText:'<path class="f" d="M213.66,82.34l-56-56A8,8,0,0,0,152,24H56A16,16,0,0,0,40,40V216a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V88A8,8,0,0,0,213.66,82.34ZM160,51.31,188.69,80H160ZM200,216H56V40h88V88a8,8,0,0,0,8,8h48V216Zm-32-80a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,136Zm0,32a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,168Z"/>',
+arrowRight:'<path class="f" d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"/>',
+undo:'<path class="f" d="M232,144a64.07,64.07,0,0,1-64,64H80a8,8,0,0,1,0-16h88a48,48,0,0,0,0-96H51.31l34.35,34.34a8,8,0,0,1-11.32,11.32l-48-48a8,8,0,0,1,0-11.32l48-48A8,8,0,0,1,85.66,45.66L51.31,80H168A64.07,64.07,0,0,1,232,144Z"/>',
+minus:'<path class="f" d="M224,128a8,8,0,0,1-8,8H40a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128Z"/>',
+caretDown:'<path class="f" d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"/>',
+warningCircle:'<path class="f" d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm-8-80V80a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,172Z"/>',
+info:'<path class="f" d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm16-40a8,8,0,0,1-8,8,16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176ZM112,84a12,12,0,1,1,12,12A12,12,0,0,1,112,84Z"/>',
+columns:'<path class="f" d="M104,32H64A16,16,0,0,0,48,48V208a16,16,0,0,0,16,16h40a16,16,0,0,0,16-16V48A16,16,0,0,0,104,32Zm0,176H64V48h40ZM192,32H152a16,16,0,0,0-16,16V208a16,16,0,0,0,16,16h40a16,16,0,0,0,16-16V48A16,16,0,0,0,192,32Zm0,176H152V48h40Z"/>',
+check:'<path class="f" d="M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z"/>',
+checkCircle:'<path class="f" d="M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z"/>',
+shield:'<path class="f" d="M208,40H48A16,16,0,0,0,32,56v56c0,52.72,25.52,84.67,46.93,102.19,23.06,18.86,46,25.26,47,25.53a8,8,0,0,0,4.2,0c1-.27,23.91-6.67,47-25.53C198.48,196.67,224,164.72,224,112V56A16,16,0,0,0,208,40Zm0,72c0,37.07-13.66,67.16-40.6,89.42A129.3,129.3,0,0,1,128,223.62a128.25,128.25,0,0,1-38.92-21.81C61.82,179.51,48,149.3,48,112l0-56,160,0ZM82.34,141.66a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32l-56,56a8,8,0,0,1-11.32,0Z"/>',
+download:'<path class="f" d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,124.69V32a8,8,0,0,0-16,0v92.69L93.66,98.34a8,8,0,0,0-11.32,11.32Z"/>',
+notch:'<path class="f" d="M232,128a104,104,0,0,1-208,0c0-41,23.81-78.36,60.66-95.27a8,8,0,0,1,6.68,14.54C60.15,61.59,40,93.27,40,128a88,88,0,0,0,176,0c0-34.73-20.15-66.41-51.34-80.73a8,8,0,0,1,6.68-14.54C208.19,49.64,232,87,232,128Z"/>'
+};
+const ic=(n,c='i')=>`<svg class="${c}" viewBox="0 0 256 256" aria-hidden="true">${I[n]}</svg>`;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+const say=t=>{$('#log').textContent=t;};
+/* swap a panel's content and ease its height, so states never jump */
+function swap(el,html){
+  const h0=el.offsetHeight;el.innerHTML=html;
+  if(reduce.matches||!h0)return;
+  const h1=el.offsetHeight;
+  if(h0!==h1){el.style.height=h0+'px';el.offsetHeight;el.style.height=h1+'px';clearTimeout(el._t);el._t=setTimeout(()=>{el.style.height='';},300);}
+  for(const c of el.children)c.classList.add('in');
+}
+
+/* ---------- sample data: swap for your parsed file and your own fields ---------- */
+const FIELDS=['Name','Email','Company','Phone','Country','Plan','Owner','Notes'];
+const GOOD=[['Full name','Name'],['E-mail','Email'],['Company','Company'],['Phone no.','Phone'],['Country','Country'],['Plan','Plan'],['Owner','Owner'],['Notes','Notes']];
+const SAMPLES={
+  clean:{file:'customers.csv',rows:1240,cols:GOOD,bad:[]},
+  unmatched:{file:'customers.csv',rows:1240,cols:[['Acct mgr',''],['Notes_2',''],...GOOD.slice(0,6)],bad:[]},
+  rows:{file:'customers.csv',rows:1240,cols:GOOD,bad:[['Missing email',9],['Duplicate email',3]]}
+};
+const WHAT='customer';
+let sample='unmatched',S,map,open=false,phase='review',added=0,tm,sig=''; /* review | importing | imported */
+const hd=$('#hd'),panel=$('#panel'),ft=$('#ft'),card=$('#card');
+const num=n=>n.toLocaleString('en-US');
+const plural=(n,w)=>`${num(n)} ${w}${n===1?'':'s'}`;
+const load=k=>{sample=k;S=SAMPLES[k];map=S.cols.map(([src,dest])=>({src,dest}));open=false;phase='review';added=0;sig='';};
+const unres=()=>map.filter(m=>!m.dest).length,skipped=()=>map.filter(m=>m.dest==='skip').length,matched=()=>map.length-unres()-skipped();
+const badN=()=>S.bad.reduce((a,b)=>a+b[1],0),okN=()=>S.rows-badN();
+const stamp=()=>new Date().toLocaleTimeString('en-GB');
+const note=(tone,icon,t,s)=>`<div class="sec rw"><span class="tile ${tone}">${ic(icon)}</span><div class="gr nt"><b>${t}</b><span class="s">${s}</span></div></div>`;
+const top=s=>`<div class="sec rw"><span class="who green">${ic('fileText')}</span><div class="gr"><span class="t">${S.file}</span><span class="s">${s}</span></div><div class="val num"><span class="t">${num(S.rows)} rows</span><span class="s">${map.length} columns</span></div></div>`;
+const bar=parts=>`<div class="segs">${parts.filter(p=>p[0]>0).map(p=>`<i class="on" style="flex-grow:${p[0]};--c:var(${p[1]})"></i>`).join('')}</div>`;
+
+function mapRow(m,i){
+  const used=new Set(map.filter((x,j)=>j!==i&&x.dest&&x.dest!=='skip').map(x=>x.dest));
+  return `<li class="map${m.dest==='skip'?' skip':''}"><span>${esc(m.src)}</span>${ic('arrowRight')}<span class="sel${!m.dest?' miss':m.dest==='skip'?' skip':''}"><select data-i="${i}" aria-label="Field for ${esc(m.src)}"><option value=""${!m.dest?' selected':''} disabled>Choose field</option>${FIELDS.map(f=>`<option${m.dest===f?' selected':''}${used.has(f)?' disabled':''}>${f}</option>`).join('')}<option value="skip"${m.dest==='skip'?' selected':''}>Skip column</option></select>${ic('caretDown')}</span></li>`;
+}
+function render(focus){
+  const u=unres(),sk=skipped(),m=matched(),bad=badN(),ok=okN();
+  let title=`Import ${WHAT}s`,pill,body,foot;
+  if(phase==='imported'){
+    title='Import finished';pill=`<span class="pill green">${ic('check')}Imported</span>`;
+    body=top('Imported just now')+`<div class="sec stack"><div class="lb"><b>What happened</b><span class="num">${num(added)} added</span></div>${bar([[1,'--green']])}<ul class="rows">
+      <li class="fr">${ic('checkCircle','i ok')}<span>${plural(added,WHAT)} added</span><time>${stamp()}</time></li><li class="fr">${ic('checkCircle','i ok')}<span>0 duplicates created</span><time>${stamp()}</time></li>
+      ${bad?`<li class="fr mu">${ic('minus','i no')}<span>${plural(bad,'row')} left out</span><b>—</b></li>`:''}${sk?`<li class="fr mu">${ic('minus','i no')}<span>${plural(sk,'column')} skipped</span><b>—</b></li>`:''}</ul></div>`
+      +note('green','shield',`${WHAT[0].toUpperCase()+WHAT.slice(1)}s are ready to use`,`Undo removes all ${num(added)} for the next 24 hours.`);
+    foot=`<button class="btn secondary" data-act="undo">Undo import</button><button class="btn primary" data-act="view">View ${WHAT}s</button>`;
+  } else if(phase==='importing'){
+    title=`Importing ${WHAT}s`;pill=`<span class="pill blue"><i class="dt"></i>Importing</span>`;
+    body=top('Uploaded just now')+`<div class="sec stack"><div class="lb"><b>Adding ${WHAT}s</b><span class="num" id="cnt">0 of ${num(ok)}</span></div><div class="track" role="progressbar" aria-label="Import progress" aria-valuemin="0" aria-valuemax="${ok}"><i id="bar"></i></div><ul class="rows">
+      <li class="fr">${ic('checkCircle','i ok')}<span>File read</span><time>${stamp()}</time></li><li class="fr">${ic('checkCircle','i ok')}<span>Columns matched</span><time>${stamp()}</time></li>
+      <li class="fr now" id="s3">${ic('notch','i spin go')}<span>Adding rows</span><b class="mono num" id="pct">0%</b></li><li class="fr mu" id="s4">${ic('minus','i no')}<span>Checking for duplicates</span><b>—</b></li></ul></div>`
+      +note('blue','info','Safe to close this window','You’ll get an email when it finishes.');
+    foot=`<button class="btn secondary" data-act="cancel">Cancel import</button><button class="btn primary busy" aria-disabled="true">${ic('notch','i spin')}Importing</button>`;
+  } else {
+    pill=u?`<span class="pill amber"><i class="dt"></i><span class="num">${u} unmatched</span></span>`:bad?`<span class="pill red"><i class="dt"></i><span class="num">${plural(bad,'row')} skipped</span></span>`:`<span class="pill green">${ic('check')}Ready</span>`;
+    const order=map.map((x,i)=>i).sort((a,b)=>(map[a].dest?1:0)-(map[b].dest?1:0)||a-b);
+    const show=open?order:order.slice(0,4),rest=order.length-show.length;
+    const compact=bad&&!u&&!open;
+    body=top('Uploaded just now')+`<div class="sec stack"><div class="lb"><b>Columns</b><span class="num">${m} of ${map.length} matched${sk?` · ${sk} skipped`:''}</span></div>${bar([[m,'--green'],[u,'--amber'],[sk,'--t4']])}
+      ${compact?'':`<ul class="maps">${show.map(i=>mapRow(map[i],i)).join('')}</ul>`}<button class="more" data-act="more" aria-expanded="${open}">${open?'Show fewer':compact?`Show all ${map.length} columns`:`${rest} more matched`}</button></div>`
+      +(bad?`<div class="sec stack"><div class="lb"><b>Rows</b><span class="num">${num(ok)} of ${num(S.rows)} ready</span></div>${bar([[ok,'--green'],[Math.max(bad,S.rows*.02),'--red']])}<ul class="rows">${S.bad.map(b=>`<li class="fr">${ic('warningCircle','i er')}<span>${b[0]}</span><b class="num">${plural(b[1],'row')}</b></li>`).join('')}<li class="fr">${ic('checkCircle','i ok')}<span>Ready to import</span><b class="num">${plural(ok,'row')}</b></li></ul></div>`:'')
+      +(u?note('amber','columns',`${plural(u,'column')} ${u===1?'has':'have'} no match`,'Pick a field, or skip them and import the rest.')
+        :bad?note('red','warningCircle',`${plural(bad,'row')} will be left out`,'Download them, fix the sheet, and import those later.')
+        :note('green','shield',`${plural(ok,WHAT)} will be added`,'No duplicates found by email.'));
+    foot=(u?`<button class="btn secondary" data-act="skip">Skip ${plural(u,'column')}</button>`:bad?`<button class="btn secondary" data-act="download">Download ${plural(bad,'row')}</button>`:`<button class="btn secondary" data-act="back">Back</button>`)
+      +`<button class="btn primary num" data-act="import"${u?' disabled':''}>Import ${plural(ok,'row')}</button>`;
+  }
+  hd.innerHTML=`<h2>${title}</h2>${pill}`;
+  /* a field choice only moves numbers: redraw without the entrance so focus and eye stay put */
+  const s=[phase,!!u,!!bad,open].join('|');
+  if(s===sig&&phase==='review'){const h0=panel.offsetHeight;panel.innerHTML=body;}else swap(panel,body);
+  sig=s;ft.innerHTML=foot;
+  if(focus==='end')ft.querySelector('.btn:last-child')?.focus();
+  else if(typeof focus==='number')panel.querySelector(`select[data-i="${focus}"]`)?.focus();
+}
+function run(){
+  phase='importing';added=0;render();say('');const ok=okN(),stepN=Math.max(1,Math.ceil(ok/16));
+  /* demo: your import job reports progress here */
+  tm=setInterval(()=>{
+    added=Math.min(ok,added+stepN);const p=Math.round(added/ok*100);
+    $('#cnt').textContent=`${num(added)} of ${num(ok)}`;$('#bar').style.setProperty('--w',p+'%');$('#pct').textContent=p+'%';
+    if(added>=ok){clearInterval(tm);const a=$('#s3');a.className='fr';a.querySelector('.i').outerHTML=ic('checkCircle','i ok pop');a.querySelector('.mono').textContent=stamp();
+      const b=$('#s4');b.className='fr now';b.querySelector('.i').outerHTML=ic('notch','i spin go');
+      tm=setTimeout(()=>{phase='imported';render('end');say(`${plural(added,WHAT)} added.`);},reduce.matches?0:600);}
+  },reduce.matches?40:150);
+}
+card.addEventListener('change',e=>{const s=e.target.closest('select[data-i]');if(!s)return;const i=+s.dataset.i;map[i].dest=s.value;render(i);say(s.value==='skip'?`${map[i].src} will be skipped.`:`${map[i].src} goes to ${s.value}.`);});
+card.addEventListener('click',e=>{
+  const act=e.target.closest('[data-act]')?.dataset.act;if(!act)return;
+  if(act==='more'){open=!open;render();panel.querySelector('.more')?.focus();}
+  else if(act==='skip'){const u=unres();for(const m of map)if(!m.dest)m.dest='skip';render('end');say(`${plural(u,'column')} will be skipped.`);}
+  else if(act==='import')run();
+  else if(act==='cancel'){clearInterval(tm);clearTimeout(tm);phase='review';added=0;render('end');say('Import cancelled. Nothing was added.');}
+  else if(act==='undo'){const a=added;phase='review';added=0;render('end');say(`Undone. ${plural(a,WHAT)} removed.`);}
+  else if(act==='download')say(`Download: save the ${plural(badN(),'row')} as a CSV here.`);
+  else if(act==='back')say('Back: return to the upload step here.');
+  else if(act==='view')say(`View ${WHAT}s: open the list here.`);
+});
+for(const b of document.querySelectorAll('[data-sample]'))b.addEventListener('click',()=>{clearInterval(tm);clearTimeout(tm);load(b.dataset.sample);for(const x of document.querySelectorAll('[data-sample]'))x.setAttribute('aria-pressed',x===b);render();say('');});
+load('unmatched');render();
+}
+</script>
+</body>
+</html>

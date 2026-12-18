@@ -1,0 +1,63 @@
+import { useRef, useState } from 'react';
+import { DeleteConfirm, type DeleteMode, type DeleteStatus, type DeleteStep } from './DeleteConfirm';
+
+/* Sample data. Nothing is deleted. */
+const STEPS = [['Removing invoices', 'Invoices removed', 12], ['Removing files', 'Files removed', 48], ['Telling members', 'Members notified', 3]] as const;
+
+export default function Example() {
+  const [mode, setMode] = useState<DeleteMode | 'blocked'>('restorable');
+  const [status, setStatus] = useState<DeleteStatus>('review');
+  const [progress, setProgress] = useState({ label: '', percent: 0, steps: [] as DeleteStep[] });
+  const [last, setLast] = useState('');
+  const timer = useRef<ReturnType<typeof setInterval>>();
+
+  /* your delete job goes here: report progress with the same shape */
+  const run = () => {
+    setStatus('deleting'); setLast('');
+    let step = 0, done = 0, n = 0;
+    const total = STEPS.reduce((a, s) => a + s[2], 0);
+    const draw = () => setProgress({
+      label: step < STEPS.length ? STEPS[step][0] : 'Finishing', percent: Math.min(100, Math.round(n / total * 100)),
+      steps: STEPS.map((s, i) => ({ label: i < step ? s[1] : s[0], value: i < step ? String(s[2]) : i === step ? `${done} of ${s[2]}` : '—', state: i < step ? 'done' : i === step ? 'now' : 'todo' })),
+    });
+    draw();
+    timer.current = setInterval(() => {
+      const s = STEPS[step], inc = Math.max(1, Math.round(s[2] / 8));
+      done += inc; n += inc;
+      if (done >= s[2]) { n -= done - s[2]; done = 0; step++; }
+      draw();
+      if (step >= STEPS.length) { clearInterval(timer.current); setTimeout(() => { setStatus('deleted'); setLast('Atlas redesign deleted.'); }, 350); }
+    }, 170);
+  };
+
+  return (
+    <div style={{ display: 'grid', justifyItems: 'center', gap: 16, padding: 24 }}>
+      <div className="usr" style={{ display: 'flex', gap: 6 }}>
+        {(['restorable', 'permanent', 'blocked'] as const).map(m => (
+          <button key={m} className="chipb" aria-pressed={mode === m} onClick={() => { if (status !== 'deleting') { setMode(m); setStatus('review'); } }}>{m[0].toUpperCase() + m.slice(1)}</button>
+        ))}
+      </div>
+      <DeleteConfirm
+        key={mode}
+        item={{ name: 'Atlas redesign', slug: 'atlas-redesign', kind: 'Project', owner: 'owned by you', count: 64, size: '1.2 GB' }}
+        goes={[{ icon: 'receipt', label: 'Invoices', value: '12' }, { icon: 'file', label: 'Files', value: '48 · 1.2 GB' }, { icon: 'users', label: 'Members who lose access', value: '3' }]}
+        stays={[{ icon: 'lock', label: 'Billing history', value: 'Kept' }]}
+        mode={mode === 'permanent' ? 'permanent' : 'restorable'}
+        restoreBy="Jan 17"
+        blockers={mode === 'blocked' ? [{ label: 'INV-2041 · Acme Cloud Ltd.', value: '$12,400.00' }, { label: 'INV-2038 · Northwind Traders', value: '$5,000.00' }] : undefined}
+        blockedTitle="2 invoices are still unpaid"
+        blockedText="Collect or void them, then delete the project."
+        status={status}
+        progress={progress}
+        results={['12 invoices removed', '48 files removed', '3 members notified']}
+        // accent="#cbbcff"  ← re-theme the primary colour
+        onDelete={run}
+        onCancel={() => setLast('Cancelled. Nothing was deleted.')}
+        onUndo={() => { setStatus('review'); setLast('Atlas redesign is back, with all 64 items.'); }}
+        onDone={() => { setStatus('review'); setLast('Done: close the card here.'); }}
+        onViewBlockers={() => setLast('View invoices: open the two unpaid invoices here.')}
+      />
+      <p style={{ color: '#85888D', fontSize: 12, margin: 0, minHeight: 20 }}>{last}</p>
+    </div>
+  );
+}

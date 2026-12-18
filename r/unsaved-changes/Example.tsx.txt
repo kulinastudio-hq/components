@@ -1,0 +1,125 @@
+import { useRef, useState, type CSSProperties } from 'react';
+import { UnsavedChanges, type Change, type ChangeNote } from './UnsavedChanges';
+
+/* Sample avatars: 80px WebP data URIs. Use your own image URLs. */
+const AV = {
+  marco: 'data:image/webp;base64,UklGRvQDAABXRUJQVlA4IOgDAACQFACdASpQAFAAPpE8mUgloyKlr1aqcLASCUAYGpAaGBen4Usd6hMyfsRH53j2DzFU+Czjk38A89t1Lk1/mFja5vnKVVwzFf+Z/ldAe8KVE9oenow/zDqUSut8rGCcoOMkaYJanDTYR/Db9nA15kvrMxtQxUIu/UPoKxX81KkDVxIM4iaTIy4kZhuyqzp1r+biKkU6o0wWkSDfaWNt1HcdI8584KPspL4k7MdkAADgXIvCdR961aHsOX6+S1iWzicbfyx1sO0uW5vwoxeJdIWDwY206FA49J0ioyXRs8ZGfu+mDeotZ1euQ64nuRiWHMTNnEB3ewBffYLob4x10F0OBJvLlhAzsuliTpGX0rhf6kXQxcnHMfsUC8zvi9/jado/HPPIf9CGikKXtFfnI0OFJlYuzwLR71D6oCcP6JBlhC16kKCouJwNV3MzUzbrbjk0V9JpHWAubl7mYZiN+Ihgo0/laiH1Lfk1jLKF7zVgOIr2ljfMc7EerFun5mjywRgnvXPkvTKx6v22Bcg8qmlrQ3ado8ZX9sAYcQKPRiXM8zl440DbX9Caq/AWKme/a3sEzTzKQO9XWSD9PrBvp4uGR+YbR0iODskkurPJPaG5T8R6veZcwz8m203sCQAatxfl5JfsJkrxzcqooiOCfhsowob+YV8d+J8BbbJ6ncVLCshCj/ekTkzIDENAomWAAC49sJqEaL45Sj30IiZ6O4bzLTLNv5LpP4zZQIEIcD9uLftL1Q0uCMmAIDKs385uzSmsPkknpkWn99W19jIokj4EGR95F3oQX5lCr1wuMWsxwJjNdLoB+TihwWjlY9kSGTFqLuK2P6ChiBP228/gQx4ocZjutJc8sjvF4lPTnkOWjSmO6KW4+rmFPKu5wv34SJEHpHbQONLJrqaP+Nmzx/C7DyyXLF/Bb0O5BcThNT7xk2ZGQfDzQrqCGIwjZ21mqu4SdNBcBV6x9cc+sPY7mRMaiHtGxVANYX7e7/s1jDOa8+qAtCsPTBBG7zGwGiNlzjWbclNmO+b7JyTd8RZwZGI4PuseuA8aAbDNnIE3k4nnqBlb7GbbEUJjkRinhvk+90iV+jP9R6GM90v3uAsxQsw+hs/vZqLNysPwGDhwoaVE8TVKFn32c0gZdBYlSb8LG7N84ZtCH98OXu9jTGHx+CNQY47SwLFV7I1lpnWTXtQq8WOVEpAPV6agWj7WRcO37AUAezl/KZZoJmvR/XjGneWJMxXdAj+l01hn9g2XRqASxhLm9wOFx30BCKIHkTb8fzpZ2n6bGxsML1PxkJJLU2hP05exMs9j6q3cfGTiV52Em/MC34VsAAAA',
+  aisha: 'data:image/webp;base64,UklGRoAEAABXRUJQVlA4IHQEAADQFgCdASpQAFAAPpE+mkmloyIhKlQLwLASCUAYVneyStfBCoqtXgZKhaNjV32A1/wEMWeRN8WE7/S5NGkaYOyn7cVy0nCN51qTiMO0W74rlwjpP5oMhcb1lhOi3IxYCcbzV6xJ4+tdkDKtqvQxhv7kGb5ejLe3/78RbbaPoz2o2vjNeFJurSpGpSbW0C/F9MYioTrcw7KZXpqIM68oJv8mHrairrdcw6k/7x54RS3vxOy61TU5TxlUHdkhYQu1qAD+959c6MhGnBRXjwDiwYokmIDfahdWXGOH/VujDXY29PtQqlQMcbAK8WUJkr8CIsL0Op9bo2gFc5Af++P/d3DuXWww6rnXZ1j6mLiauu59OeH5TL1KQ/Lv+962LcHZ2WM4GWfAULx9q0JPxMqu53plnZMycRA4QH30IlQoCdIPRuT7SiRS4xvf8QzVMG61gLHsu28UI1akD6g8fbxVsu1f8CRQ5SQrIihvBEYPt6bO05FaWlFLzfcNATfdn9kJrE3wf9Z0yWuhu6elOJXUT1Ia9jQ3K44LAEVWKILZNbYj32hxWouBzSlUpyYzVWZpNKXRcXLMnpJW+ZQc7HO/cXmjBGDWQu9NeWZ8i7fJn9oipOGE0cQxNkV9FXJytM151scu0EqmKBmbqdyujGyrjdQWVY7ZNyj7hhdBiWien2D0oT6580DdFCZv52b+6f3O4DInNmoZ752MF8NWKi6ue+61i9rWMhtnE41WsUJqr3bRcFfH/D4rIGYZrix/Bpf9GIp6LVy8a6yEw7MEtqqLRu+C/CXqFk5PqXRN5a+b+fhyElGxkWhzve0ER3jTWco5AEiaE2yG0Xzh6kpBcyumNKUnPbvLAZxBXQf23rGCUr5xlkJxPefngvCNUNa4jxpAO1h6Cm1B+GsT0D0n383dSI1m8Umn8axny2oIA2MDADSz+8IrR1ei5WHIX7Ji0QaYGKR4F6+YtcZ8FobqhO4z/gHLAQllI2erlwKRl2WYXfhP+6rbH+2DC3iYc49g2DHRl3vfdEKhBHgHWGPXlZgfwPYJzle7VxtLnTMLflS/rxeVnNLMxjm9Vlo5BNQs2grLg6dB59CqwY1BqRtgLa7zPrTYXnpHBU0FUUrnM1GgPb0iiHiHQDGQ3UNHMJuO1Uwt7YINiZ+l00WOKm8Ki1W8KE0XiS+VBP0Sb9XnO1aAgS3nTFsvxXn+i0rJ1toaNRjiGFxXrWMzcyxFRWoxrBRklgx5nB8Fk4xMdU1qtNmVTGl+60AVSYDeAwB0+FL00DGd67JCCRTnBsuBDIMEBgyZ5tXh2QPe9BDeKo+TKNVerD7c/PQU7dFXYt3//8dt9Sb92yTZ09OduNC6yqyWuIleGlMUx9U8S5Lwq2KeZZ+TpkDliTGN8RwjuRe0dGcnFwiEnzgM8+prW8pUnb7otgANjccCK34lyeNDbVCHz4edT39FyAVL7W82KmrzIGRNoFkZDhBEHt9+4xBVvTYSp0CGAxb6HIaeyf0zquo8jQSXaeV2xyd+AAA=',
+};
+
+/* Sample form. Nothing is saved anywhere. */
+type Values = { name: string; currency: string; approvers: number };
+type Key = keyof Values;
+const START: Values = { name: 'Acme', currency: 'USD', approvers: 1 };
+const LABEL: Record<Key, string> = { name: 'Workspace name', currency: 'Default currency', approvers: 'Payout approval' };
+const KEYS: Key[] = ['name', 'currency', 'approvers'];
+const fmt = (k: Key, v: Values[Key]) => (k === 'approvers' ? `${v} approver${Number(v) > 1 ? 's' : ''}` : String(v));
+const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
+
+export default function Example() {
+  const [saved, setSaved] = useState(START);
+  const [draft, setDraft] = useState<Values>({ name: 'Acme Inc.', currency: 'EUR', approvers: 2 });
+  const [prev, setPrev] = useState(START);
+  const [conflict, setConflict] = useState<{ theirs: string; was: string } | null>(null);
+  const [choice, setChoice] = useState<'mine' | 'theirs'>('mine');
+  const [status, setStatus] = useState<'edit' | 'saving' | 'saved'>('edit');
+  const [done, setDone] = useState(0);
+  const [savedKeys, setSavedKeys] = useState<Key[]>([]);
+  const [last, setLast] = useState('');
+  const timer = useRef<ReturnType<typeof setInterval>>();
+
+  const edit = (patch: Partial<Values>) => {
+    if (status === 'saving') return;
+    if (status === 'saved') setStatus('edit');
+    setDraft(d => ({ ...d, ...patch }));
+    if (conflict && patch.currency === conflict.theirs) setConflict(null);
+  };
+
+  const changedKeys = status === 'saved' ? savedKeys : KEYS.filter(k => draft[k] !== saved[k] && !(conflict && k === 'currency'));
+  const from = status === 'saved' ? prev : saved;
+  const changes: Change[] = changedKeys.map((k, i) => ({
+    key: k, label: LABEL[k], from: fmt(k, from[k]), to: fmt(k, draft[k]),
+    error: k === 'name' && !draft.name.trim() ? 'A workspace needs a name.' : undefined,
+    state: status === 'saving' ? (i < done ? 'saved' : i === done ? 'saving' : 'todo') : undefined,
+  }));
+  const note: ChangeNote = changedKeys.includes('currency') ? { tone: 'amber', title: `${draft.currency} applies to new invoices only`, text: `Existing invoices keep ${saved.currency}.` }
+    : changedKeys.includes('approvers') ? { tone: 'amber', title: `Payouts will need ${plural(draft.approvers, 'approval')}`, text: 'This starts with the next payout.' }
+    : { tone: 'blue', title: 'Nothing else is affected', text: 'Only the name changes.' };
+
+  /* your save request goes here */
+  const save = () => {
+    const next = conflict && choice === 'theirs' ? { ...draft, currency: conflict.theirs } : draft;
+    const keys = KEYS.filter(k => next[k] !== saved[k]);
+    setDraft(next); setConflict(null); setChoice('mine');
+    if (!keys.length) return;
+    setPrev(saved); setStatus('saving'); setDone(0); setLast('');
+    let i = 0;
+    timer.current = setInterval(() => {
+      setDone(++i);
+      if (i >= keys.length) {
+        clearInterval(timer.current);
+        setTimeout(() => { setSavedKeys(keys); setSaved(next); setStatus('saved'); setLast(`Saved ${plural(keys.length, 'change')}.`); }, 300);
+      }
+    }, 480);
+  };
+
+  const teammate = () => {
+    if (status === 'saving') return;
+    if (status === 'saved') setStatus('edit');
+    const was = saved.currency, theirs = was === 'GBP' ? 'USD' : 'GBP';
+    setSaved(s => ({ ...s, currency: theirs }));
+    if (draft.currency !== was && draft.currency !== theirs) { setConflict({ theirs, was }); setChoice('mine'); setLast('Maya Chen changed the currency while you were editing.'); }
+    else { setDraft(d => ({ ...d, currency: theirs })); setConflict(null); setLast(`Maya Chen changed the currency to ${theirs}. Your form is up to date.`); }
+  };
+
+  const seg = <K extends 'currency' | 'approvers'>(k: K, opts: Values[K][]) => (
+    <div className="sec field">
+      <span id={`uc-${k}`}>{LABEL[k]}</span>
+      <div className="sg" role="radiogroup" aria-labelledby={`uc-${k}`}>
+        <i className="knob" style={{ left: 3, width: `calc((100% - ${6 + (opts.length - 1) * 2}px) / ${opts.length})`, translate: `calc(${opts.indexOf(draft[k])} * (100% + 2px)) 0` } as CSSProperties} />
+        {opts.map(o => <button key={String(o)} role="radio" aria-checked={draft[k] === o} onClick={() => edit({ [k]: o } as Partial<Values>)}>{fmt(k, o)}</button>)}
+      </div>
+    </div>
+  );
+
+  return (
+    <div style={{ display: 'grid', justifyItems: 'center', gap: 16, padding: 24 }}>
+      <div className="usr" style={{ display: 'flex', gap: 6 }}>
+        <button className="chipb" onClick={teammate}>Maya edits the currency</button>
+        <button className="chipb" onClick={() => { clearInterval(timer.current); setSaved(START); setDraft(START); setConflict(null); setStatus('edit'); setLast(''); }}>Restart</button>
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 404px))', gap: 16, alignItems: 'start', justifyContent: 'center', width: '100%' }}>
+        <div className="usr">
+          <section className="card" aria-label="Workspace settings" aria-busy={status === 'saving'}>
+            <div className="hd"><h2>Workspace settings</h2><span className="meta">Sample form</span></div>
+            <div className="panel">
+              <div className="sec field">
+                <label htmlFor="uc-name">Workspace name</label>
+                <input id="uc-name" value={draft.name} autoComplete="off" aria-invalid={!draft.name.trim()} onChange={e => edit({ name: e.target.value })} />
+              </div>
+              {seg('currency', ['USD', 'EUR', 'GBP'])}
+              {seg('approvers', [1, 2])}
+            </div>
+          </section>
+        </div>
+        <UnsavedChanges
+          subject="Workspace settings"
+          changes={changes}
+          conflict={conflict && status === 'edit' ? { label: 'Default currency', was: conflict.was, mine: draft.currency, theirs: conflict.theirs, who: 'Maya Chen', avatar: AV.aisha, myAvatar: AV.marco } : undefined}
+          choice={choice}
+          status={status}
+          note={note}
+          // accent="#cbbcff"  ← re-theme the primary colour
+          onSave={save}
+          onDiscard={() => { setDraft(saved); setLast('Discarded. Nothing was saved.'); }}
+          onRevert={k => { setDraft(d => ({ ...d, [k]: saved[k as Key] })); setLast(`${LABEL[k as Key]} is back to ${fmt(k as Key, saved[k as Key])}.`); }}
+          onChoose={setChoice}
+          onKeepTheirs={() => { if (conflict) { setDraft(d => ({ ...d, currency: conflict.theirs })); setConflict(null); setLast('Kept Maya’s default currency.'); } }}
+          onUndo={() => { setSaved(prev); setDraft(prev); setStatus('edit'); setLast('Undone. Settings are back to how they were.'); }}
+          onDone={() => { setStatus('edit'); setLast('Done: close the card here.'); }}
+        />
+      </div>
+      <p style={{ color: '#85888D', fontSize: 12, margin: 0, minHeight: 20 }}>{last}</p>
+    </div>
+  );
+}

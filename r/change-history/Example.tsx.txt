@@ -1,0 +1,100 @@
+import { useRef, useState } from 'react';
+import { ChangeHistory, type HistoryEntry, type HistoryNote } from './ChangeHistory';
+
+/* Sample avatars: 80px WebP data URIs. Use your own image URLs. */
+const AV = {
+  marco: 'data:image/webp;base64,UklGRvQDAABXRUJQVlA4IOgDAACQFACdASpQAFAAPpE8mUgloyKlr1aqcLASCUAYGpAaGBen4Usd6hMyfsRH53j2DzFU+Czjk38A89t1Lk1/mFja5vnKVVwzFf+Z/ldAe8KVE9oenow/zDqUSut8rGCcoOMkaYJanDTYR/Db9nA15kvrMxtQxUIu/UPoKxX81KkDVxIM4iaTIy4kZhuyqzp1r+biKkU6o0wWkSDfaWNt1HcdI8584KPspL4k7MdkAADgXIvCdR961aHsOX6+S1iWzicbfyx1sO0uW5vwoxeJdIWDwY206FA49J0ioyXRs8ZGfu+mDeotZ1euQ64nuRiWHMTNnEB3ewBffYLob4x10F0OBJvLlhAzsuliTpGX0rhf6kXQxcnHMfsUC8zvi9/jado/HPPIf9CGikKXtFfnI0OFJlYuzwLR71D6oCcP6JBlhC16kKCouJwNV3MzUzbrbjk0V9JpHWAubl7mYZiN+Ihgo0/laiH1Lfk1jLKF7zVgOIr2ljfMc7EerFun5mjywRgnvXPkvTKx6v22Bcg8qmlrQ3ado8ZX9sAYcQKPRiXM8zl440DbX9Caq/AWKme/a3sEzTzKQO9XWSD9PrBvp4uGR+YbR0iODskkurPJPaG5T8R6veZcwz8m203sCQAatxfl5JfsJkrxzcqooiOCfhsowob+YV8d+J8BbbJ6ncVLCshCj/ekTkzIDENAomWAAC49sJqEaL45Sj30IiZ6O4bzLTLNv5LpP4zZQIEIcD9uLftL1Q0uCMmAIDKs385uzSmsPkknpkWn99W19jIokj4EGR95F3oQX5lCr1wuMWsxwJjNdLoB+TihwWjlY9kSGTFqLuK2P6ChiBP228/gQx4ocZjutJc8sjvF4lPTnkOWjSmO6KW4+rmFPKu5wv34SJEHpHbQONLJrqaP+Nmzx/C7DyyXLF/Bb0O5BcThNT7xk2ZGQfDzQrqCGIwjZ21mqu4SdNBcBV6x9cc+sPY7mRMaiHtGxVANYX7e7/s1jDOa8+qAtCsPTBBG7zGwGiNlzjWbclNmO+b7JyTd8RZwZGI4PuseuA8aAbDNnIE3k4nnqBlb7GbbEUJjkRinhvk+90iV+jP9R6GM90v3uAsxQsw+hs/vZqLNysPwGDhwoaVE8TVKFn32c0gZdBYlSb8LG7N84ZtCH98OXu9jTGHx+CNQY47SwLFV7I1lpnWTXtQq8WOVEpAPV6agWj7WRcO37AUAezl/KZZoJmvR/XjGneWJMxXdAj+l01hn9g2XRqASxhLm9wOFx30BCKIHkTb8fzpZ2n6bGxsML1PxkJJLU2hP05exMs9j6q3cfGTiV52Em/MC34VsAAAA',
+  aisha: 'data:image/webp;base64,UklGRoAEAABXRUJQVlA4IHQEAADQFgCdASpQAFAAPpE+mkmloyIhKlQLwLASCUAYVneyStfBCoqtXgZKhaNjV32A1/wEMWeRN8WE7/S5NGkaYOyn7cVy0nCN51qTiMO0W74rlwjpP5oMhcb1lhOi3IxYCcbzV6xJ4+tdkDKtqvQxhv7kGb5ejLe3/78RbbaPoz2o2vjNeFJurSpGpSbW0C/F9MYioTrcw7KZXpqIM68oJv8mHrairrdcw6k/7x54RS3vxOy61TU5TxlUHdkhYQu1qAD+959c6MhGnBRXjwDiwYokmIDfahdWXGOH/VujDXY29PtQqlQMcbAK8WUJkr8CIsL0Op9bo2gFc5Af++P/d3DuXWww6rnXZ1j6mLiauu59OeH5TL1KQ/Lv+962LcHZ2WM4GWfAULx9q0JPxMqu53plnZMycRA4QH30IlQoCdIPRuT7SiRS4xvf8QzVMG61gLHsu28UI1akD6g8fbxVsu1f8CRQ5SQrIihvBEYPt6bO05FaWlFLzfcNATfdn9kJrE3wf9Z0yWuhu6elOJXUT1Ia9jQ3K44LAEVWKILZNbYj32hxWouBzSlUpyYzVWZpNKXRcXLMnpJW+ZQc7HO/cXmjBGDWQu9NeWZ8i7fJn9oipOGE0cQxNkV9FXJytM151scu0EqmKBmbqdyujGyrjdQWVY7ZNyj7hhdBiWien2D0oT6580DdFCZv52b+6f3O4DInNmoZ752MF8NWKi6ue+61i9rWMhtnE41WsUJqr3bRcFfH/D4rIGYZrix/Bpf9GIp6LVy8a6yEw7MEtqqLRu+C/CXqFk5PqXRN5a+b+fhyElGxkWhzve0ER3jTWco5AEiaE2yG0Xzh6kpBcyumNKUnPbvLAZxBXQf23rGCUr5xlkJxPefngvCNUNa4jxpAO1h6Cm1B+GsT0D0n383dSI1m8Umn8axny2oIA2MDADSz+8IrR1ei5WHIX7Ji0QaYGKR4F6+YtcZ8FobqhO4z/gHLAQllI2erlwKRl2WYXfhP+6rbH+2DC3iYc49g2DHRl3vfdEKhBHgHWGPXlZgfwPYJzle7VxtLnTMLflS/rxeVnNLMxjm9Vlo5BNQs2grLg6dB59CqwY1BqRtgLa7zPrTYXnpHBU0FUUrnM1GgPb0iiHiHQDGQ3UNHMJuO1Uwt7YINiZ+l00WOKm8Ki1W8KE0XiS+VBP0Sb9XnO1aAgS3nTFsvxXn+i0rJ1toaNRjiGFxXrWMzcyxFRWoxrBRklgx5nB8Fk4xMdU1qtNmVTGl+60AVSYDeAwB0+FL00DGd67JCCRTnBsuBDIMEBgyZ5tXh2QPe9BDeKo+TKNVerD7c/PQU7dFXYt3//8dt9Sb92yTZ09OduNC6yqyWuIleGlMUx9U8S5Lwq2KeZZ+TpkDliTGN8RwjuRe0dGcnFwiEnzgM8+prW8pUnb7otgANjccCK34lyeNDbVCHz4edT39FyAVL7W82KmrzIGRNoFkZDhBEHt9+4xBVvTYSp0CGAxb6HIaeyf0zquo8jQSXaeV2xyd+AAA=',
+  omar: 'data:image/webp;base64,UklGRjwDAABXRUJQVlA4IDADAAAQEgCdASpQAFAAPpFAm0ilo6KhKlQMOLASCWUA0XiNvr0Yotn+HvEXOKCgUvXHeOMGxKUyDlr4lv7Rvm08w//QpwHP8kDSw8FADR6MeCGi9+66o1T1FmpgqJehmwboUKmVvnTaqDiqdiTcj8CEgiYvaV5RdmDqFgPJbE3rxDB4m3IDzyzYQ0CFmSL8LFJig4FuOBF/wDeqoAAA/v1QyJz5nuRC/9cgT0+JwBPufpyOGJaZmwKmmzeDm+TXXtqD5pn9+xUSLj9vZv2bv9G/SIdPe35CI4D9nRIb8ZmeBWIftKUKeZNgfBO+weYcMUHaw69KB35vvhSxxjwghxkaIwPveNnVQvnGH8RdU1i5NXzf4Y5Z5PW7unJlvfKV/9aXXJA6zOGVEc9VLbi7Y4gKx+zYv90Xp83uEMTscYdYIjQNw1LV+XYfqJCt36PcrlV2lE9sIm8WHtMm9oKh9J0mAAtdJ+YT/xaXOhRx93LIDTxjfu8d0iOnidB7UWoCvvkmsSOLXyy6Tt0mq8CUIWsm8vfHVsOumioOsfmjxkNL3ZZhh0rFMdh4K1I2bqAT6qxjCaAYVJ5pJHhZ/BD4mdpmYxDCu/EXc5ykmvM6pMNlmM4aT+fuinPIUZt/XIHfXTyInTwC25XUjAQl6X2HeJ4f5fk84Rp3pe+nuyFBkQzUPThqxiovLC1Y89GpDtgkKaWk9P2cdIneHN/nkadqPPMatP9N4haPp8t4kSYzbBqW9lCT96qO5l4bMaDwoCbxeO3f6MjCz/eUOdrL5epl7kae0o2HdVn5jfusblHFsuNKkAk5PGVLi5YNxw8QNB9fKW88Fx+Y+v4LdibuQNciBixz2OS7TnMtOjEn1tRorzX0JsYTRyEXtg5OiARIwMN57lcn/GlNwy//7BjF7CmRMDunF0hSZHl4iiAuhndDLbW/SmQLu0NnIPz4cx2WJD7gdGA+GJceViLSHzTRDyQ+hr6WiHefXeL/6vjqorUfIFt5/ht0mmz3skV2r6sIyNwUbETOnKo+ee+vX4Zp3UFE5WjwXDaFbCfMratD+ZRHkYdn6jE8h6OQsKpT713Ml4sRUud0AAA=',
+  priya: 'data:image/webp;base64,UklGRvgDAABXRUJQVlA4IOwDAACwFQCdASpQAFAAPpE4lkeloyIhMLdt+LASCUAX5fE6PClhRYCIwvp38xzEUVBpuAKwvnRaoPM3YXoEjBnwF/zQnAgK9HqJOvaJ6iFix+B8FeoBdZkeKz9+Q1z7JzUcL8Sr0J5ctmJ97U9twaeK4vBGQU9cXT6lZP5+Jbiuq5GHxYdN94ti30xKaSaEmUgyOlx+y9LwZYskudj+ummsz0dVQy9PdXjRtEwOCuYUAFerh4CQVW6iQAD+/JEZuXWyDzIsLaZ38wm7XkWJ2LmEfTGd0c0CanLMLtwuWtp2s2hMjGKr2E55KCe3xZpmH7HAY0nnpWecvMAbgYjiQeLmNGWO2MjpZ6Is/qf6qB5oug8BOVN2zK3gzQWbRtd4Y2mCaGneWG17LwTkgMQOGxN1mOfx+CzaVlkNn5QOa+UaNzawFv+bQuZrFPUiGl9MKx3CmV9J0bGDOfSCYne3oisU5Bvt9CacvTaOQOE/uwxSJUTtcCaT5cl63YH5sQuZ0r6lgaThU0R7rTYJ5XOhn5BPp5d7oREkDQswBMLpvH+HOFvqzQpyD3+30AHBcNu20LcCuZjkT82H3DoL1iTisrhgkf/VnOnfU6m4PLHdwf7W0Khfcu+IanLg/TSHJSed14/2UByHAbzAM1+UrQpUl2z9MIHv2C09CtCZVyfAOs4k7GEA/6MWbQLJXlJY2qoFGFcywEwOoM/D99AT3Nbadpc4l+TJOfFAeHSCH3iJjT8keyNUfX0XlxP5vqrUONo8YWHY0ncILjstlq+an0U1pM1HaUNZx8sCUWM48YNlhwsBZppALuHQ3iZbi0FsoAbgIqinSsKgjW+Jp3N+9nYu0of9R1lnNzUcBb2zes0ZvVCc6d8Mb4t9jLpI7zpbu1PXcbxFaqvibxyQ3S266fQsrDPippUyRutNRNFtRExTc1TAGWlqKlPUEaka6e/biPX+VaaLDr2MEAw6WHWMMnpeFki2gHEPfVYX0BG6tKXOqWgDwdim1aZelMvnMvdAe8adYFW4J0i5oVShrc/SGbt8Mo8geUSenEuoqRyvLqGZRJa1fuORLeViIJzczbm2qoyvnubbWcU9FMxXo8EnWo+0Dw/kaqw/evDqxBbP1x0j9mefOWEfBNDpc9w0utJaJoirvbJZyjCXlImRfoKsi6U71JGn9/A+8Sm7U5r2NEwFKFvhrX2rlpHNbFagn8mhME9FbkRU3KDNYoLyZNGed3nRm1puiejgOjP1PPYJ7VOESRa1R78qwHAWr4YI8i9dSctk9yl+wvlDty4WnKSnLi7eAytCbT4NXtMYKnxsthpt0x1ZCkOZ39kxM/mTc/Fk4egAAA==',
+};
+
+/* Sample settings and log. Nothing is changed anywhere. */
+type Key = 'limit' | 'prefix' | 'approvers' | 'currency';
+type Entry = HistoryEntry & { k: Key };
+const START_SET: Record<Key, string> = { limit: '$10,000', prefix: 'AC-', approvers: '2', currency: 'EUR' };
+const FIELD: Record<Key, { label: string; note: (v: string) => [string, string] }> = {
+  limit: { label: 'Payout limit', note: v => [`Sets the payout limit back to ${v}`, `2 pending payouts over ${v} will need approval again.`] },
+  prefix: { label: 'Invoice prefix', note: v => [`Sets the invoice prefix back to ${v}`, 'New invoices use it. Sent invoices keep their number.'] },
+  approvers: { label: 'Approvers', note: v => [`Sets approvers back to ${v}`, 'Payouts need fewer sign-offs from the next one.'] },
+  currency: { label: 'Default currency', note: v => [`Sets the default currency back to ${v}`, 'It applies to new invoices only.'] },
+};
+const START_LOG: Entry[] = [
+  { id: 1, who: 'Maya Chen', avatar: AV.aisha, k: 'limit', action: 'changed Payout limit', from: '$5,000', to: '$10,000', time: '14:02', day: 'Today' },
+  { id: 2, who: 'Omar Farouk', avatar: AV.omar, k: 'prefix', action: 'changed Invoice prefix', from: 'INV-', to: 'AC-', time: '11:40', day: 'Today' },
+  { id: 3, who: 'Priya Shah', avatar: AV.priya, k: 'approvers', action: 'changed Approvers', from: '1', to: '2', time: '09:15', day: 'Today' },
+  { id: 4, who: 'Marco Rossi', avatar: AV.marco, k: 'currency', action: 'changed Default currency', from: 'USD', to: 'EUR', time: '16:22', day: 'Yesterday' },
+];
+
+export default function Example() {
+  const [set, setSet] = useState(START_SET);
+  const [log, setLog] = useState(START_LOG);
+  const [sel, setSel] = useState<number | null>(null);
+  const [status, setStatus] = useState<'idle' | 'restoring' | 'restored'>('idle');
+  const [last, setLast] = useState<{ entry: Entry; prev: string; from: string } | null>(null);
+  const [fresh, setFresh] = useState<number | null>(null);
+  const [msg, setMsg] = useState('');
+  const uid = useRef(10);
+  const timer = useRef<ReturnType<typeof setTimeout>>();
+
+  const picked = log.find(e => e.id === sel);
+  const same = picked ? set[picked.k] === picked.from : false;
+  const note: HistoryNote = status === 'restored' && last
+    ? { tone: 'green', icon: 'shield', title: `${FIELD[last.entry.k].label} is back to ${last.entry.to}`, text: `${last.from}’s change stays in the log.` }
+    : picked ? (same
+      ? { tone: '', icon: 'info', title: `${FIELD[picked.k].label} is already ${picked.from}`, text: 'Restoring this would change nothing.' }
+      : { tone: 'amber', icon: 'restore', title: FIELD[picked.k].note(picked.from)[0], text: FIELD[picked.k].note(picked.from)[1] })
+    : { tone: 'green', icon: 'shield', title: 'Every change can be restored', text: 'Restoring adds a new entry. Nothing is erased.' };
+
+  /* your restore request goes here */
+  const restore = () => {
+    if (!picked || same) return;
+    setStatus('restoring');
+    timer.current = setTimeout(() => {
+      const entry: Entry = { id: ++uid.current, who: 'You', avatar: AV.marco, k: picked.k, action: `restored ${FIELD[picked.k].label}`, from: set[picked.k], to: picked.from, time: 'Just now', day: 'Today' };
+      setLast({ entry, prev: set[picked.k], from: picked.who.split(' ')[0] });
+      setSet(s => ({ ...s, [picked.k]: picked.from }));
+      setLog(l => [entry, ...l]); setFresh(entry.id); setSel(null); setStatus('restored');
+      setMsg(`${FIELD[picked.k].label} restored to ${picked.from}.`);
+    }, 650);
+  };
+
+  const teammate = () => {
+    if (status === 'restoring') return;
+    const to = set.prefix === 'ACME-' ? 'AC-' : 'ACME-';
+    const entry: Entry = { id: ++uid.current, who: 'Priya Shah', avatar: AV.priya, k: 'prefix', action: 'changed Invoice prefix', from: set.prefix, to, time: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }), day: 'Today' };
+    setSet(s => ({ ...s, prefix: to })); setLog(l => [entry, ...l]); setFresh(entry.id); setStatus('idle'); setLast(null);
+    setMsg(`Priya Shah changed the invoice prefix to ${to}.`);
+  };
+  const reset = (entries: Entry[]) => { clearTimeout(timer.current); setSet(START_SET); setLog(entries); setSel(null); setStatus('idle'); setLast(null); setMsg(''); };
+
+  return (
+    <div style={{ display: 'grid', justifyItems: 'center', gap: 16, padding: 24 }}>
+      <div className="usr" style={{ display: 'flex', gap: 6 }}>
+        <button className="chipb" onClick={teammate}>A teammate edits</button>
+        <button className="chipb" onClick={() => reset([])}>Empty log</button>
+        <button className="chipb" onClick={() => reset(START_LOG)}>Restart</button>
+      </div>
+      <ChangeHistory
+        entries={log}
+        total={128 + log.length - START_LOG.length}
+        range="Last 30 days"
+        selectedId={sel}
+        status={status}
+        note={note}
+        restoreLabel={picked ? `Restore ${picked.from}` : undefined}
+        canRestore={!same}
+        freshId={fresh}
+        // accent="#cbbcff"  ← re-theme the primary colour
+        onSelect={id => { setSel(id); if (status === 'restored') { setStatus('idle'); setLast(null); } }}
+        onRestore={restore}
+        onUndo={() => { if (!last) return; setSet(s => ({ ...s, [last.entry.k]: last.prev })); setLog(l => l.filter(e => e.id !== last.entry.id)); setStatus('idle'); setMsg(`Undone. ${FIELD[last.entry.k].label} is ${last.prev} again.`); setLast(null); }}
+        onDone={() => { setStatus('idle'); setLast(null); setMsg('Done: close the card here.'); }}
+        onExport={() => setMsg('Export log: start the CSV download here.')}
+        onViewAll={() => setMsg('View all: open the full history here.')}
+        onClose={() => setMsg('Close: close the card here.')}
+      />
+      <p style={{ color: '#85888D', fontSize: 12, margin: 0, minHeight: 20 }}>{msg}</p>
+    </div>
+  );
+}

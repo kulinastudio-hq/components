@@ -1,0 +1,178 @@
+import { useLayoutEffect, useRef, useState, type CSSProperties, type DragEvent, type ReactNode } from 'react';
+import './upload-queue.css';
+
+/* ---------------------------------------------------------------------------
+   Upload queue
+   An upload card with one row per file. Each file shows its own progress, a
+   failed file says why and retries from where it stopped, and the header
+   always says how many are done.
+
+   <UploadQueue />   → the card. You own the list of files and the upload
+                       itself; the card draws it and tells you what was asked.
+   No dependencies besides React. Icons are Phosphor, inlined.
+--------------------------------------------------------------------------- */
+
+const I = {
+  file: '<path class="f" d="M213.66,82.34l-56-56A8,8,0,0,0,152,24H56A16,16,0,0,0,40,40V216a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V88A8,8,0,0,0,213.66,82.34ZM160,51.31,188.69,80H160ZM200,216H56V40h88V88a8,8,0,0,0,8,8h48V216Z"/>',
+  image: '<path class="f" d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40Zm0,16V158.75l-26.07-26.06a16,16,0,0,0-22.63,0l-20,20-44-44a16,16,0,0,0-22.62,0L40,149.37V56ZM40,172l52-52,80,80H40Zm176,28H194.63l-36-36,20-20L216,181.38V200ZM144,100a12,12,0,1,1,12,12A12,12,0,0,1,144,100Z"/>',
+  fileText: '<path class="f" d="M213.66,82.34l-56-56A8,8,0,0,0,152,24H56A16,16,0,0,0,40,40V216a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V88A8,8,0,0,0,213.66,82.34ZM160,51.31,188.69,80H160ZM200,216H56V40h88V88a8,8,0,0,0,8,8h48V216Zm-32-80a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,136Zm0,32a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,168Z"/>',
+  cloud: '<path class="f" d="M178.34,165.66,160,147.31V208a8,8,0,0,1-16,0V147.31l-18.34,18.35a8,8,0,0,1-11.32-11.32l32-32a8,8,0,0,1,11.32,0l32,32a8,8,0,0,1-11.32,11.32ZM160,40A88.08,88.08,0,0,0,81.29,88.68,64,64,0,1,0,72,216h40a8,8,0,0,0,0-16H72a48,48,0,0,1,0-96c1.1,0,2.2,0,3.29.12A88,88,0,0,0,72,128a8,8,0,0,0,16,0,72,72,0,1,1,100.8,66,8,8,0,0,0,3.2,15.34,7.9,7.9,0,0,0,3.2-.68A88,88,0,0,0,160,40Z"/>',
+  check: '<path class="f" d="M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z"/>',
+  checkCircle: '<path class="f" d="M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z"/>',
+  retry: '<path class="f" d="M224,48V96a8,8,0,0,1-8,8H168a8,8,0,0,1,0-16h28.69L182.06,73.37a79.56,79.56,0,0,0-56.13-23.43h-.45A79.52,79.52,0,0,0,69.59,72.71,8,8,0,0,1,58.41,61.27a96,96,0,0,1,135,.79L208,76.69V48a8,8,0,0,1,16,0ZM186.41,183.29a80,80,0,0,1-112.47-.66L59.31,168H88a8,8,0,0,0,0-16H40a8,8,0,0,0-8,8v48a8,8,0,0,0,16,0V179.31l14.63,14.63A95.43,95.43,0,0,0,130,222.06h.53a95.36,95.36,0,0,0,67.07-27.33,8,8,0,0,0-11.18-11.44Z"/>',
+  x: '<path class="f" d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"/>',
+  info: '<path class="f" d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm16-40a8,8,0,0,1-8,8,16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176ZM112,84a12,12,0,1,1,12,12A12,12,0,0,1,112,84Z"/>',
+  warningCircle: '<path class="f" d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm-8-80V80a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,172Z"/>',
+  shield: '<path class="f" d="M208,40H48A16,16,0,0,0,32,56v56c0,52.72,25.52,84.67,46.93,102.19,23.06,18.86,46,25.26,47,25.53a8,8,0,0,0,4.2,0c1-.27,23.91-6.67,47-25.53C198.48,196.67,224,164.72,224,112V56A16,16,0,0,0,208,40Zm0,72c0,37.07-13.66,67.16-40.6,89.42A129.3,129.3,0,0,1,128,223.62a128.25,128.25,0,0,1-38.92-21.81C61.82,179.51,48,149.3,48,112l0-56,160,0ZM82.34,141.66a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32l-56,56a8,8,0,0,1-11.32,0Z"/>',
+} as const;
+type IconName = keyof typeof I;
+const Icon = ({ n, cls = 'i' }: { n: IconName; cls?: string }) => (
+  <svg className={cls} viewBox="0 0 256 256" aria-hidden="true" dangerouslySetInnerHTML={{ __html: I[n] }} />
+);
+
+/* Eases the panel's height whenever its content changes, from wherever it is. */
+function Panel({ k, children }: { k?: string; children: ReactNode }) {
+  const outer = useRef<HTMLDivElement>(null);
+  const inner = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const o = outer.current, i = inner.current;
+    if (!o || !i || typeof ResizeObserver === 'undefined') return;
+    const pad = o.offsetHeight - i.offsetHeight;
+    o.style.height = `${o.offsetHeight}px`;
+    const ro = new ResizeObserver(() => { o.style.height = `${i.offsetHeight + pad}px`; });
+    ro.observe(i);
+    return () => { ro.disconnect(); o.style.height = ''; };
+  }, []);
+  return <div className="panel" ref={outer}><div ref={inner}><div key={k}>{children}</div></div></div>;
+}
+
+/** wait: queued · up: uploading · done · fail: stopped, can retry · big: over the size limit */
+export type UploadStatus = 'wait' | 'up' | 'done' | 'fail' | 'big';
+export type UploadFile = { id: number; name: string; bytes: number; loaded: number; status: UploadStatus };
+export type UploadQueueProps = {
+  files: UploadFile[];
+  /** size limit per file, in bytes */
+  maxBytes: number;
+  /** where the files end up, e.g. "Atlas redesign" */
+  destination: string;
+  /** your estimate while uploading */
+  secondsLeft?: number;
+  onAdd: (files: File[]) => void;
+  onRemove: (id: number) => void;
+  /** retry one file, or every failed file when no id is given */
+  onRetry: (id?: number) => void;
+  /** drop the failed files and keep the rest */
+  onSkip: () => void;
+  onCancel: () => void;
+  onDone: () => void;
+  accent?: string;
+  onAccent?: string;
+};
+
+const MB = 1024 * 1024;
+const size = (b: number) => (b >= MB ? (b / MB).toFixed(1).replace('.0', '') + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB');
+const kind = (n: string): IconName => (/\.(png|jpe?g|gif|webp|svg|heic)$/i.test(n) ? 'image' : /\.(csv|txt|md|docx?|xlsx?)$/i.test(n) ? 'fileText' : 'file');
+const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const pct = (f: UploadFile) => Math.round((f.loaded / f.bytes) * 100);
+
+export function UploadQueue({ files, maxBytes, destination, secondsLeft, onAdd, onRemove, onRetry, onSkip, onCancel, onDone, accent, onAccent }: UploadQueueProps) {
+  const vars = { ...(accent ? { '--accent': accent } : {}), ...(onAccent ? { '--on-accent': onAccent } : {}) } as CSSProperties;
+  const pick = useRef<HTMLInputElement>(null);
+  const depth = useRef(0);
+  const [over, setOver] = useState(0); // number of files being dragged over the card, 0 when none
+
+  const n = files.length, done = files.filter(f => f.status === 'done').length;
+  const bad = files.filter(f => f.status === 'fail' || f.status === 'big');
+  const active = files.some(f => f.status === 'wait' || f.status === 'up');
+  const phase = !n ? 'empty' : active ? 'uploading' : bad.length ? 'failed' : 'done';
+  const total = files.reduce((a, f) => a + f.bytes, 0);
+  const loaded = files.reduce((a, f) => a + (f.status === 'big' ? f.bytes : f.loaded), 0);
+  const percent = total ? Math.round((loaded / total) * 100) : 0;
+  const browse = () => pick.current?.click();
+
+  const drag = {
+    onDragEnter: (e: DragEvent) => { e.preventDefault(); if (++depth.current === 1) setOver(e.dataTransfer.items.length || 1); },
+    onDragOver: (e: DragEvent) => e.preventDefault(),
+    onDragLeave: () => { if (--depth.current <= 0) { depth.current = 0; setOver(0); } },
+    onDrop: (e: DragEvent) => { e.preventDefault(); depth.current = 0; setOver(0); const fs = [...e.dataTransfer.files]; if (fs.length) onAdd(fs); },
+  };
+  const note = (tone: string, icon: IconName, title: string, text: string) => (
+    <div className="sec rw"><span className={`tile ${tone}`}><Icon n={icon} /></span><div className="gr nt"><b>{title}</b><span className="s">{text}</span></div></div>
+  );
+  const retryable = bad.filter(f => f.status === 'fail').length;
+
+  return (
+    <div className="usr" style={vars}>
+      <section className={`card${over ? ' over' : ''}`} aria-label="Upload files" {...drag}>
+        <div className="hd">
+          <h2>{phase === 'uploading' ? 'Uploading files' : phase === 'done' ? 'Files uploaded' : 'Upload files'}</h2>
+          {phase === 'empty' ? <span className="meta"><Icon n="file" />Up to {size(maxBytes)} each</span>
+            : phase === 'uploading' ? <span className="pill blue"><i className="dt" /><span className="num">{done} of {n}</span></span>
+            : phase === 'failed' ? <span className="pill red"><i className="dt" /><span className="num">{bad.length} failed</span></span>
+            : <span className="pill green"><Icon n="check" />Done</span>}
+        </div>
+        <Panel k={phase === 'empty' ? 'empty' : 'list'}>
+          {phase === 'empty' ? (
+            <div className="sec in">
+              <div className="drop" role="button" tabIndex={0} onClick={browse} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); browse(); } }}>
+                <span className="tile blue"><Icon n="cloud" /></span>
+                <div><b>{over ? `Drop to add ${plural(over, 'file')}` : 'Drop files here'}</b><span className="s">{over ? 'Let go anywhere on the card' : 'or browse from your computer'}</span></div>
+              </div>
+            </div>
+          ) : <>
+            <div className="sec stack in" key={phase}>
+              {phase === 'uploading' ? <>
+                <div className="lb"><b>Uploading {plural(n, 'file')}</b><span className="num">{percent}%{secondsLeft != null ? ` · ${secondsLeft} sec left` : ''}</span></div>
+                <div className="track" role="progressbar" aria-label="Upload progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}><i style={{ '--w': `${percent}%` } as CSSProperties} /></div>
+              </> : phase === 'failed' ? <>
+                <div className="lb"><b className="num">{done} of {n} uploaded</b><span className="bad num">{bad.length} need{bad.length === 1 ? 's' : ''} you</span></div>
+                <div className="segs">{done > 0 && <i className="on" style={{ flex: done, '--c': 'var(--green)' } as CSSProperties} />}<i className="on" style={{ flex: bad.length, '--c': 'var(--red)' } as CSSProperties} /></div>
+              </> : <>
+                <div className="lb"><b className="num">{plural(n, 'file')} uploaded</b><span className="num">{size(total)}</span></div>
+                <div className="segs"><i className="on" style={{ '--c': 'var(--green)' } as CSSProperties} /></div>
+              </>}
+            </div>
+            <div className="sec">
+              <ul className="files">
+                {files.map(f => (
+                  <li key={f.id} className={`frow ${f.status}`}>
+                    <div>
+                      <span className={`tile ${f.status === 'up' ? 'blue' : f.status === 'fail' || f.status === 'big' ? 'red' : ''}`}><Icon n={kind(f.name)} /></span>
+                      <div className="gr">
+                        <span className="n">{f.name}</span>
+                        <span className="s num">{f.status === 'up' ? `${size(f.loaded)} of ${size(f.bytes)}` : f.status === 'fail' ? `Connection dropped at ${pct(f)}%` : f.status === 'big' ? `${size(f.bytes)} · over the ${size(maxBytes)} limit` : size(f.bytes)}</span>
+                      </div>
+                      <span className="end">
+                        {f.status === 'done' && <Icon n="checkCircle" cls="i ok pop" />}
+                        {f.status === 'up' && <span className="pct num">{pct(f)}%</span>}
+                        {f.status === 'wait' && <span className="wt">Waiting</span>}
+                        {f.status === 'fail' && <button className="ib" aria-label={`Retry ${f.name}`} onClick={() => onRetry(f.id)}><Icon n="retry" /></button>}
+                        {f.status !== 'done' && <button className="ib" aria-label={`Remove ${f.name}`} onClick={() => onRemove(f.id)}><Icon n="x" /></button>}
+                      </span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            {phase === 'uploading' ? note('blue', 'info', 'Keep this tab open', 'Uploads stop if you leave the page.')
+              : phase === 'failed' ? (bad[0].status === 'big'
+                ? note('red', 'warningCircle', `${bad[0].name} is too large`, `Files can be up to ${size(maxBytes)}. Remove it or pick a smaller one.`)
+                : note('red', 'warningCircle', `${bad[0].name} didn’t finish`, `Retry picks up from ${pct(bad[0])}%, not from the start.`))
+              : note('green', 'shield', `${n === 1 ? 'Your file is' : `All ${n} files are`} in ${destination}`, 'Anyone on the project can open them.')}
+          </>}
+        </Panel>
+        <div className="ft">
+          {phase === 'empty' ? <button className="btn primary" onClick={browse}>Browse files</button>
+            : phase === 'uploading' ? <><button className="btn secondary" onClick={onCancel}>Cancel all</button><button className="btn primary" onClick={browse}>Add more</button></>
+            : phase === 'failed' ? <>
+              <button className="btn secondary" onClick={onSkip}>Skip {bad.length === 1 ? 'file' : plural(bad.length, 'file')}</button>
+              {retryable ? <button className="btn primary" onClick={() => onRetry()}>Retry {plural(retryable, 'file')}</button> : <button className="btn primary" onClick={browse}>Add more</button>}
+            </> : <><button className="btn secondary" onClick={browse}>Add more</button><button className="btn primary" onClick={onDone}>Done</button></>}
+        </div>
+        <input ref={pick} type="file" multiple hidden onChange={e => { const fs = [...(e.target.files ?? [])]; if (fs.length) onAdd(fs); e.target.value = ''; }} />
+      </section>
+    </div>
+  );
+}
+
+export default UploadQueue;

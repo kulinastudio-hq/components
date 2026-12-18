@@ -1,0 +1,155 @@
+import { useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import './change-history.css';
+
+/* ---------------------------------------------------------------------------
+   Change history
+   A change log that shows who changed what as old value → new value. Pick a
+   change to see what restoring it would do, then restore it. A restore is a
+   new entry, so nothing is ever erased.
+
+   <ChangeHistory />   → the card. You own the log and the restore call; the
+                         card draws them and tells you what was picked.
+   No dependencies besides React. Icons are Phosphor, inlined.
+--------------------------------------------------------------------------- */
+
+const I = {
+  check: '<path class="f" d="M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z"/>',
+  history: '<path class="f" d="M136,80v43.47l36.12,21.67a8,8,0,0,1-8.24,13.72l-40-24A8,8,0,0,1,120,128V80a8,8,0,0,1,16,0Zm-8-48A95.44,95.44,0,0,0,60.08,60.15C52.81,67.51,46.35,74.59,40,82V64a8,8,0,0,0-16,0v40a8,8,0,0,0,8,8H72a8,8,0,0,0,0-16H49c7.15-8.42,14.27-16.35,22.39-24.57a80,80,0,1,1,1.66,114.75,8,8,0,1,0-11,11.64A96,96,0,1,0,128,32Z"/>',
+  arrowRight: '<path class="f" d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"/>',
+  notch: '<path class="f" d="M232,128a104,104,0,0,1-208,0c0-41,23.81-78.36,60.66-95.27a8,8,0,0,1,6.68,14.54C60.15,61.59,40,93.27,40,128a88,88,0,0,0,176,0c0-34.73-20.15-66.41-51.34-80.73a8,8,0,0,1,6.68-14.54C208.19,49.64,232,87,232,128Z"/>',
+  shield: '<path class="f" d="M208,40H48A16,16,0,0,0,32,56v56c0,52.72,25.52,84.67,46.93,102.19,23.06,18.86,46,25.26,47,25.53a8,8,0,0,0,4.2,0c1-.27,23.91-6.67,47-25.53C198.48,196.67,224,164.72,224,112V56A16,16,0,0,0,208,40Zm0,72c0,37.07-13.66,67.16-40.6,89.42A129.3,129.3,0,0,1,128,223.62a128.25,128.25,0,0,1-38.92-21.81C61.82,179.51,48,149.3,48,112l0-56,160,0ZM82.34,141.66a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32l-56,56a8,8,0,0,1-11.32,0Z"/>',
+  restore: '<path class="f" d="M224,128a96,96,0,0,1-94.71,96H128A95.38,95.38,0,0,1,62.1,197.8a8,8,0,0,1,11-11.63A80,80,0,1,0,71.43,71.39a3.07,3.07,0,0,1-.26.25L44.59,96H72a8,8,0,0,1,0,16H24a8,8,0,0,1-8-8V56a8,8,0,0,1,16,0V85.8L60.25,60A96,96,0,0,1,224,128Z"/>',
+  info: '<path class="f" d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm16-40a8,8,0,0,1-8,8,16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176ZM112,84a12,12,0,1,1,12,12A12,12,0,0,1,112,84Z"/>',
+} as const;
+type IconName = keyof typeof I;
+const Icon = ({ n, cls = 'i' }: { n: IconName; cls?: string }) => (
+  <svg className={cls} viewBox="0 0 256 256" aria-hidden="true" dangerouslySetInnerHTML={{ __html: I[n] }} />
+);
+
+/* Eases the panel's height whenever its content changes, from wherever it is. */
+function Panel({ k, children }: { k?: string; children: ReactNode }) {
+  const outer = useRef<HTMLDivElement>(null);
+  const inner = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const o = outer.current, i = inner.current;
+    if (!o || !i || typeof ResizeObserver === 'undefined') return;
+    const pad = o.offsetHeight - i.offsetHeight;
+    o.style.height = `${o.offsetHeight}px`;
+    const ro = new ResizeObserver(() => { o.style.height = `${i.offsetHeight + pad}px`; });
+    ro.observe(i);
+    return () => { ro.disconnect(); o.style.height = ''; };
+  }, []);
+  return <div className="panel" ref={outer}><div ref={inner}><div key={k}>{children}</div></div></div>;
+}
+
+export type HistoryEntry = {
+  id: number;
+  who: string;
+  avatar: string;
+  /** e.g. "changed Payout limit" */
+  action: string;
+  from: string;
+  to: string;
+  /** e.g. "14:02" */
+  time: string;
+  /** group heading, e.g. "Today" */
+  day: string;
+};
+export type HistoryNote = { tone: '' | 'green' | 'amber' | 'blue'; icon: 'shield' | 'restore' | 'info'; title: string; text: string };
+export type ChangeHistoryProps = {
+  entries: HistoryEntry[];
+  /** how many changes exist in total, for "View all" */
+  total: number;
+  /** e.g. "Last 30 days" */
+  range: string;
+  selectedId: number | null;
+  status: 'idle' | 'restoring' | 'restored';
+  /** the line under the list: what restoring the picked change would do, or what just happened */
+  note: HistoryNote;
+  /** label for the restore button, e.g. "Restore $5,000" */
+  restoreLabel?: string;
+  /** false when restoring the picked change would change nothing */
+  canRestore?: boolean;
+  /** id of an entry that just arrived, to flash it once */
+  freshId?: number | null;
+  onSelect: (id: number | null) => void;
+  onRestore: () => void;
+  onUndo?: () => void;
+  onDone?: () => void;
+  onExport?: () => void;
+  onViewAll?: () => void;
+  onClose?: () => void;
+  accent?: string;
+  onAccent?: string;
+};
+
+const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
+
+export function ChangeHistory({ entries, total, range, selectedId, status, note, restoreLabel = 'Restore', canRestore = true, freshId, onSelect, onRestore, onUndo, onDone, onExport, onViewAll, onClose, accent, onAccent }: ChangeHistoryProps) {
+  const vars = { ...(accent ? { '--accent': accent } : {}), ...(onAccent ? { '--on-accent': onAccent } : {}) } as CSSProperties;
+  const days = [...new Set(entries.map(e => e.day))];
+  const picked = status !== 'restored' && selectedId != null;
+  const pick = (id: number) => { if (status !== 'restoring') onSelect(selectedId === id ? null : id); };
+
+  /* ↑ ↓ move between changes, Esc clears the pick */
+  const keys = (e: KeyboardEvent<HTMLElement>) => {
+    const b = (e.target as HTMLElement).closest('.ent');
+    if (b && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+      e.preventDefault();
+      const all = [...e.currentTarget.querySelectorAll<HTMLElement>('.ent')];
+      all[all.indexOf(b as HTMLElement) + (e.key === 'ArrowDown' ? 1 : -1)]?.focus();
+    }
+    if (e.key === 'Escape' && picked && status === 'idle') onSelect(null);
+  };
+
+  return (
+    <div className="usr" style={vars}>
+      <section className="card" aria-label="Change history" onKeyDown={keys}>
+        <div className="hd">
+          <h2>Change history</h2>
+          {status === 'restored' ? <span className="pill green"><Icon n="check" />Restored</span>
+            : picked ? <span className="pill blue"><i className="dt" />1 selected</span>
+            : <span className="meta"><Icon n="history" />{range}</span>}
+        </div>
+        <Panel k={entries.length ? 'log' : 'empty'}>
+          {!entries.length ? (
+            <div className="sec empty in"><span className="tile blue"><Icon n="history" /></span><div><b>No changes yet</b><span className="s">Edits to workspace settings will show up here.</span></div></div>
+          ) : <>
+            {days.map(d => {
+              const list = entries.filter(e => e.day === d);
+              return (
+                <div className="sec" key={d}>
+                  <div className="lb"><b>{d}</b><span className="num">{plural(list.length, 'change')}</span></div>
+                  <ul className="ents">{list.map(e => (
+                    <li key={e.id}>
+                      <button className={`ent${e.id === freshId ? ' new in' : ''}`} aria-pressed={picked && selectedId === e.id} onClick={() => pick(e.id)}>
+                        <span className="lead"><img src={e.avatar} alt="" /><span className="ck"><Icon n="check" /></span></span>
+                        <span className="eb">
+                          <span className="el"><b>{e.who}</b><span>{e.action}</span><time>{e.time}</time></span>
+                          <span className="ev"><s className="cv num">{e.from}</s><Icon n="arrowRight" /><span className="cv num">{e.to}</span></span>
+                        </span>
+                      </button>
+                    </li>
+                  ))}</ul>
+                </div>
+              );
+            })}
+            <div className="sec rw">
+              <span className={`tile ${note.tone}`} key={note.icon + note.tone}><Icon n={note.icon} /></span>
+              <div className="gr nt in" key={note.title}><b>{note.title}</b><span className="s">{note.text}</span></div>
+            </div>
+          </>}
+        </Panel>
+        <div className="ft">
+          {!entries.length ? <button className="btn secondary" onClick={onClose}>Close</button>
+            : status === 'restored' ? <><button className="btn secondary" onClick={onUndo}>Undo</button><button className="btn primary" onClick={onDone}>Done</button></>
+            : status === 'restoring' ? <><button className="btn secondary" disabled>Clear</button><button className="btn primary busy" aria-disabled="true"><Icon n="notch" cls="i spin" />Restoring</button></>
+            : picked ? <><button className="btn secondary" onClick={() => onSelect(null)}>Clear</button><button className="btn primary num" onClick={onRestore} disabled={!canRestore}>{restoreLabel}</button></>
+            : <><button className="btn ghost" onClick={onExport}>Export log</button><button className="btn secondary num" onClick={onViewAll}>View all {total}</button></>}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+export default ChangeHistory;

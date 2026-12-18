@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Delete confirmation prototype</title>
+<meta name="claude:search" content="A working prototype of a delete confirmation card. It lists exactly what will be deleted and what stays, says whether it can be restored, asks you to type the name before a permanent delete, blocks the delete when something is in the way, shows progress, and offers undo. Similar to delete flows in GitHub, Vercel and Linear.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--accent:#fff;--on-accent:#111;--accent-h:color-mix(in oklab,var(--accent) 90%,#000);--page:#08090A;--canvas:#0D0E10;--surface:#161719;--raised:#212326;--hover:#2A2C30;--active:#33363A;--line:rgb(255 255 255/.1);--div:rgb(255 255 255/.07);--hair:1px;--mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,monospace;--ring:rgb(255 255 255/.09);--ring2:rgb(255 255 255/.16);--t1:#F4F5F7;--t2:#94979C;--t3:#85888D;--t4:#5E6065;--strong:#C4C6CA;--red:#F4858A;--redbg:#3B1C1D;--redbg2:#4A2325;--green:#44C77E;--greenbg:#152C1E;--amber:#D89F3C;--amberbg:#302413;--blue:#83ABF3;--bluebg:#19263F;--purple:#B896F3;--purplebg:#2A203B;--out:cubic-bezier(.22,1,.36,1);--pop:cubic-bezier(.24,1.34,.38,1)}
+@media (min-resolution:2dppx){:root{--hair:.5px}}
+body{margin:0;background:var(--page);color:var(--t1);font:14px/20px Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none;overflow-x:clip}
+*{box-sizing:border-box;min-width:0}
+b,strong{font-weight:500}
+button,input{font:inherit;color:inherit;letter-spacing:inherit}
+button{-webkit-tap-highlight-color:transparent}
+.num{font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid rgb(255 255 255/.55);outline-offset:2px}
+svg.i{width:16px;height:16px;flex:none;display:block;fill:none;stroke:currentColor;stroke-width:16;stroke-linecap:round;stroke-linejoin:round}
+svg.i .f{fill:currentColor;stroke:none}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-property:opacity,background-color,color,box-shadow!important;transition-delay:0s!important}}
+</style>
+<!--lib-embed--><script>{const h=location.hash,r=document.documentElement,set=(a,o)=>{r.style.setProperty('--accent',a);r.style.setProperty('--on-accent',o)};if(h.startsWith('#embed')){r.classList.add('embed');const m=h.match(/#embed-([0-9a-f]{6})-([0-9a-f]{6})/i);if(m)set('#'+m[1],'#'+m[2]);addEventListener('message',e=>{if(e.source===parent&&e.data&&e.data.libAccent)set(...e.data.libAccent)})}}</script><style>.embed main>header{display:none}.embed main{padding:24px 20px 40px!important}</style><!--/lib-embed-->
+</head>
+<body>
+
+<style>
+main{max-width:860px;margin:0 auto;padding:48px 24px 120px}
+header h1{margin:0;font-size:32px;line-height:1.1;font-weight:500;letter-spacing:-.02em}
+header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-width:68ch}
+.try{display:flex;flex-wrap:wrap;gap:8px 18px;margin:16px 0 32px;color:var(--t2)}
+.try span{display:inline-flex;align-items:center;gap:6px}
+.kbd{display:inline-block;min-width:20px;height:18px;padding:0 5px;border-radius:6px;background:var(--active);font:500 12px/18px var(--mono);color:var(--t2);text-align:center;flex:none}
+@media (pointer:coarse){.try .k{display:none}}
+.demo{display:flex;flex-direction:column;align-items:center;gap:16px}
+.ctl{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.fld{width:100%;max-width:404px;height:40px;padding:0 16px;border:0;outline:0;border-radius:999px;background:var(--raised);color:var(--t1);font:12px var(--mono);transition:box-shadow .15s ease}
+.fld::placeholder{color:var(--t2)}
+.fld:focus{box-shadow:inset 0 0 0 1px var(--t2),0 0 0 3px rgb(255 255 255/.08)}
+@media (pointer:coarse){.fld{font-size:16px}}
+.log{min-height:20px;margin:0;color:var(--t3);font-size:12px;text-align:center}
+</style>
+<style>
+.card{width:100%;max-width:404px;display:flex;flex-direction:column;gap:14px;padding:20px 4px 4px;background:var(--canvas);border-radius:28px;box-shadow:inset 0 0 0 1px var(--ring)}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:22px;padding:0 16px}
+.hd h2{margin:0;font-size:16px;line-height:20px;font-weight:500;letter-spacing:-.011em}
+.meta{display:inline-flex;align-items:center;gap:6px;color:var(--t2);font-size:12px;line-height:16px;white-space:nowrap}
+.panel{background:var(--surface);border-radius:24px;padding:4px 16px}
+.sec{padding:14px 0;border-bottom:var(--hair) solid var(--div)}
+.sec:last-child{border-bottom:0}
+.rw{display:flex;align-items:center;gap:12px}
+.gr{flex:1;display:flex;flex-direction:column;gap:3px}
+.t{font-size:16px;line-height:20px;font-weight:500;letter-spacing:-.011em}
+.s{color:var(--t2);font-size:12px;line-height:16px}
+.lb{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;line-height:16px}
+.lb b{font-weight:500}
+.lb span{color:var(--t2);text-align:right}
+.nt b{display:block;font-size:14px;line-height:18px;font-weight:500}
+.pill{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px 0 7px;border-radius:999px;background:var(--raised);color:var(--t2);font-size:12px;font-weight:500;white-space:nowrap}
+.pill .i{width:12px;height:12px}
+.pill .dt{width:6px;height:6px;border-radius:50%;background:currentColor}
+.tile{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex:none;background:var(--raised);color:var(--t2)}
+.green{background:var(--greenbg);color:var(--green)}
+.amber{background:var(--amberbg);color:var(--amber)}
+.red{background:var(--redbg);color:var(--red)}
+.blue{background:var(--bluebg);color:var(--blue)}
+.coin{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:14px;line-height:1;font-weight:500;color:#111;background:var(--c,var(--strong))}
+.coin.sm{width:16px;height:16px;font-size:10px}
+.ft{display:flex;gap:8px;padding:2px 4px 4px}
+.btn{position:relative;flex:1;height:44px;padding:0 18px;border:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out,scale .1s ease-out}
+.btn:active{scale:.97}
+.primary{background:var(--accent);color:var(--on-accent)}
+.primary:hover{background:var(--accent-h)}
+.secondary{background:var(--raised);color:var(--t1)}
+.secondary:hover{background:var(--hover)}
+.ghost{background:none;color:var(--t2)}
+.ghost:hover{background:var(--raised);color:var(--t1)}
+.danger{background:var(--redbg);color:var(--red)}
+.danger:hover{background:var(--redbg2)}
+.btn:disabled{background:var(--raised);color:var(--t4);pointer-events:none}
+.chipb{position:relative;height:32px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
+.chipb::before{content:"";position:absolute;inset:-4px 0}
+.chipb:hover,.chipb[aria-pressed=true],.chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}
+.chipb .i{width:14px;height:14px}
+.spin{animation:w3-spin .9s linear infinite}
+@keyframes w3-spin{to{rotate:360deg}}
+.who{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--raised);color:var(--t2);font-size:12px;line-height:1;font-weight:500}
+.val{display:flex;flex-direction:column;align-items:flex-end;gap:3px;text-align:right}
+.segs{display:flex;gap:3px}
+.segs i{flex:1;height:8px;border-radius:4px;background:var(--raised);transition:background-color .2s ease-out}
+.segs i.on{background:var(--c)}
+.dot{width:14px;height:14px;margin:1px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1.5px var(--line)}
+.panel{overflow:hidden;transition:height .28s var(--out)}
+.in{animation:lib-in .26s var(--out) both}
+@keyframes lib-in{from{opacity:0;translate:0 4px;filter:blur(2px)}}
+.rows{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;list-style:none}
+.fr{display:flex;align-items:center;gap:8px;font-size:14px;line-height:18px}
+.fr>span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fr>b{font-weight:500;white-space:nowrap}
+.fr time,.fr .mono{font:12px var(--mono);color:var(--t2);white-space:nowrap}
+.fr.mu,.fr.mu>b{color:var(--t2)}
+.fr .i{color:var(--t2)}
+.fr .ok{color:var(--green)}.fr .go{color:var(--blue)}.fr .wr{color:var(--amber)}.fr .er{color:var(--red)}.fr .no{color:var(--t4)}
+.fr.now{font-weight:500}
+.stack{display:flex;flex-direction:column;gap:10px}
+.track{height:8px;border-radius:4px;background:var(--raised);overflow:hidden}
+.track i{display:block;height:100%;min-width:8px;border-radius:4px;background:var(--c,var(--blue));width:var(--w,0%);transition:width .35s var(--out),background-color .25s ease-out}
+.tile,.pill{transition:background-color .25s ease-out,color .25s ease-out}
+.pop{animation:lib-pop .32s var(--pop) both}
+@keyframes lib-pop{from{scale:.6;opacity:0}}
+.av{width:34px;height:34px;border-radius:50%;flex:none;object-fit:cover;box-shadow:0 0 0 var(--hair) var(--ring)}
+.ib{position:relative;width:28px;height:28px;margin:-5px -6px -5px 0;border:0;border-radius:999px;background:none;color:var(--t2);display:grid;place-items:center;flex:none;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out,scale .1s ease-out}
+.ib::before{content:"";position:absolute;inset:-6px}
+.ib:hover{background:var(--raised);color:var(--t1)}
+.ib:active{scale:.94}
+.chipb[aria-pressed=true]{background:var(--active);color:var(--t1)}
+.btn.busy{pointer-events:none}
+.lb .bad{color:var(--red)}
+.who.blue{background:var(--bluebg);color:var(--blue)}
+.confirm{display:flex;flex-direction:column;gap:8px}
+.confirm label{color:var(--t2);font-size:12px;line-height:16px}
+.confirm label b{font:500 12px var(--mono);color:var(--t1)}
+.inp{position:relative;display:flex;align-items:center}
+.inp input{width:100%;height:44px;padding:0 40px 0 14px;border:0;outline:0;border-radius:14px;background:var(--raised);color:var(--t1);font:14px var(--mono);box-shadow:inset 0 0 0 var(--hair) var(--div);transition:box-shadow .15s ease-out}
+.inp input::placeholder{color:var(--t4)}
+.inp input:focus{box-shadow:inset 0 0 0 1px var(--t2)}
+.inp.ok input{box-shadow:inset 0 0 0 1.5px var(--t1)}
+.inp .i{position:absolute;right:14px;color:var(--green);opacity:0;scale:.6;transition:opacity .15s ease-out,scale .25s var(--pop)}
+.inp.ok .i{opacity:1;scale:1}
+.inp.shake{animation:dc-shake .3s var(--out)}
+@keyframes dc-shake{20%{translate:-4px 0}40%{translate:4px 0}60%{translate:-3px 0}80%{translate:2px 0}}
+@media (pointer:coarse){.inp input{font-size:16px}}
+</style>
+<main>
+<header>
+  <h1>Delete confirmation</h1>
+  <p>A delete confirmation that says exactly what goes, what stays and whether you can get it back. A permanent delete asks you to type the name first, and a delete that can’t happen says what is in the way. Everything below works.</p>
+  <div class="try">
+    <span>Press Delete project, then Undo</span>
+    <span>Switch to Permanent and type atlas-redesign</span>
+    <span>Switch to Blocked to see what stops a delete</span>
+    <span class="k"><kbd class="kbd">Esc</kbd> cancels</span>
+  </div>
+</header>
+<div class="demo">
+  <div class="ctl" role="group" aria-label="Kind of delete">
+    <button class="chipb" data-mode="restorable" aria-pressed="true">Restorable</button>
+    <button class="chipb" data-mode="permanent" aria-pressed="false">Permanent</button>
+    <button class="chipb" data-mode="blocked" aria-pressed="false">Blocked</button>
+  </div>
+  <section class="card" id="card" aria-label="Delete project"><div class="hd" id="hd"></div><div class="panel" id="panel"></div><div class="ft" id="ft"></div></section>
+  <p class="log" id="log" aria-live="polite"></p>
+</div>
+</main>
+
+<script>
+{
+const I={
+file:'<path class="f" d="M213.66,82.34l-56-56A8,8,0,0,0,152,24H56A16,16,0,0,0,40,40V216a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V88A8,8,0,0,0,213.66,82.34ZM160,51.31,188.69,80H160ZM200,216H56V40h88V88a8,8,0,0,0,8,8h48V216Z"/>',
+users:'<path class="f" d="M117.25,157.92a60,60,0,1,0-66.5,0A95.83,95.83,0,0,0,3.53,195.63a8,8,0,1,0,13.4,8.74,80,80,0,0,1,134.14,0,8,8,0,0,0,13.4-8.74A95.83,95.83,0,0,0,117.25,157.92ZM40,108a44,44,0,1,1,44,44A44.05,44.05,0,0,1,40,108Zm210.14,98.7a8,8,0,0,1-11.07-2.33A79.83,79.83,0,0,0,172,168a8,8,0,0,1,0-16,44,44,0,1,0-16.34-84.87,8,8,0,1,1-5.94-14.85,60,60,0,0,1,55.53,105.64,95.83,95.83,0,0,1,47.22,37.71A8,8,0,0,1,250.14,206.7Z"/>',
+undo:'<path class="f" d="M232,144a64.07,64.07,0,0,1-64,64H80a8,8,0,0,1,0-16h88a48,48,0,0,0,0-96H51.31l34.35,34.34a8,8,0,0,1-11.32,11.32l-48-48a8,8,0,0,1,0-11.32l48-48A8,8,0,0,1,85.66,45.66L51.31,80H168A64.07,64.07,0,0,1,232,144Z"/>',
+restore:'<path class="f" d="M224,128a96,96,0,0,1-94.71,96H128A95.38,95.38,0,0,1,62.1,197.8a8,8,0,0,1,11-11.63A80,80,0,1,0,71.43,71.39a3.07,3.07,0,0,1-.26.25L44.59,96H72a8,8,0,0,1,0,16H24a8,8,0,0,1-8-8V56a8,8,0,0,1,16,0V85.8L60.25,60A96,96,0,0,1,224,128Z"/>',
+minus:'<path class="f" d="M224,128a8,8,0,0,1-8,8H40a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128Z"/>',
+receipt:'<path class="f" d="M72,104a8,8,0,0,1,8-8h96a8,8,0,0,1,0,16H80A8,8,0,0,1,72,104Zm8,40h96a8,8,0,0,0,0-16H80a8,8,0,0,0,0,16ZM232,56V208a8,8,0,0,1-11.58,7.15L192,200.94l-28.42,14.21a8,8,0,0,1-7.16,0L128,200.94,99.58,215.15a8,8,0,0,1-7.16,0L64,200.94,35.58,215.15A8,8,0,0,1,24,208V56A16,16,0,0,1,40,40H216A16,16,0,0,1,232,56Zm-16,0H40V195.06l20.42-10.22a8,8,0,0,1,7.16,0L96,199.06l28.42-14.22a8,8,0,0,1,7.16,0L160,199.06l28.42-14.22a8,8,0,0,1,7.16,0L216,195.06Z"/>',
+prohibit:'<path class="f" d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm88,104a87.56,87.56,0,0,1-20.41,56.28L71.72,60.4A88,88,0,0,1,216,128ZM40,128A87.56,87.56,0,0,1,60.41,71.72L184.28,195.6A88,88,0,0,1,40,128Z"/>',
+rows:'<path class="f" d="M208,136H48a16,16,0,0,0-16,16v40a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V152A16,16,0,0,0,208,136Zm0,56H48V152H208v40Zm0-144H48A16,16,0,0,0,32,64v40a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V64A16,16,0,0,0,208,48Zm0,56H48V64H208v40Z"/>',
+warning:'<path class="f" d="M236.8,188.09,149.35,36.22h0a24.76,24.76,0,0,0-42.7,0L19.2,188.09a23.51,23.51,0,0,0,0,23.72A24.35,24.35,0,0,0,40.55,224h174.9a24.35,24.35,0,0,0,21.33-12.19A23.51,23.51,0,0,0,236.8,188.09ZM222.93,203.8a8.5,8.5,0,0,1-7.48,4.2H40.55a8.5,8.5,0,0,1-7.48-4.2,7.59,7.59,0,0,1,0-7.72L120.52,44.21a8.75,8.75,0,0,1,15,0l87.45,151.87A7.59,7.59,0,0,1,222.93,203.8ZM120,144V104a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,180Z"/>',
+info:'<path class="f" d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm16-40a8,8,0,0,1-8,8,16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176ZM112,84a12,12,0,1,1,12,12A12,12,0,0,1,112,84Z"/>',
+lock:'<path class="f" d="M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Z"/>',
+check:'<path class="f" d="M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z"/>',
+checkCircle:'<path class="f" d="M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z"/>',
+notch:'<path class="f" d="M232,128a104,104,0,0,1-208,0c0-41,23.81-78.36,60.66-95.27a8,8,0,0,1,6.68,14.54C60.15,61.59,40,93.27,40,128a88,88,0,0,0,176,0c0-34.73-20.15-66.41-51.34-80.73a8,8,0,0,1,6.68-14.54C208.19,49.64,232,87,232,128Z"/>'
+};
+const ic=(n,c='i')=>`<svg class="${c}" viewBox="0 0 256 256" aria-hidden="true">${I[n]}</svg>`;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+const say=t=>{$('#log').textContent=t;};
+/* swap a panel's content and ease its height, so states never jump */
+function swap(el,html){
+  const h0=el.offsetHeight;el.innerHTML=html;
+  if(reduce.matches||!h0)return;
+  const h1=el.offsetHeight;
+  if(h0!==h1){el.style.height=h0+'px';el.offsetHeight;el.style.height=h1+'px';clearTimeout(el._t);el._t=setTimeout(()=>{el.style.height='';},300);}
+  for(const c of el.children)c.classList.add('in');
+}
+
+/* ---------- sample data: swap for the thing being deleted ---------- */
+const ITEM={name:'Atlas redesign',slug:'atlas-redesign',kind:'Project',owner:'owned by you',count:64,size:'1.2 GB',restoreBy:'Jan 17'};
+const GOES=[['receipt','Invoices','12'],['file','Files','48 · 1.2 GB'],['users','Members who lose access','3']];
+const STAYS=[['lock','Billing history','Kept']];
+const BLOCKERS=[['INV-2041 · Acme Cloud Ltd.','$12,400.00'],['INV-2038 · Northwind Traders','$5,000.00']];
+const STEPS=[['Invoices removed','invoices',12,'Removing invoices'],['Files removed','files',48,'Removing files'],['Members notified','members',3,'Telling members']];
+
+let mode='restorable',state='review',typed='',step=0,done=0,timer; /* review | deleting | deleted */
+const hd=$('#hd'),panel=$('#panel'),ft=$('#ft');
+const head=()=>`<div class="sec rw"><span class="who blue">${ic('rows')}</span><div class="gr"><span class="t">${ITEM.name}</span><span class="s">${state==='deleted'?'Deleted just now · by you':`${ITEM.kind} · ${ITEM.owner}`}</span></div><div class="val num"><span class="t">${ITEM.count} items</span><span class="s">${ITEM.size}</span></div></div>`;
+const note=(tone,icon,t,s)=>`<div class="sec rw"><span class="tile ${tone}">${ic(icon)}</span><div class="gr nt"><b>${t}</b><span class="s">${s}</span></div></div>`;
+const pill=(tone,icon,t)=>`<span class="pill ${tone}">${icon?ic(icon):'<i class="dt"></i>'}${t}</span>`;
+const match=()=>typed.trim().toLowerCase()===ITEM.slug;
+
+function render(focus){
+  let title='Delete project',pl,body,foot;
+  if(state==='deleted'){
+    title='Project deleted';pl=pill('green','check','Deleted');
+    body=head()+`<div class="sec stack"><div class="lb"><b>What happened</b><span class="num">3 of 3 done</span></div><div class="segs"><i class="on" style="--c:var(--green)"></i><i class="on" style="--c:var(--green)"></i><i class="on" style="--c:var(--green)"></i></div>
+      <ul class="rows">${STEPS.map(s=>`<li class="fr">${ic('checkCircle','i ok')}<span>${s[2]} ${s[1]} ${s[1]==='members'?'notified':'removed'}</span></li>`).join('')}</ul></div>`
+      +(mode==='permanent'?note('red','warning','This was permanent','Nothing here can be restored.'):note('blue','restore',`Restore it any time before ${ITEM.restoreBy}`,'Settings → Deleted projects.'));
+    foot=mode==='permanent'?`<button class="btn primary" data-act="done">Done</button>`:`<button class="btn secondary" data-act="undo">Undo</button><button class="btn primary" data-act="done">Done</button>`;
+  } else if(state==='deleting'){
+    title='Deleting project';pl=pill('amber','','Deleting');
+    body=head()+`<div class="sec stack"><div class="lb"><b id="pl">Removing invoices</b><span class="num" id="pc"></span></div><div class="track" role="progressbar" aria-label="Delete progress" aria-valuemin="0" aria-valuemax="100"><i id="pb" style="--c:var(--amber)"></i></div>
+      <ul class="rows" id="steps">${STEPS.map((s,i)=>`<li class="fr mu" data-i="${i}">${ic('minus','i no')}<span>${s[3]}</span><b class="num">—</b></li>`).join('')}</ul></div>`
+      +note('blue','info','Safe to close this window',mode==='permanent'?'It keeps going in the background.':'It keeps going, and you can still restore it.');
+    foot=`<button class="btn secondary" disabled>Cancel</button><button class="btn danger busy" aria-disabled="true">${ic('notch','i spin')}Deleting</button>`;
+  } else if(mode==='blocked'){
+    pl=pill('amber','prohibit','Blocked');
+    body=head()+`<div class="sec stack"><div class="lb"><b>What is in the way</b><span class="num">${BLOCKERS.length} of 12 invoices</span></div><ul class="rows">${BLOCKERS.map(b=>`<li class="fr">${ic('receipt','i wr')}<span>${b[0]}</span><b class="num">${b[1]}</b></li>`).join('')}</ul></div>`
+      +note('amber','prohibit',`${BLOCKERS.length} invoices are still unpaid`,'Collect or void them, then delete the project.');
+    foot=`<button class="btn secondary" data-act="cancel">Close</button><button class="btn primary" data-act="invoices">View invoices</button>`;
+  } else {
+    const perm=mode==='permanent';
+    pl=perm?pill('red','','Permanent'):pill('blue','restore','Restorable 30 days');
+    body=head()+`<div class="sec stack"><div class="lb"><b>What gets deleted</b><span class="num">${ITEM.count} items</span></div><ul class="rows">${GOES.map(g=>`<li class="fr">${ic(g[0])}<span>${g[1]}</span><b class="num">${g[2]}</b></li>`).join('')}${STAYS.map(g=>`<li class="fr mu">${ic(g[0])}<span>${g[1]}</span><b>${g[2]}</b></li>`).join('')}</ul></div>`
+      +(perm?`<div class="sec confirm"><label for="cf">Type <b>${ITEM.slug}</b> to confirm</label><div class="inp${match()?' ok':''}" id="inp"><input id="cf" value="${esc(typed)}" placeholder="${ITEM.slug}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="cfn">${ic('checkCircle')}</div></div>`
+        +note('red','warning','This can’t be undone','<span id="cfn">Everything above is removed right away.</span>')
+        :note('blue','restore',`You can restore it until ${ITEM.restoreBy}`,'After that it is removed for good.'));
+    foot=`<button class="btn secondary" data-act="cancel">Cancel</button><button class="btn danger" data-act="delete" id="del"${perm&&!match()?' disabled':''}>${perm?'Delete forever':'Delete project'}</button>`;
+  }
+  hd.innerHTML=`<h2>${title}</h2>${pl}`;swap(panel,body);ft.innerHTML=foot;
+  if(focus==='end')ft.querySelector('.btn:last-child')?.focus();
+  if(focus==='input')$('#cf')?.focus();
+}
+
+function run(){
+  state='deleting';step=0;done=0;render();say('');
+  const total=STEPS.reduce((a,s)=>a+s[2],0);let n=0;
+  const mark=()=>{const li=$(`#steps [data-i="${step}"]`);if(!li)return;li.className='fr now';li.querySelector('.i').outerHTML=ic('notch','i spin wr');};
+  mark();
+  /* demo: your delete job reports progress here */
+  timer=setInterval(()=>{
+    const s=STEPS[step];done+=Math.max(1,Math.round(s[2]/8));n+=Math.max(1,Math.round(s[2]/8));
+    if(done>=s[2]){
+      n-=done-s[2];done=0;const li=$(`#steps [data-i="${step}"]`);li.className='fr';li.querySelector('.i').outerHTML=ic('checkCircle','i ok pop');li.querySelector('span').textContent=s[0];li.querySelector('b').textContent=s[2];
+      step++;if(step<STEPS.length)mark();
+    } else {$(`#steps [data-i="${step}"] b`).textContent=`${done} of ${s[2]}`;}
+    const pct=Math.min(100,Math.round(n/total*100));$('#pb').style.setProperty('--w',pct+'%');$('#pc').textContent=pct+'%';
+    $('#pl').textContent=step<STEPS.length?STEPS[step][3]:'Finishing';
+    if(step>=STEPS.length){clearInterval(timer);setTimeout(()=>{state='deleted';render('end');say(mode==='permanent'?`${ITEM.name} is gone for good.`:`${ITEM.name} deleted. You can restore it until ${ITEM.restoreBy}.`);},reduce.matches?0:350);}
+  },reduce.matches?60:170);
+}
+
+$('#card').addEventListener('click',e=>{
+  const act=e.target.closest('[data-act]')?.dataset.act;if(!act)return;
+  if(act==='delete')run();
+  else if(act==='cancel')say('Cancelled. Nothing was deleted.');
+  else if(act==='invoices')say('View invoices: open the two unpaid invoices here.');
+  else if(act==='undo'){state='review';typed='';render('end');say(`${ITEM.name} is back, with all ${ITEM.count} items.`);}
+  else if(act==='done'){state='review';typed='';render();say('Done: close the card here.');}
+});
+$('#card').addEventListener('input',e=>{
+  if(e.target.id!=='cf')return;typed=e.target.value;
+  $('#inp').classList.toggle('ok',match());$('#del').disabled=!match();
+});
+$('#card').addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&e.target.id==='cf'){
+    if(match())run();
+    else{const i=$('#inp');i.classList.remove('shake');i.offsetWidth;i.classList.add('shake');say(`Type ${ITEM.slug} exactly to confirm.`);}
+  }
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&state==='review')say('Cancelled. Nothing was deleted.');});
+for(const b of document.querySelectorAll('[data-mode]'))b.addEventListener('click',()=>{
+  if(state==='deleting')return;
+  mode=b.dataset.mode;state='review';typed='';
+  for(const x of document.querySelectorAll('[data-mode]'))x.setAttribute('aria-pressed',x===b);
+  render(mode==='permanent'?'input':null);say('');
+});
+render();
+}
+</script>
+</body>
+</html>

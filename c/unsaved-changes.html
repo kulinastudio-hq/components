@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Unsaved changes prototype</title>
+<meta name="claude:search" content="A working prototype of an unsaved changes card. It lists every edit as old value to new value, lets you undo one change or discard them all, blocks saving while a field is invalid, handles a teammate editing the same setting, and saves with progress and undo. Similar to save bars in Shopify, Stripe and Linear settings.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--accent:#fff;--on-accent:#111;--accent-h:color-mix(in oklab,var(--accent) 90%,#000);--page:#08090A;--canvas:#0D0E10;--surface:#161719;--raised:#212326;--hover:#2A2C30;--active:#33363A;--line:rgb(255 255 255/.1);--div:rgb(255 255 255/.07);--hair:1px;--mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,monospace;--ring:rgb(255 255 255/.09);--ring2:rgb(255 255 255/.16);--t1:#F4F5F7;--t2:#94979C;--t3:#85888D;--t4:#5E6065;--strong:#C4C6CA;--red:#F4858A;--redbg:#3B1C1D;--redbg2:#4A2325;--green:#44C77E;--greenbg:#152C1E;--amber:#D89F3C;--amberbg:#302413;--blue:#83ABF3;--bluebg:#19263F;--purple:#B896F3;--purplebg:#2A203B;--out:cubic-bezier(.22,1,.36,1);--pop:cubic-bezier(.24,1.34,.38,1)}
+@media (min-resolution:2dppx){:root{--hair:.5px}}
+body{margin:0;background:var(--page);color:var(--t1);font:14px/20px Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none;overflow-x:clip}
+*{box-sizing:border-box;min-width:0}
+b,strong{font-weight:500}
+button,input{font:inherit;color:inherit;letter-spacing:inherit}
+button{-webkit-tap-highlight-color:transparent}
+.num{font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid rgb(255 255 255/.55);outline-offset:2px}
+svg.i{width:16px;height:16px;flex:none;display:block;fill:none;stroke:currentColor;stroke-width:16;stroke-linecap:round;stroke-linejoin:round}
+svg.i .f{fill:currentColor;stroke:none}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-property:opacity,background-color,color,box-shadow!important;transition-delay:0s!important}}
+</style>
+<!--lib-embed--><script>{const h=location.hash,r=document.documentElement,set=(a,o)=>{r.style.setProperty('--accent',a);r.style.setProperty('--on-accent',o)};if(h.startsWith('#embed')){r.classList.add('embed');const m=h.match(/#embed-([0-9a-f]{6})-([0-9a-f]{6})/i);if(m)set('#'+m[1],'#'+m[2]);addEventListener('message',e=>{if(e.source===parent&&e.data&&e.data.libAccent)set(...e.data.libAccent)})}}</script><style>.embed main>header{display:none}.embed main{padding:24px 20px 40px!important}</style><!--/lib-embed-->
+</head>
+<body>
+
+<style>
+main{max-width:860px;margin:0 auto;padding:48px 24px 120px}
+header h1{margin:0;font-size:32px;line-height:1.1;font-weight:500;letter-spacing:-.02em}
+header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-width:68ch}
+.try{display:flex;flex-wrap:wrap;gap:8px 18px;margin:16px 0 32px;color:var(--t2)}
+.try span{display:inline-flex;align-items:center;gap:6px}
+.kbd{display:inline-block;min-width:20px;height:18px;padding:0 5px;border-radius:6px;background:var(--active);font:500 12px/18px var(--mono);color:var(--t2);text-align:center;flex:none}
+@media (pointer:coarse){.try .k{display:none}}
+.demo{display:flex;flex-direction:column;align-items:center;gap:16px}
+.ctl{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.fld{width:100%;max-width:404px;height:40px;padding:0 16px;border:0;outline:0;border-radius:999px;background:var(--raised);color:var(--t1);font:12px var(--mono);transition:box-shadow .15s ease}
+.fld::placeholder{color:var(--t2)}
+.fld:focus{box-shadow:inset 0 0 0 1px var(--t2),0 0 0 3px rgb(255 255 255/.08)}
+@media (pointer:coarse){.fld{font-size:16px}}
+.log{min-height:20px;margin:0;color:var(--t3);font-size:12px;text-align:center}
+</style>
+<style>
+.card{width:100%;max-width:404px;display:flex;flex-direction:column;gap:14px;padding:20px 4px 4px;background:var(--canvas);border-radius:28px;box-shadow:inset 0 0 0 1px var(--ring)}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:22px;padding:0 16px}
+.hd h2{margin:0;font-size:16px;line-height:20px;font-weight:500;letter-spacing:-.011em}
+.meta{display:inline-flex;align-items:center;gap:6px;color:var(--t2);font-size:12px;line-height:16px;white-space:nowrap}
+.panel{background:var(--surface);border-radius:24px;padding:4px 16px}
+.sec{padding:14px 0;border-bottom:var(--hair) solid var(--div)}
+.sec:last-child{border-bottom:0}
+.rw{display:flex;align-items:center;gap:12px}
+.gr{flex:1;display:flex;flex-direction:column;gap:3px}
+.t{font-size:16px;line-height:20px;font-weight:500;letter-spacing:-.011em}
+.s{color:var(--t2);font-size:12px;line-height:16px}
+.lb{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;line-height:16px}
+.lb b{font-weight:500}
+.lb span{color:var(--t2);text-align:right}
+.nt b{display:block;font-size:14px;line-height:18px;font-weight:500}
+.pill{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px 0 7px;border-radius:999px;background:var(--raised);color:var(--t2);font-size:12px;font-weight:500;white-space:nowrap}
+.pill .i{width:12px;height:12px}
+.pill .dt{width:6px;height:6px;border-radius:50%;background:currentColor}
+.tile{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex:none;background:var(--raised);color:var(--t2)}
+.green{background:var(--greenbg);color:var(--green)}
+.amber{background:var(--amberbg);color:var(--amber)}
+.red{background:var(--redbg);color:var(--red)}
+.blue{background:var(--bluebg);color:var(--blue)}
+.coin{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:14px;line-height:1;font-weight:500;color:#111;background:var(--c,var(--strong))}
+.coin.sm{width:16px;height:16px;font-size:10px}
+.ft{display:flex;gap:8px;padding:2px 4px 4px}
+.btn{position:relative;flex:1;height:44px;padding:0 18px;border:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out,scale .1s ease-out}
+.btn:active{scale:.97}
+.primary{background:var(--accent);color:var(--on-accent)}
+.primary:hover{background:var(--accent-h)}
+.secondary{background:var(--raised);color:var(--t1)}
+.secondary:hover{background:var(--hover)}
+.ghost{background:none;color:var(--t2)}
+.ghost:hover{background:var(--raised);color:var(--t1)}
+.danger{background:var(--redbg);color:var(--red)}
+.danger:hover{background:var(--redbg2)}
+.btn:disabled{background:var(--raised);color:var(--t4);pointer-events:none}
+.chipb{position:relative;height:32px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
+.chipb::before{content:"";position:absolute;inset:-4px 0}
+.chipb:hover,.chipb[aria-pressed=true],.chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}
+.chipb .i{width:14px;height:14px}
+.spin{animation:w3-spin .9s linear infinite}
+@keyframes w3-spin{to{rotate:360deg}}
+.who{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--raised);color:var(--t2);font-size:12px;line-height:1;font-weight:500}
+.val{display:flex;flex-direction:column;align-items:flex-end;gap:3px;text-align:right}
+.segs{display:flex;gap:3px}
+.segs i{flex:1;height:8px;border-radius:4px;background:var(--raised);transition:background-color .2s ease-out}
+.segs i.on{background:var(--c)}
+.dot{width:14px;height:14px;margin:1px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1.5px var(--line)}
+.panel{overflow:hidden;transition:height .28s var(--out)}
+.in{animation:lib-in .26s var(--out) both}
+@keyframes lib-in{from{opacity:0;translate:0 4px;filter:blur(2px)}}
+.rows{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;list-style:none}
+.fr{display:flex;align-items:center;gap:8px;font-size:14px;line-height:18px}
+.fr>span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fr>b{font-weight:500;white-space:nowrap}
+.fr time,.fr .mono{font:12px var(--mono);color:var(--t2);white-space:nowrap}
+.fr.mu,.fr.mu>b{color:var(--t2)}
+.fr .i{color:var(--t2)}
+.fr .ok{color:var(--green)}.fr .go{color:var(--blue)}.fr .wr{color:var(--amber)}.fr .er{color:var(--red)}.fr .no{color:var(--t4)}
+.fr.now{font-weight:500}
+.stack{display:flex;flex-direction:column;gap:10px}
+.track{height:8px;border-radius:4px;background:var(--raised);overflow:hidden}
+.track i{display:block;height:100%;min-width:8px;border-radius:4px;background:var(--c,var(--blue));width:var(--w,0%);transition:width .35s var(--out),background-color .25s ease-out}
+.tile,.pill{transition:background-color .25s ease-out,color .25s ease-out}
+.pop{animation:lib-pop .32s var(--pop) both}
+@keyframes lib-pop{from{scale:.6;opacity:0}}
+.av{width:34px;height:34px;border-radius:50%;flex:none;object-fit:cover;box-shadow:0 0 0 var(--hair) var(--ring)}
+.ib{position:relative;width:28px;height:28px;margin:-5px -6px -5px 0;border:0;border-radius:999px;background:none;color:var(--t2);display:grid;place-items:center;flex:none;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out,scale .1s ease-out}
+.ib::before{content:"";position:absolute;inset:-6px}
+.ib:hover{background:var(--raised);color:var(--t1)}
+.ib:active{scale:.94}
+.chipb[aria-pressed=true]{background:var(--active);color:var(--t1)}
+.btn.busy{pointer-events:none}
+.lb .bad{color:var(--red)}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,404px));gap:16px;align-items:start;justify-content:center;width:100%}
+@media (max-width:820px){.duo{grid-template-columns:minmax(0,404px)}}
+.who.pen{background:var(--raised);color:var(--t2)}
+.field{display:flex;flex-direction:column;gap:8px}
+.field>label,.field>span{color:var(--t2);font-size:12px;line-height:16px}
+.field input{width:100%;height:44px;padding:0 14px;border:0;outline:0;border-radius:14px;background:var(--raised);color:var(--t1);font-size:14px;box-shadow:inset 0 0 0 var(--hair) var(--div);transition:box-shadow .15s ease-out}
+.field input:focus{box-shadow:inset 0 0 0 1px var(--t2)}
+.field input[aria-invalid=true]{box-shadow:inset 0 0 0 1px var(--red)}
+@media (pointer:coarse){.field input{font-size:16px}}
+.sg{position:relative;display:flex;gap:2px;padding:3px;border-radius:999px;background:var(--canvas)}
+.sg button{position:relative;z-index:1;flex:1;height:36px;border:0;border-radius:999px;background:none;color:var(--t2);font-size:14px;font-weight:500;cursor:pointer;transition:color .2s ease-out}
+.sg button:hover{color:var(--t1)}
+.sg button[aria-checked=true]{color:var(--on-accent)}
+.sg .knob{position:absolute;z-index:0;top:3px;bottom:3px;left:0;border-radius:999px;background:var(--accent);transition:translate .26s var(--out),width .26s var(--out)}
+.card[aria-busy=true] .field{opacity:.5;pointer-events:none}
+.field{transition:opacity .2s ease-out}
+.chgs{display:flex;flex-direction:column;gap:14px;margin:0;padding:0;list-style:none}
+.chg{display:flex;flex-direction:column;gap:4px}
+.vals{display:flex;align-items:center;gap:8px;font-size:14px;line-height:18px;min-height:18px}
+.vals s{color:var(--t2);white-space:nowrap}
+.vals>.i{width:14px;height:14px;color:var(--t2)}
+.vals b{flex:1;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vals b.bad,.chg .err{color:var(--red)}
+.chg .err{font-size:12px;line-height:16px}
+.vals .ok{color:var(--green)}.vals .go{color:var(--blue)}.vals .no{color:var(--t4)}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{display:flex;align-items:center;gap:10px;width:100%;height:44px;padding:0 12px 0 10px;border:0;border-radius:14px;background:var(--raised);box-shadow:inset 0 0 0 var(--hair) var(--div);text-align:left;font-size:14px;cursor:pointer;transition:box-shadow .15s ease-out,background-color .15s ease-out}
+.opt:hover{background:var(--hover)}
+.opt[aria-checked=true]{box-shadow:inset 0 0 0 1.5px var(--t1)}
+.opt img{width:24px;height:24px;border-radius:50%;object-fit:cover}
+.opt span{flex:1}
+.opt b{font-weight:500}
+.opt i{width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--t4);transition:box-shadow .2s var(--out)}
+.opt[aria-checked=true] i{box-shadow:inset 0 0 0 5px var(--t1)}
+.empty{display:flex;flex-direction:column;align-items:center;gap:12px;padding:56px 0;text-align:center}
+.empty b{display:block;font-size:14px;line-height:18px;font-weight:500}
+</style>
+<main>
+<header>
+  <h1>Unsaved changes</h1>
+  <p>A save card that lists every edit as old value to new value before you commit. You can undo one change, it won’t save an invalid field, and it tells you when a teammate changed the same setting. Everything below works.</p>
+  <div class="try">
+    <span>Edit any setting on the left and watch the list update</span>
+    <span>Clear the workspace name to see what blocks a save</span>
+    <span>Press Maya edits the currency to get a conflict</span>
+    <span class="k"><kbd class="kbd">⌘S</kbd> saves</span>
+  </div>
+</header>
+<div class="demo">
+  <div class="ctl">
+    <button class="chipb" id="maya">Maya edits the currency</button>
+    <button class="chipb" id="restart">Restart</button>
+  </div>
+  <div class="duo">
+    <section class="card" id="formCard" aria-label="Workspace settings"><div class="hd"><h2>Workspace settings</h2><span class="meta">Sample form</span></div><div class="panel" id="form"></div></section>
+    <section class="card" id="card" aria-label="Unsaved changes"><div class="hd" id="hd"></div><div class="panel" id="panel"></div><div class="ft" id="ft"></div></section>
+  </div>
+  <p class="log" id="log" aria-live="polite"></p>
+</div>
+</main>
+
+<script>
+{
+const I={
+pencil:'<path class="f" d="M227.31,73.37,182.63,28.68a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31L227.31,96a16,16,0,0,0,0-22.63ZM92.69,208H48V163.31l88-88L180.69,120ZM192,108.68,147.31,64l24-24L216,84.68Z"/>',
+users:'<path class="f" d="M117.25,157.92a60,60,0,1,0-66.5,0A95.83,95.83,0,0,0,3.53,195.63a8,8,0,1,0,13.4,8.74,80,80,0,0,1,134.14,0,8,8,0,0,0,13.4-8.74A95.83,95.83,0,0,0,117.25,157.92ZM40,108a44,44,0,1,1,44,44A44.05,44.05,0,0,1,40,108Zm210.14,98.7a8,8,0,0,1-11.07-2.33A79.83,79.83,0,0,0,172,168a8,8,0,0,1,0-16,44,44,0,1,0-16.34-84.87,8,8,0,1,1-5.94-14.85,60,60,0,0,1,55.53,105.64,95.83,95.83,0,0,1,47.22,37.71A8,8,0,0,1,250.14,206.7Z"/>',
+arrowRight:'<path class="f" d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"/>',
+undo:'<path class="f" d="M232,144a64.07,64.07,0,0,1-64,64H80a8,8,0,0,1,0-16h88a48,48,0,0,0,0-96H51.31l34.35,34.34a8,8,0,0,1-11.32,11.32l-48-48a8,8,0,0,1,0-11.32l48-48A8,8,0,0,1,85.66,45.66L51.31,80H168A64.07,64.07,0,0,1,232,144Z"/>',
+minus:'<path class="f" d="M224,128a8,8,0,0,1-8,8H40a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128Z"/>',
+warningCircle:'<path class="f" d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm-8-80V80a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,172Z"/>',
+info:'<path class="f" d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm16-40a8,8,0,0,1-8,8,16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176ZM112,84a12,12,0,1,1,12,12A12,12,0,0,1,112,84Z"/>',
+check:'<path class="f" d="M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z"/>',
+checkCircle:'<path class="f" d="M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z"/>',
+shield:'<path class="f" d="M208,40H48A16,16,0,0,0,32,56v56c0,52.72,25.52,84.67,46.93,102.19,23.06,18.86,46,25.26,47,25.53a8,8,0,0,0,4.2,0c1-.27,23.91-6.67,47-25.53C198.48,196.67,224,164.72,224,112V56A16,16,0,0,0,208,40Zm0,72c0,37.07-13.66,67.16-40.6,89.42A129.3,129.3,0,0,1,128,223.62a128.25,128.25,0,0,1-38.92-21.81C61.82,179.51,48,149.3,48,112l0-56,160,0ZM82.34,141.66a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32l-56,56a8,8,0,0,1-11.32,0Z"/>',
+notch:'<path class="f" d="M232,128a104,104,0,0,1-208,0c0-41,23.81-78.36,60.66-95.27a8,8,0,0,1,6.68,14.54C60.15,61.59,40,93.27,40,128a88,88,0,0,0,176,0c0-34.73-20.15-66.41-51.34-80.73a8,8,0,0,1,6.68-14.54C208.19,49.64,232,87,232,128Z"/>'
+};
+const ic=(n,c='i')=>`<svg class="${c}" viewBox="0 0 256 256" aria-hidden="true">${I[n]}</svg>`;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const AV={aisha:"data:image/webp;base64,UklGRoAEAABXRUJQVlA4IHQEAADQFgCdASpQAFAAPpE+mkmloyIhKlQLwLASCUAYVneyStfBCoqtXgZKhaNjV32A1/wEMWeRN8WE7/S5NGkaYOyn7cVy0nCN51qTiMO0W74rlwjpP5oMhcb1lhOi3IxYCcbzV6xJ4+tdkDKtqvQxhv7kGb5ejLe3/78RbbaPoz2o2vjNeFJurSpGpSbW0C/F9MYioTrcw7KZXpqIM68oJv8mHrairrdcw6k/7x54RS3vxOy61TU5TxlUHdkhYQu1qAD+959c6MhGnBRXjwDiwYokmIDfahdWXGOH/VujDXY29PtQqlQMcbAK8WUJkr8CIsL0Op9bo2gFc5Af++P/d3DuXWww6rnXZ1j6mLiauu59OeH5TL1KQ/Lv+962LcHZ2WM4GWfAULx9q0JPxMqu53plnZMycRA4QH30IlQoCdIPRuT7SiRS4xvf8QzVMG61gLHsu28UI1akD6g8fbxVsu1f8CRQ5SQrIihvBEYPt6bO05FaWlFLzfcNATfdn9kJrE3wf9Z0yWuhu6elOJXUT1Ia9jQ3K44LAEVWKILZNbYj32hxWouBzSlUpyYzVWZpNKXRcXLMnpJW+ZQc7HO/cXmjBGDWQu9NeWZ8i7fJn9oipOGE0cQxNkV9FXJytM151scu0EqmKBmbqdyujGyrjdQWVY7ZNyj7hhdBiWien2D0oT6580DdFCZv52b+6f3O4DInNmoZ752MF8NWKi6ue+61i9rWMhtnE41WsUJqr3bRcFfH/D4rIGYZrix/Bpf9GIp6LVy8a6yEw7MEtqqLRu+C/CXqFk5PqXRN5a+b+fhyElGxkWhzve0ER3jTWco5AEiaE2yG0Xzh6kpBcyumNKUnPbvLAZxBXQf23rGCUr5xlkJxPefngvCNUNa4jxpAO1h6Cm1B+GsT0D0n383dSI1m8Umn8axny2oIA2MDADSz+8IrR1ei5WHIX7Ji0QaYGKR4F6+YtcZ8FobqhO4z/gHLAQllI2erlwKRl2WYXfhP+6rbH+2DC3iYc49g2DHRl3vfdEKhBHgHWGPXlZgfwPYJzle7VxtLnTMLflS/rxeVnNLMxjm9Vlo5BNQs2grLg6dB59CqwY1BqRtgLa7zPrTYXnpHBU0FUUrnM1GgPb0iiHiHQDGQ3UNHMJuO1Uwt7YINiZ+l00WOKm8Ki1W8KE0XiS+VBP0Sb9XnO1aAgS3nTFsvxXn+i0rJ1toaNRjiGFxXrWMzcyxFRWoxrBRklgx5nB8Fk4xMdU1qtNmVTGl+60AVSYDeAwB0+FL00DGd67JCCRTnBsuBDIMEBgyZ5tXh2QPe9BDeKo+TKNVerD7c/PQU7dFXYt3//8dt9Sb92yTZ09OduNC6yqyWuIleGlMUx9U8S5Lwq2KeZZ+TpkDliTGN8RwjuRe0dGcnFwiEnzgM8+prW8pUnb7otgANjccCK34lyeNDbVCHz4edT39FyAVL7W82KmrzIGRNoFkZDhBEHt9+4xBVvTYSp0CGAxb6HIaeyf0zquo8jQSXaeV2xyd+AAA=",marco:"data:image/webp;base64,UklGRvQDAABXRUJQVlA4IOgDAACQFACdASpQAFAAPpE8mUgloyKlr1aqcLASCUAYGpAaGBen4Usd6hMyfsRH53j2DzFU+Czjk38A89t1Lk1/mFja5vnKVVwzFf+Z/ldAe8KVE9oenow/zDqUSut8rGCcoOMkaYJanDTYR/Db9nA15kvrMxtQxUIu/UPoKxX81KkDVxIM4iaTIy4kZhuyqzp1r+biKkU6o0wWkSDfaWNt1HcdI8584KPspL4k7MdkAADgXIvCdR961aHsOX6+S1iWzicbfyx1sO0uW5vwoxeJdIWDwY206FA49J0ioyXRs8ZGfu+mDeotZ1euQ64nuRiWHMTNnEB3ewBffYLob4x10F0OBJvLlhAzsuliTpGX0rhf6kXQxcnHMfsUC8zvi9/jado/HPPIf9CGikKXtFfnI0OFJlYuzwLR71D6oCcP6JBlhC16kKCouJwNV3MzUzbrbjk0V9JpHWAubl7mYZiN+Ihgo0/laiH1Lfk1jLKF7zVgOIr2ljfMc7EerFun5mjywRgnvXPkvTKx6v22Bcg8qmlrQ3ado8ZX9sAYcQKPRiXM8zl440DbX9Caq/AWKme/a3sEzTzKQO9XWSD9PrBvp4uGR+YbR0iODskkurPJPaG5T8R6veZcwz8m203sCQAatxfl5JfsJkrxzcqooiOCfhsowob+YV8d+J8BbbJ6ncVLCshCj/ekTkzIDENAomWAAC49sJqEaL45Sj30IiZ6O4bzLTLNv5LpP4zZQIEIcD9uLftL1Q0uCMmAIDKs385uzSmsPkknpkWn99W19jIokj4EGR95F3oQX5lCr1wuMWsxwJjNdLoB+TihwWjlY9kSGTFqLuK2P6ChiBP228/gQx4ocZjutJc8sjvF4lPTnkOWjSmO6KW4+rmFPKu5wv34SJEHpHbQONLJrqaP+Nmzx/C7DyyXLF/Bb0O5BcThNT7xk2ZGQfDzQrqCGIwjZ21mqu4SdNBcBV6x9cc+sPY7mRMaiHtGxVANYX7e7/s1jDOa8+qAtCsPTBBG7zGwGiNlzjWbclNmO+b7JyTd8RZwZGI4PuseuA8aAbDNnIE3k4nnqBlb7GbbEUJjkRinhvk+90iV+jP9R6GM90v3uAsxQsw+hs/vZqLNysPwGDhwoaVE8TVKFn32c0gZdBYlSb8LG7N84ZtCH98OXu9jTGHx+CNQY47SwLFV7I1lpnWTXtQq8WOVEpAPV6agWj7WRcO37AUAezl/KZZoJmvR/XjGneWJMxXdAj+l01hn9g2XRqASxhLm9wOFx30BCKIHkTb8fzpZ2n6bGxsML1PxkJJLU2hP05exMs9j6q3cfGTiV52Em/MC34VsAAAA"};
+const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+const say=t=>{$('#log').textContent=t;};
+/* swap a panel's content and ease its height, so states never jump */
+function swap(el,html){
+  const h0=el.offsetHeight;el.innerHTML=html;
+  if(reduce.matches||!h0)return;
+  const h1=el.offsetHeight;
+  if(h0!==h1){el.style.height=h0+'px';el.offsetHeight;el.style.height=h1+'px';clearTimeout(el._t);el._t=setTimeout(()=>{el.style.height='';},300);}
+  for(const c of el.children)c.classList.add('in');
+}
+
+/* ---------- sample data: swap for your own form and save call ---------- */
+const FIELDS=[
+  {k:'name',label:'Workspace name',fmt:v=>v},
+  {k:'currency',label:'Default currency',fmt:v=>v,opts:['USD','EUR','GBP']},
+  {k:'approvers',label:'Payout approval',fmt:v=>`${v} approver${v>1?'s':''}`,opts:[1,2]}
+];
+const START={name:'Acme',currency:'USD',approvers:1};
+const OTHER={name:'Maya Chen',first:'Maya',av:AV.aisha};
+let saved={...START},draft={...START},prev=null,conflict=null,choice='mine',phase='edit',savedKeys=[],sig='',tm;
+const form=$('#form'),hd=$('#hd'),panel=$('#panel'),ft=$('#ft'),card=$('#card');
+const F=k=>FIELDS.find(f=>f.k===k);
+const changes=()=>FIELDS.filter(f=>draft[f.k]!==saved[f.k]&&!(conflict&&conflict.k===f.k));
+const invalid=()=>!String(draft.name).trim();
+const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
+const note=(tone,icon,t,s)=>`<div class="sec rw"><span class="tile ${tone}">${ic(icon)}</span><div class="gr nt"><b>${t}</b><span class="s">${s}</span></div></div>`;
+const top=s=>`<div class="sec rw"><span class="who pen">${ic('pencil')}</span><div class="gr"><span class="t">Workspace settings</span><span class="s">${s}</span></div></div>`;
+
+/* the form */
+function drawForm(){
+  form.innerHTML=`<div class="sec field"><label for="nm">Workspace name</label><input id="nm" value="${esc(draft.name)}" autocomplete="off" aria-invalid="${invalid()}"></div>`
+   +FIELDS.filter(f=>f.opts).map(f=>`<div class="sec field"><span id="l-${f.k}">${f.label}</span><div class="sg" role="radiogroup" aria-labelledby="l-${f.k}" data-k="${f.k}"><i class="knob"></i>${f.opts.map(o=>`<button role="radio" aria-checked="${draft[f.k]===o}" data-v="${o}">${f.fmt(o)}</button>`).join('')}</div></div>`).join('');
+  knobs(true);
+}
+function knobs(instant){for(const g of form.querySelectorAll('.sg')){const on=g.querySelector('[aria-checked=true]'),k=g.querySelector('.knob');if(!on)continue;if(instant)k.style.transition='none';k.style.width=on.offsetWidth+'px';k.style.translate=`${on.offsetLeft}px 0`;if(instant){k.offsetWidth;k.style.transition='';}}}
+function syncForm(){const n=$('#nm');if(document.activeElement!==n)n.value=draft.name;n.setAttribute('aria-invalid',invalid());for(const g of form.querySelectorAll('.sg'))for(const b of g.children)if(b.dataset.v!==undefined)b.setAttribute('aria-checked',String(draft[g.dataset.k])===b.dataset.v);knobs();}
+
+const chg=(f,tail,err)=>{const nv=f.fmt(draft[f.k]),bad=f.k==='name'&&invalid();
+  return `<li class="chg" data-k="${f.k}"><span class="s">${f.label}</span><div class="vals"><s>${esc(f.fmt(saved[f.k]))}</s>${ic('arrowRight')}<b class="nv${bad?' bad':''}">${bad?'Empty':esc(nv)}</b>${tail}</div>${bad?'<span class="err">A workspace needs a name.</span>':''}</li>`;};
+const rev=f=>`<button class="ib" data-rev="${f.k}" aria-label="Undo the change to ${f.label}">${ic('undo')}</button>`;
+
+function render(focus){
+  const ch=changes(),n=ch.length+(conflict?1:0),bad=invalid();
+  const s=[phase,ch.map(f=>f.k).join(),bad,conflict?conflict.theirs:'',n].join('|');
+  /* typing only changes a value: update it in place instead of redrawing */
+  if(s===sig&&phase==='edit'){for(const f of ch){const b=panel.querySelector(`.chg[data-k="${f.k}"] .nv`);if(b)b.textContent=f.fmt(draft[f.k]);}return;}
+  sig=s;card.setAttribute('aria-busy',phase==='saving');$('#formCard').setAttribute('aria-busy',phase==='saving');
+  let title='Unsaved changes',pill,body,foot;
+  if(phase==='saved'){
+    title='Changes saved';pill=`<span class="pill green">${ic('check')}Saved</span>`;
+    body=top('Saved just now')+`<div class="sec stack"><div class="lb"><b>What changed</b><span class="num">${savedKeys.length} of ${savedKeys.length} saved</span></div><ul class="chgs">${savedKeys.map(k=>`<li class="chg"><span class="s">${F(k).label}</span><div class="vals"><s>${esc(F(k).fmt(prev[k]))}</s>${ic('arrowRight')}<b>${esc(F(k).fmt(saved[k]))}</b>${ic('checkCircle','i ok')}</div></li>`).join('')}</ul></div>`
+      +note('green','shield',savedKeys.length===1?'Your change is live':`All ${savedKeys.length} changes are live`,'You can undo them for the next 10 minutes.');
+    foot=`<button class="btn secondary" data-act="undo">Undo</button><button class="btn primary" data-act="done">Done</button>`;
+  } else if(!n){
+    pill=`<span class="pill">${ic('check')}Up to date</span>`;
+    body=`<div class="sec empty"><span class="tile">${ic('pencil')}</span><div><b>No unsaved changes</b><span class="s">Edit a setting and it shows up here.</span></div></div>`;
+    foot=`<button class="btn secondary" disabled>Discard</button><button class="btn primary" disabled>Save</button>`;
+  } else if(phase==='saving'){
+    title='Saving changes';pill=`<span class="pill blue"><i class="dt"></i>Saving</span>`;
+    body=top('Edited just now')+`<div class="sec stack"><div class="lb"><b>What changed</b><span class="num" id="svc">0 of ${ch.length} saved</span></div><ul class="chgs">${ch.map(f=>chg(f,ic('minus','i no'))).join('')}</ul></div>`+note('blue','info','Almost there','Don’t close this page until it finishes.');
+    foot=`<button class="btn secondary" disabled>Discard</button><button class="btn primary busy" aria-disabled="true">${ic('notch','i spin')}Saving</button>`;
+  } else if(conflict){
+    const f=F(conflict.k);
+    pill=`<span class="pill amber">${ic('users')}Edited by ${OTHER.first}</span>`;
+    body=top(`${OTHER.name} saved just now`)+`<div class="sec stack"><div class="lb"><b>${f.label}</b><span>Was ${esc(f.fmt(conflict.base))}</span></div><div class="opts" role="radiogroup" aria-label="${f.label}">
+      <button class="opt" role="radio" aria-checked="${choice==='mine'}" data-choice="mine"><img src="${AV.marco}" alt=""><span>Your change</span><b>${esc(f.fmt(draft[f.k]))}</b><i></i></button>
+      <button class="opt" role="radio" aria-checked="${choice==='theirs'}" data-choice="theirs"><img src="${OTHER.av}" alt=""><span>${OTHER.name}</span><b>${esc(f.fmt(conflict.theirs))}</b><i></i></button></div></div>`
+      +(ch.length?`<div class="sec stack"><div class="lb"><b>No conflict</b><span class="num">${plural(ch.length,'field')}</span></div><ul class="chgs">${ch.map(f=>chg(f,rev(f))).join('')}</ul></div>`:'')
+      +note('amber','users',`You both changed the ${f.label.toLowerCase().replace('default ','')}`,'Pick one. The other change is dropped.');
+    foot=`<button class="btn secondary" data-act="theirs">Keep ${OTHER.first}’s</button><button class="btn primary" data-act="save" id="save"${bad?' disabled':''}>Save with ${esc(f.fmt(choice==='mine'?draft[f.k]:conflict.theirs))}</button>`;
+  } else {
+    pill=bad?`<span class="pill red"><i class="dt"></i>1 to fix</span>`:`<span class="pill amber"><i class="dt"></i><span class="num">${plural(n,'change')}</span></span>`;
+    const cur=ch.find(f=>f.k==='currency'),ap=ch.find(f=>f.k==='approvers');
+    body=top('Edited just now')+`<div class="sec stack"><div class="lb"><b>What changed</b><span class="num">${plural(n,'field')}</span></div><ul class="chgs">${ch.map(f=>chg(f,rev(f))).join('')}</ul></div>`
+      +(bad?note('red','warningCircle','Fix 1 field to save','Add a workspace name, or undo that change.')
+        :cur?note('amber','info',`${draft.currency} applies to new invoices only`,`Existing invoices keep ${saved.currency}.`)
+        :ap?note('amber','info',`Payouts will need ${plural(draft.approvers,'approval')}`,'This starts with the next payout.')
+        :note('blue','info','Nothing else is affected','Only the name changes.'));
+    foot=`<button class="btn secondary" data-act="discard">Discard</button><button class="btn primary" data-act="save" id="save"${bad?' disabled':''}>Save ${plural(n,'change')}</button>`;
+  }
+  hd.innerHTML=`<h2>${title}</h2>${pill}`;swap(panel,body);ft.innerHTML=foot;
+  if(focus)ft.querySelector('.btn:last-child')?.focus();
+}
+
+function save(){
+  if(invalid()||phase!=='edit')return;
+  if(conflict){if(choice==='theirs')draft[conflict.k]=conflict.theirs;conflict=null;syncForm();}
+  const ch=changes();if(!ch.length){render();return;}
+  phase='saving';prev={...saved};render();say('');
+  let i=0;const rows=[...panel.querySelectorAll('.chg')];
+  const mark=()=>{const el=rows[i]?.querySelector('.vals .i:last-child');if(el)el.outerHTML=ic('notch','i spin go');};
+  mark();
+  /* demo: your save request goes here */
+  tm=setInterval(()=>{
+    rows[i].querySelector('.vals .i:last-child').outerHTML=ic('checkCircle','i ok pop');i++;$('#svc').textContent=`${i} of ${ch.length} saved`;
+    if(i<ch.length)mark();else{clearInterval(tm);setTimeout(()=>{savedKeys=ch.map(f=>f.k);saved={...draft};phase='saved';render(true);say(`Saved ${plural(savedKeys.length,'change')}.`);},reduce.matches?0:300);}
+  },reduce.matches?80:480);
+}
+
+form.addEventListener('input',e=>{if(e.target.id==='nm'){draft.name=e.target.value;if(phase==='saved')phase='edit';e.target.setAttribute('aria-invalid',invalid());render();}});
+form.addEventListener('click',e=>{const b=e.target.closest('.sg button');if(!b)return;const k=b.parentElement.dataset.k,f=F(k);draft[k]=typeof f.opts[0]==='number'?+b.dataset.v:b.dataset.v;if(phase==='saved')phase='edit';if(conflict&&conflict.k===k&&draft[k]===conflict.theirs)conflict=null;syncForm();render();});
+form.addEventListener('keydown',e=>{const b=e.target.closest('.sg button');if(!b||!['ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();const s=[...b.parentElement.querySelectorAll('button')],n=s[(s.indexOf(b)+(e.key==='ArrowRight'?1:s.length-1))%s.length];n.focus();n.click();});
+card.addEventListener('click',e=>{
+  const r=e.target.closest('[data-rev]'),o=e.target.closest('[data-choice]'),act=e.target.closest('[data-act]')?.dataset.act;
+  if(r){draft[r.dataset.rev]=saved[r.dataset.rev];syncForm();render();say(`${F(r.dataset.rev).label} is back to ${F(r.dataset.rev).fmt(saved[r.dataset.rev])}.`);return;}
+  if(o){choice=o.dataset.choice;for(const b of panel.querySelectorAll('.opt'))b.setAttribute('aria-checked',b===o);const f=F(conflict.k);$('#save').textContent=`Save with ${f.fmt(choice==='mine'?draft[f.k]:conflict.theirs)}`;return;}
+  if(act==='save')save();
+  else if(act==='discard'){draft={...saved};syncForm();render();say('Discarded. Nothing was saved.');}
+  else if(act==='theirs'){draft[conflict.k]=conflict.theirs;conflict=null;choice='mine';syncForm();render();say(`Kept ${OTHER.first}’s ${F('currency').label.toLowerCase()}.`);}
+  else if(act==='undo'){saved={...prev};draft={...prev};phase='edit';syncForm();render();say('Undone. Settings are back to how they were.');}
+  else if(act==='done'){phase='edit';render();say('Done: close the card here.');}
+});
+document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='s'){e.preventDefault();save();}});
+$('#maya').addEventListener('click',()=>{
+  if(phase==='saving')return;if(phase==='saved')phase='edit';
+  const base=saved.currency,theirs=base==='GBP'?'USD':'GBP';
+  const mine=draft.currency!==base;saved={...saved,currency:theirs};
+  if(mine&&draft.currency!==theirs){conflict={k:'currency',theirs,base};choice='mine';say(`${OTHER.name} changed the currency while you were editing.`);}
+  else{draft.currency=theirs;conflict=null;say(`${OTHER.name} changed the currency to ${theirs}. Your form is up to date.`);}
+  syncForm();render();
+});
+$('#restart').addEventListener('click',()=>{clearInterval(tm);saved={...START};draft={...START};conflict=null;phase='edit';sig='';drawForm();render();say('');});
+addEventListener('resize',()=>knobs(true));
+drawForm();
+/* open mid-edit so the card has something to show */
+draft={name:'Acme Inc.',currency:'EUR',approvers:2};drawForm();render();
+document.fonts?.ready.then(()=>knobs(true));
+}
+</script>
+</body>
+</html>

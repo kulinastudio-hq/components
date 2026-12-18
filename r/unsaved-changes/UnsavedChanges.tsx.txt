@@ -1,0 +1,197 @@
+import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import './unsaved-changes.css';
+
+/* ---------------------------------------------------------------------------
+   Unsaved changes
+   Lists every edit as old value → new value before anything is saved. Each
+   one can be undone on its own, a field that won't save says why, and if a
+   teammate saved the same field first you pick which value wins.
+
+   <UnsavedChanges />   → the card. Your form owns the values; the card draws
+                          the difference and tells you what was asked.
+   No dependencies besides React. Icons are Phosphor, inlined.
+--------------------------------------------------------------------------- */
+
+const I = {
+  pencil: '<path class="f" d="M227.31,73.37,182.63,28.68a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31L227.31,96a16,16,0,0,0,0-22.63ZM92.69,208H48V163.31l88-88L180.69,120ZM192,108.68,147.31,64l24-24L216,84.68Z"/>',
+  arrowRight: '<path class="f" d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"/>',
+  undo: '<path class="f" d="M232,144a64.07,64.07,0,0,1-64,64H80a8,8,0,0,1,0-16h88a48,48,0,0,0,0-96H51.31l34.35,34.34a8,8,0,0,1-11.32,11.32l-48-48a8,8,0,0,1,0-11.32l48-48A8,8,0,0,1,85.66,45.66L51.31,80H168A64.07,64.07,0,0,1,232,144Z"/>',
+  check: '<path class="f" d="M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z"/>',
+  checkCircle: '<path class="f" d="M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z"/>',
+  notch: '<path class="f" d="M232,128a104,104,0,0,1-208,0c0-41,23.81-78.36,60.66-95.27a8,8,0,0,1,6.68,14.54C60.15,61.59,40,93.27,40,128a88,88,0,0,0,176,0c0-34.73-20.15-66.41-51.34-80.73a8,8,0,0,1,6.68-14.54C208.19,49.64,232,87,232,128Z"/>',
+  minus: '<path class="f" d="M224,128a8,8,0,0,1-8,8H40a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128Z"/>',
+  users: '<path class="f" d="M117.25,157.92a60,60,0,1,0-66.5,0A95.83,95.83,0,0,0,3.53,195.63a8,8,0,1,0,13.4,8.74,80,80,0,0,1,134.14,0,8,8,0,0,0,13.4-8.74A95.83,95.83,0,0,0,117.25,157.92ZM40,108a44,44,0,1,1,44,44A44.05,44.05,0,0,1,40,108Zm210.14,98.7a8,8,0,0,1-11.07-2.33A79.83,79.83,0,0,0,172,168a8,8,0,0,1,0-16,44,44,0,1,0-16.34-84.87,8,8,0,1,1-5.94-14.85,60,60,0,0,1,55.53,105.64,95.83,95.83,0,0,1,47.22,37.71A8,8,0,0,1,250.14,206.7Z"/>',
+  shield: '<path class="f" d="M208,40H48A16,16,0,0,0,32,56v56c0,52.72,25.52,84.67,46.93,102.19,23.06,18.86,46,25.26,47,25.53a8,8,0,0,0,4.2,0c1-.27,23.91-6.67,47-25.53C198.48,196.67,224,164.72,224,112V56A16,16,0,0,0,208,40Zm0,72c0,37.07-13.66,67.16-40.6,89.42A129.3,129.3,0,0,1,128,223.62a128.25,128.25,0,0,1-38.92-21.81C61.82,179.51,48,149.3,48,112l0-56,160,0ZM82.34,141.66a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32l-56,56a8,8,0,0,1-11.32,0Z"/>',
+  info: '<path class="f" d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm16-40a8,8,0,0,1-8,8,16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176ZM112,84a12,12,0,1,1,12,12A12,12,0,0,1,112,84Z"/>',
+  warningCircle: '<path class="f" d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm-8-80V80a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,172Z"/>',
+} as const;
+type IconName = keyof typeof I;
+const Icon = ({ n, cls = 'i' }: { n: IconName; cls?: string }) => (
+  <svg className={cls} viewBox="0 0 256 256" aria-hidden="true" dangerouslySetInnerHTML={{ __html: I[n] }} />
+);
+
+/* Eases the panel's height whenever its content changes, from wherever it is. */
+function Panel({ k, children }: { k?: string; children: ReactNode }) {
+  const outer = useRef<HTMLDivElement>(null);
+  const inner = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const o = outer.current, i = inner.current;
+    if (!o || !i || typeof ResizeObserver === 'undefined') return;
+    const pad = o.offsetHeight - i.offsetHeight;
+    o.style.height = `${o.offsetHeight}px`;
+    const ro = new ResizeObserver(() => { o.style.height = `${i.offsetHeight + pad}px`; });
+    ro.observe(i);
+    return () => { ro.disconnect(); o.style.height = ''; };
+  }, []);
+  return <div className="panel" ref={outer}><div ref={inner}><div key={k}>{children}</div></div></div>;
+}
+
+export type Change = {
+  key: string;
+  label: string;
+  from: string;
+  to: string;
+  /** why this field can't be saved, e.g. "A workspace needs a name." */
+  error?: string;
+  /** while saving: where this field is */
+  state?: 'todo' | 'saving' | 'saved';
+};
+export type Conflict = {
+  label: string;
+  /** the value before either of you edited it */
+  was: string;
+  mine: string;
+  theirs: string;
+  /** the teammate who saved first */
+  who: string;
+  avatar: string;
+  myAvatar: string;
+};
+export type ChangeNote = { tone: 'blue' | 'amber' | 'red' | 'green'; title: string; text: string };
+export type UnsavedChangesProps = {
+  /** what is being edited, e.g. "Workspace settings" */
+  subject: string;
+  changes: Change[];
+  conflict?: Conflict;
+  choice?: 'mine' | 'theirs';
+  status: 'edit' | 'saving' | 'saved';
+  /** what saving will affect, shown under the list while editing */
+  note?: ChangeNote;
+  onSave: () => void;
+  onDiscard: () => void;
+  onRevert: (key: string) => void;
+  onChoose?: (choice: 'mine' | 'theirs') => void;
+  onKeepTheirs?: () => void;
+  onUndo?: () => void;
+  onDone?: () => void;
+  accent?: string;
+  onAccent?: string;
+};
+
+const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
+
+export function UnsavedChanges({ subject, changes, conflict, choice = 'mine', status, note, onSave, onDiscard, onRevert, onChoose, onKeepTheirs, onUndo, onDone, accent, onAccent }: UnsavedChangesProps) {
+  const vars = { ...(accent ? { '--accent': accent } : {}), ...(onAccent ? { '--on-accent': onAccent } : {}) } as CSSProperties;
+  const n = changes.length + (conflict ? 1 : 0);
+  const bad = changes.filter(c => c.error).length;
+  const canSave = status === 'edit' && n > 0 && !bad;
+  const first = conflict?.who.split(' ')[0];
+
+  /* ⌘S / Ctrl+S saves from anywhere on the page */
+  const save = useRef(onSave); save.current = onSave;
+  const ok = useRef(canSave); ok.current = canSave;
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') { e.preventDefault(); if (ok.current) save.current(); } };
+    document.addEventListener('keydown', key);
+    return () => document.removeEventListener('keydown', key);
+  }, []);
+
+  const top = (s: string) => (
+    <div className="sec rw"><span className="who pen"><Icon n="pencil" /></span><div className="gr"><span className="t">{subject}</span><span className="s">{s}</span></div></div>
+  );
+  const info = (tone: string, icon: IconName, title: string, text: string) => (
+    <div className="sec rw"><span className={`tile ${tone}`}><Icon n={icon} /></span><div className="gr nt"><b>{title}</b><span className="s">{text}</span></div></div>
+  );
+  const row = (c: Change, tail: ReactNode) => (
+    <li className="chg" key={c.key}>
+      <span className="s">{c.label}</span>
+      <div className="vals"><s>{c.from}</s><Icon n="arrowRight" /><b className={c.error ? 'nv bad' : 'nv'}>{c.error ? 'Empty' : c.to}</b>{tail}</div>
+      {c.error && <span className="err">{c.error}</span>}
+    </li>
+  );
+  const revert = (c: Change) => <button className="ib" aria-label={`Undo the change to ${c.label}`} onClick={() => onRevert(c.key)}><Icon n="undo" /></button>;
+  const mark = (c: Change) => c.state === 'saved' ? <Icon n="checkCircle" cls="i ok pop" /> : c.state === 'saving' ? <Icon n="notch" cls="i spin go" /> : <Icon n="minus" cls="i no" />;
+
+  const view = status === 'saved' ? 'saved' : !n ? 'clean' : status === 'saving' ? 'saving' : conflict ? 'conflict' : 'edit';
+  const savedCount = changes.filter(c => c.state === 'saved').length;
+
+  return (
+    <div className="usr" style={vars}>
+      <section className="card" aria-label="Unsaved changes" aria-busy={status === 'saving'}>
+        <div className="hd">
+          <h2>{view === 'saved' ? 'Changes saved' : view === 'saving' ? 'Saving changes' : 'Unsaved changes'}</h2>
+          {view === 'saved' ? <span className="pill green"><Icon n="check" />Saved</span>
+            : view === 'clean' ? <span className="pill"><Icon n="check" />Up to date</span>
+            : view === 'saving' ? <span className="pill blue"><i className="dt" />Saving</span>
+            : view === 'conflict' ? <span className="pill amber"><Icon n="users" />Edited by {first}</span>
+            : bad ? <span className="pill red"><i className="dt" />{bad} to fix</span>
+            : <span className="pill amber"><i className="dt" /><span className="num">{plural(n, 'change')}</span></span>}
+        </div>
+        <Panel k={view}>
+          {view === 'saved' ? <>
+            {top('Saved just now')}
+            <div className="sec stack in">
+              <div className="lb"><b>What changed</b><span className="num">{changes.length} of {changes.length} saved</span></div>
+              <ul className="chgs">{changes.map(c => (
+                <li className="chg" key={c.key}><span className="s">{c.label}</span><div className="vals"><s>{c.from}</s><Icon n="arrowRight" /><b>{c.to}</b><Icon n="checkCircle" cls="i ok" /></div></li>
+              ))}</ul>
+            </div>
+            {info('green', 'shield', changes.length === 1 ? 'Your change is live' : `All ${changes.length} changes are live`, 'You can undo them for the next 10 minutes.')}
+          </> : view === 'clean' ? (
+            <div className="sec empty in"><span className="tile"><Icon n="pencil" /></span><div><b>No unsaved changes</b><span className="s">Edit a setting and it shows up here.</span></div></div>
+          ) : view === 'saving' ? <>
+            {top('Edited just now')}
+            <div className="sec stack">
+              <div className="lb"><b>What changed</b><span className="num">{savedCount} of {changes.length} saved</span></div>
+              <ul className="chgs">{changes.map(c => row(c, mark(c)))}</ul>
+            </div>
+            {info('blue', 'info', 'Almost there', 'Don’t close this page until it finishes.')}
+          </> : view === 'conflict' && conflict ? <>
+            {top(`${conflict.who} saved just now`)}
+            <div className="sec stack in">
+              <div className="lb"><b>{conflict.label}</b><span>Was {conflict.was}</span></div>
+              <div className="opts" role="radiogroup" aria-label={conflict.label}>
+                <button className="opt" role="radio" aria-checked={choice === 'mine'} onClick={() => onChoose?.('mine')}><img src={conflict.myAvatar} alt="" /><span>Your change</span><b>{conflict.mine}</b><i /></button>
+                <button className="opt" role="radio" aria-checked={choice === 'theirs'} onClick={() => onChoose?.('theirs')}><img src={conflict.avatar} alt="" /><span>{conflict.who}</span><b>{conflict.theirs}</b><i /></button>
+              </div>
+            </div>
+            {changes.length > 0 && (
+              <div className="sec stack">
+                <div className="lb"><b>No conflict</b><span className="num">{plural(changes.length, 'field')}</span></div>
+                <ul className="chgs">{changes.map(c => row(c, revert(c)))}</ul>
+              </div>
+            )}
+            {info('amber', 'users', `You both changed the ${conflict.label.toLowerCase()}`, 'Pick one. The other change is dropped.')}
+          </> : <>
+            {top('Edited just now')}
+            <div className="sec stack">
+              <div className="lb"><b>What changed</b><span className="num">{plural(n, 'field')}</span></div>
+              <ul className="chgs">{changes.map(c => row(c, revert(c)))}</ul>
+            </div>
+            {bad ? info('red', 'warningCircle', `Fix ${plural(bad, 'field')} to save`, 'Fill it in, or undo that change.')
+              : note ? info(note.tone, 'info', note.title, note.text) : null}
+          </>}
+        </Panel>
+        <div className="ft">
+          {view === 'saved' ? <><button className="btn secondary" onClick={onUndo}>Undo</button><button className="btn primary" onClick={onDone}>Done</button></>
+            : view === 'clean' ? <><button className="btn secondary" disabled>Discard</button><button className="btn primary" disabled>Save</button></>
+            : view === 'saving' ? <><button className="btn secondary" disabled>Discard</button><button className="btn primary busy" aria-disabled="true"><Icon n="notch" cls="i spin" />Saving</button></>
+            : view === 'conflict' && conflict ? <><button className="btn secondary" onClick={onKeepTheirs}>Keep {first}’s</button><button className="btn primary" onClick={onSave} disabled={!canSave}>Save with {choice === 'mine' ? conflict.mine : conflict.theirs}</button></>
+            : <><button className="btn secondary" onClick={onDiscard}>Discard</button><button className="btn primary" onClick={onSave} disabled={!canSave}>Save {plural(n, 'change')}</button></>}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+export default UnsavedChanges;

@@ -1,0 +1,65 @@
+import { useRef, useState } from 'react';
+import { CsvImport, type CsvColumn } from './CsvImport';
+
+/* Sample files. Nothing is imported anywhere. */
+const FIELDS = ['Name', 'Email', 'Company', 'Phone', 'Country', 'Plan', 'Owner', 'Notes'];
+const GOOD: CsvColumn[] = [['Full name', 'Name'], ['E-mail', 'Email'], ['Company', 'Company'], ['Phone no.', 'Phone'], ['Country', 'Country'], ['Plan', 'Plan'], ['Owner', 'Owner'], ['Notes', 'Notes']].map(([source, field]) => ({ source, field }));
+const SAMPLES = {
+  unmatched: { label: 'Unmatched columns', columns: [{ source: 'Acct mgr', field: '' }, { source: 'Notes_2', field: '' }, ...GOOD.slice(0, 6)], bad: [] as { reason: string; count: number }[] },
+  rows: { label: 'Bad rows', columns: GOOD, bad: [{ reason: 'Missing email', count: 9 }, { reason: 'Duplicate email', count: 3 }] },
+  clean: { label: 'Clean file', columns: GOOD, bad: [] as { reason: string; count: number }[] },
+};
+type Sample = keyof typeof SAMPLES;
+const ROWS = 1240;
+
+export default function Example() {
+  const [sample, setSample] = useState<Sample>('unmatched');
+  const [columns, setColumns] = useState(SAMPLES.unmatched.columns);
+  const [status, setStatus] = useState<'review' | 'importing' | 'imported'>('review');
+  const [added, setAdded] = useState(0);
+  const [last, setLast] = useState('');
+  const timer = useRef<ReturnType<typeof setInterval>>();
+  const bad = SAMPLES[sample].bad;
+  const ok = ROWS - bad.reduce((a, b) => a + b.count, 0);
+
+  const load = (s: Sample) => { clearInterval(timer.current); setSample(s); setColumns(SAMPLES[s].columns); setStatus('review'); setAdded(0); setLast(''); };
+
+  /* your import job reports progress here */
+  const run = () => {
+    setStatus('importing'); setAdded(0); setLast('');
+    let n = 0;
+    const step = Math.ceil(ok / 16);
+    timer.current = setInterval(() => {
+      n = Math.min(ok, n + step); setAdded(n);
+      if (n >= ok) { clearInterval(timer.current); setTimeout(() => { setStatus('imported'); setLast(`${ok.toLocaleString('en-US')} customers added.`); }, 600); }
+    }, 150);
+  };
+
+  return (
+    <div style={{ display: 'grid', justifyItems: 'center', gap: 16, padding: 24 }}>
+      <div className="usr" style={{ display: 'flex', gap: 6 }}>
+        {(Object.keys(SAMPLES) as Sample[]).map(s => <button key={s} className="chipb" aria-pressed={sample === s} onClick={() => load(s)}>{SAMPLES[s].label}</button>)}
+      </div>
+      <CsvImport
+        key={sample}
+        file={{ name: 'customers.csv', rows: ROWS }}
+        columns={columns}
+        fields={FIELDS}
+        badRows={bad}
+        noun="customer"
+        status={status}
+        added={added}
+        // accent="#cbbcff"  ← re-theme the primary colour
+        onMap={(i, field) => { setColumns(cs => cs.map((c, j) => (j === i ? { ...c, field } : c))); setLast(field === 'skip' ? `${columns[i].source} will be skipped.` : `${columns[i].source} goes to ${field}.`); }}
+        onSkipUnmatched={() => setColumns(cs => cs.map(c => (c.field ? c : { ...c, field: 'skip' })))}
+        onImport={run}
+        onCancel={() => { clearInterval(timer.current); setStatus('review'); setAdded(0); setLast('Import cancelled. Nothing was added.'); }}
+        onUndo={() => { setStatus('review'); setAdded(0); setLast(`Undone. ${ok.toLocaleString('en-US')} customers removed.`); }}
+        onDownloadBad={() => setLast('Download: save the skipped rows as a CSV here.')}
+        onBack={() => setLast('Back: return to the upload step here.')}
+        onView={() => setLast('View customers: open the list here.')}
+      />
+      <p style={{ color: '#85888D', fontSize: 12, margin: 0, minHeight: 20 }}>{last}</p>
+    </div>
+  );
+}
