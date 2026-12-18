@@ -66,12 +66,14 @@ svg.i{width:16px;height:16px;fill:currentColor;flex:none;display:block}
 .nav{justify-self:end;display:flex;align-items:center;gap:4px}
 .lnk{height:40px;padding:0 14px;border-radius:999px;display:inline-flex;align-items:center;font-size:14px;font-weight:500;color:var(--muted);transition:background-color .15s ease,color .15s ease}
 .lnk:hover,.lnk[aria-current]{color:var(--ink);background:var(--fill)}
+.lnk{white-space:nowrap}
+@media (max-width:480px){.nav{gap:0}.lnk{padding:0 10px}#usageLnk{display:none}}
 @media (max-width:720px){.top{grid-template-columns:auto 1fr auto;padding:0 12px 0 16px}.find{width:40px;padding:0;justify-content:center;justify-self:end}.find span,.find .kbd{display:none}.logo b{display:none}}
 </style>
 <header class="top" id="top">
   <a class="logo" href="#" aria-label="Components home"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><b>Components</b></a>
   <button class="find" id="findBtn" aria-label="Search components"><svg class="i" viewBox="0 0 256 256" aria-hidden="true"><path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"/></svg><span>Search components</span><kbd class="kbd">⌘K</kbd></button>
-  <nav class="nav"><a class="lnk" href="#components" id="allLnk">Components</a><a class="lnk" href="#usage" id="usageLnk">How to use</a></nav>
+  <nav class="nav"><a class="lnk" href="#components" id="allLnk">Components</a><a class="lnk" href="#usage" id="usageLnk">How to use</a><a class="lnk" href="#changelog" id="logLnk">Changelog</a></nav>
 </header>
 <main id="view" tabindex="-1"></main>
 
@@ -630,6 +632,43 @@ code.c{font:14px var(--mono);padding:1px 6px;border-radius:6px;background:var(--
 .qp[data-open] p{opacity:1;translate:0 0}
 .wrap:has(.faq)+.foot{margin-top:96px}
 @media (max-width:880px){.faq{grid-template-columns:1fr;margin-top:80px;padding-top:40px}.faq .lede{max-width:none}.qq{font-size:16px;line-height:24px;min-height:60px}.qp p{padding-right:0}.wrap:has(.faq)+.foot{margin-top:64px}}
+/* changelog */
+.clh{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-bottom:8px}
+.clh .num{font-size:14px;color:var(--faint)}
+.clh .seg button{flex:none}
+.cld{margin:0;padding:0;list-style:none}
+.day{display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px 48px;padding:40px 0;border-top:var(--hair) solid var(--line)}
+.day:first-child{margin-top:16px}
+.dd{position:sticky;top:88px;align-self:start;display:grid;gap:2px}
+.dd time{font-size:16px;color:var(--ink)}
+.dd span{font-size:14px;color:var(--faint)}
+.dents{display:grid;gap:40px;max-width:720px}
+.ent h2{margin:12px 0 0;font-size:22px;line-height:30px;letter-spacing:-.02em}
+.ent>p{margin:8px 0 0;color:var(--muted);max-width:62ch}
+.tg{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;font-size:13px;font-weight:500;background:var(--raised);color:var(--strong);box-shadow:inset 0 0 0 1px var(--ring)}
+.tg i{width:6px;height:6px;border-radius:50%;background:currentColor}
+.tg.new{background:var(--greenbg);color:var(--green);box-shadow:none}
+.tg.gone{background:var(--redbg);color:var(--red);box-shadow:none}
+.tgs{display:flex;flex-wrap:wrap;gap:6px}
+.pts{margin:16px 0 0;padding:0;list-style:none;display:grid;gap:8px;color:var(--muted)}
+.pts li{position:relative;padding-left:20px}
+.pts li::before{content:"";position:absolute;left:4px;top:10px;width:5px;height:5px;border-radius:50%;background:var(--t4)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.chip{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px 0 14px;border-radius:999px;background:var(--fill);font-size:14px;font-weight:500;color:var(--ink);transition:background-color .15s ease,scale .16s var(--out)}
+.chip .i{width:14px;height:14px;color:var(--faint);transition:translate .2s var(--out),color .15s ease}
+.chip:active{scale:.97}
+@media (hover:hover) and (pointer:fine){.chip:hover{background:var(--fill-h)}.chip:hover .i{translate:2px 0;color:var(--ink)}}
+.chip.off{color:var(--faint);text-decoration:line-through;text-decoration-color:var(--t4);padding:0 14px}
+.cle{padding:56px 0;text-align:center;color:var(--muted);border-top:var(--hair) solid var(--line);margin-top:16px}
+@media (max-width:720px){
+  .day{grid-template-columns:1fr;gap:16px;padding:32px 0}
+  .dd{position:static;grid-auto-flow:column;justify-content:start;gap:8px;align-items:baseline}
+  .dents{gap:32px}
+  .ent h2{font-size:20px;line-height:28px}
+  .clh{flex-direction:column;align-items:stretch}
+  .clh .seg{display:flex}.clh .seg button{flex:1}
+  .chip{height:40px}
+}
 /* footer */
 .foot{margin-top:120px;border-top:var(--hair) solid var(--line)}
 .foot .wrap{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:32px;padding-top:40px;padding-bottom:48px}
@@ -1020,7 +1059,7 @@ function playCards(){
 const footer=()=>`<footer class="foot"><div class="wrap">
 <div><a class="logo" href="#"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><b>Components</b></a><p>Product components in plain HTML and React, with the interaction details already done.</p></div>
 <div><h4>Browse</h4><ul><li><a href="#components">All components</a></li>${FEAT.map(id=>byId[id]).filter(Boolean).map(c=>`<li><a href="#${c.id}">${esc(c.name)}</a></li>`).join('')}</ul></div>
-<div><h4>Resources</h4><ul><li><a href="#usage">How to use</a></li><li><a href="#" data-find>Search</a></li></ul></div>
+<div><h4>Resources</h4><ul><li><a href="#usage">How to use</a></li><li><a href="#changelog">Changelog</a></li><li><a href="#" data-find>Search</a></li></ul></div>
 <div class="cp"><span>Made by Upnishad</span><span>Inter · Phosphor icons · web3icons</span></div>
 </div></footer>`;
 
@@ -1098,6 +1137,47 @@ function usage(){
 </div></div>`;
 }
 
+/* ---------- changelog: add one entry at the top for every component or major site change ---------- */
+/* kind: 'new' (components added), 'gone' (components removed), 'site' (a change to the website itself) */
+const LOG=[
+ {date:'2026-12-19',kinds:['site'],title:'A changelog for the site',
+  body:'This page. It lists every component that went live or was taken out, and every larger change to the site, newest first.',
+  points:['Filter to see only component changes or only site changes.','Each entry links straight to the components it mentions.']},
+ {date:'2026-12-19',kinds:['new'],title:'Five AI agent components',
+  body:'For products where an agent acts on someone’s behalf: approving what it is about to do, following a run step by step, answering its questions before it starts, choosing what it can reach in other apps, and managing API keys.',
+  comps:['agent-approval','agent-run','agent-questions','connector-access','api-key']},
+ {date:'2026-12-18',kinds:['new'],title:'Five more web3 components',
+  body:'Wallet moments the first set didn’t cover: reading a signature before signing it, revoking token approvals, connecting a wallet, receiving funds and comparing bridge routes. Token and network logos come from web3icons.',
+  comps:['signature-request','approvals','connect-wallet','receive','bridge']},
+ {date:'2026-12-18',kinds:['new'],title:'Five more general components',
+  body:'Everyday product moments: deleting something safely, uploading a batch of files, reviewing edits before saving, restoring an earlier change and checking a CSV before importing it.',
+  comps:['delete-confirm','upload-queue','unsaved-changes','change-history','csv-import']},
+ {date:'2026-12-18',kinds:['gone'],title:'Sidebar taken out',
+  body:'The Sidebar component left the library for now, along with its HTML and React files.',
+  gone:['Sidebar']},
+ {date:'2026-12-18',kinds:['site','new'],title:'Components goes live',
+  body:'The library opened with 21 components, each one in HTML and React with no dependencies.',
+  points:['A home page with four components to start with, and a page with all of them.','A workbench for each component: try it live, pick an accent colour, check it at desktop, tablet and phone widths, then read or copy the HTML or React code.','Search from anywhere with ⌘K or /.','A How to use page and answers to common questions.'],
+  comps:['filter-bar','bulk-action-bar','date-range-picker','invite-people','notification-inbox','recipient-check','network-select','spend-approval','swap-review','tx-status','balance-breakdown','transactions-table','cashflow-forecast','transfer-review','payment-approval','credits-usage','cancel-flow','setup-checklist','referral-rewards','streak-goal'],
+  gone:['Sidebar']}
+];
+const KIND={new:'New components',gone:'Removed',site:'Website'};
+let lf='all';
+const lday=d=>new Date(d+'T12:00:00');
+function changelog(){
+  const list=LOG.filter(e=>lf==='all'||(lf==='comp'?e.kinds.some(k=>k!=='site'):e.kinds.includes('site')));
+  const days=[];for(const e of list){const d=days.at(-1);d&&d.date===e.date?d.items.push(e):days.push({date:e.date,items:[e]});}
+  const fD=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric'}),fW=new Intl.DateTimeFormat('en-GB',{weekday:'long'});
+  const first=fD.format(lday(LOG.at(-1).date));
+  const chip=id=>{const c=byId[id];return c?`<a class="chip" href="#${c.id}">${esc(c.name)}${ic('arrow')}</a>`:'';};
+  return `<div class="wrap">
+<section class="ph"><h1>Changelog</h1><p>Every component that went live or was taken out, and every larger change to the site, newest first.</p></section>
+<div class="clh">${seg('lt','Show',[['all','All'],['comp','Components'],['site','Website']],lf,'data-lf')}<span class="num">${LOG.length} updates since ${first}</span></div>
+${days.length?`<ol class="cld">${days.map(d=>`<li class="day"><div class="dd"><time datetime="${d.date}">${fD.format(lday(d.date))}</time><span>${fW.format(lday(d.date))}</span></div><div class="dents">${d.items.map(e=>`<article class="ent"><div class="tgs">${e.kinds.map(k=>`<span class="tg ${k}"><i></i>${KIND[k]}</span>`).join('')}</div><h2>${esc(e.title)}</h2><p>${esc(e.body)}</p>${e.points?`<ul class="pts">${e.points.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${(e.comps||e.gone)?`<div class="chips">${(e.comps||[]).map(chip).join('')}${(e.gone||[]).map(n=>`<span class="chip off" title="Removed">${esc(n)}</span>`).join('')}</div>`:''}</article>`).join('')}</div></li>`).join('')}</ol>`:`<div class="cle">Nothing here yet.</div>`}
+</div>`;
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-lf]');if(!b||b.dataset.lf===lf)return;lf=b.dataset.lf;const y=scrollY;$('#view').innerHTML=changelog()+footer();scrollTo({top:y});requestAnimationFrame(()=>{knobs();$('[data-lf][aria-checked=true]')?.focus({preventScroll:true});});});
+
 /* ---------- router ---------- */
 let cur=null,fromList=false,histNav=true;
 const POS={};try{Object.assign(POS,JSON.parse(sessionStorage.getItem('cmp:pos')||'{}'))}catch{}
@@ -1108,17 +1188,18 @@ document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');i
 function goBack(){if(fromList)history.back();else location.hash='components';}
 function route(){
   const h=location.hash.slice(1);const c=byId[h];
-  const r=c?h:(h==='usage'||h==='components'?h:'');
+  const r=c?h:(['usage','components','changelog'].includes(h)?h:'');
   if(r===cur){histNav=true;return;}
   const prev=cur;savePos();
   const isList=x=>x===''||x==='components';
   if(c)fromList=prev!=null&&!byId[prev];
   cur=r;
   const v=$('#view');
-  v.innerHTML=(c?detail(c):r==='usage'?usage():r==='components'?all():home())+footer();
+  v.innerHTML=(c?detail(c):r==='usage'?usage():r==='components'?all():r==='changelog'?changelog():home())+footer();
   $('#usageLnk').toggleAttribute('aria-current',r==='usage');
   $('#allLnk').toggleAttribute('aria-current',r==='components');
-  document.title=c?`${c.name} · Components`:r==='usage'?'How to use · Components':r==='components'?'All components · Components':'Components';
+  $('#logLnk').toggleAttribute('aria-current',r==='changelog');
+  document.title=c?`${c.name} · Components`:r==='usage'?'How to use · Components':r==='components'?'All components · Components':r==='changelog'?'Changelog · Components':'Components';
   if(c){rfile=0;pane(c);fillMeta(c);}else io?.disconnect();
   if(isList(r))playCards();
   requestAnimationFrame(knobs);
@@ -1172,7 +1253,7 @@ let tt;function toast(m){const el=$('#toast');el.innerHTML='<i></i>'+esc(m);el.s
 
 /* ---------- search ---------- */
 const K=$('#k'),kq=$('#kq'),kl=$('#kl');let kItems=[],kOn=0,kBack=null;
-const PAGES=[{go:'components',name:'All components',sub:`${C.length} components`},{go:'',name:'Home',sub:'Start here'},{go:'usage',name:'How to use',sub:'HTML and React'}];
+const PAGES=[{go:'components',name:'All components',sub:`${C.length} components`},{go:'',name:'Home',sub:'Start here'},{go:'usage',name:'How to use',sub:'HTML and React'},{go:'changelog',name:'Changelog',sub:'What changed and when'}];
 function kRender(){
   const q=kq.value.trim().toLowerCase();
   const list=[...C.map(c=>({go:c.id,name:c.name,sub:c.line,c})),...PAGES];
