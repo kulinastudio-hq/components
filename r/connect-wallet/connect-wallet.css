@@ -67,6 +67,7 @@
 .ucw .w:active{scale:.99}
 .ucw .w .nm{font-size:14px;line-height:18px;font-weight:500}
 .ucw .w>.i{color:var(--t2)}
+.ucw .coin.app{border-radius:10px}
 .ucw .coin.icon{background:var(--raised);color:var(--t2)}
 .ucw .coin.icon .i{width:16px;height:16px}
 .ucw .st{display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;font-weight:500;white-space:nowrap;color:var(--t2);flex:none}

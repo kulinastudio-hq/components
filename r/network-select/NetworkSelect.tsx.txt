@@ -14,7 +14,7 @@ import './network-select.css';
 
 const I = {
   Check: '<polyline points="40 144 96 200 224 72"/>',
-  Warning: '<circle cx="128" cy="128" r="96"/><line x1="128" y1="80" x2="128" y2="136"/><circle class="f" cx="128" cy="172" r="12"/>',
+  Warning: '<circle cx="128" cy="128" r="96" stroke-miterlimit="10"/><line x1="128" y1="136" x2="128" y2="80"/><circle class="f" cx="128" cy="172" r="12"/>',
 } as const;
 const Icon = ({ n }: { n: keyof typeof I }) => (
   <svg className="i" viewBox="0 0 256 256" aria-hidden="true" dangerouslySetInnerHTML={{ __html: I[n] }} />

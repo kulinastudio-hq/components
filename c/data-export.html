@@ -202,16 +202,16 @@ button.chip{cursor:pointer;transition:background-color .15s ease-out,color .15s 
 {
 const I={
 check:'<polyline points="40 144 96 200 224 72"/>',
-checkCircle:'<circle cx="128" cy="128" r="96"/><polyline points="88 136 112 160 168 104"/>',
+checkCircle:'<polyline points="88 136 112 160 168 104"/><circle cx="128" cy="128" r="96"/>',
 notch:'<path d="M168,40a97,97,0,0,1,56,88,96,96,0,0,1-192,0A97,97,0,0,1,88,40"/>',
-envelope:'<rect x="32" y="48" width="192" height="160" rx="8"/><polyline points="224 56 128 144 32 56"/>',
+envelope:'<path d="M32,56H224a0,0,0,0,1,0,0V192a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V56A0,0,0,0,1,32,56Z"/><polyline points="224 56 128 144 32 56"/>',
 clock:'<circle cx="128" cy="128" r="96"/><polyline points="128 72 128 128 184 128"/>',
 file:'<path d="M200,224H56a8,8,0,0,1-8-8V40a8,8,0,0,1,8-8h96l56,56V216A8,8,0,0,1,200,224Z"/><polyline points="152 32 152 88 208 88"/>',
 lock:'<rect x="40" y="88" width="176" height="128" rx="8"/><path d="M88,88V56a40,40,0,0,1,80,0V88"/>',
-warning:'<path d="M142.41,40.22l87.46,151.87C236,202.79,228.08,216,215.46,216H40.54C27.92,216,20,202.79,26.13,192.09L113.59,40.22C119.89,29.26,136.11,29.26,142.41,40.22Z"/><line x1="128" y1="136" x2="128" y2="104"/><circle class="f" cx="128" cy="176" r="12"/>',
-xCircle:'<circle cx="128" cy="128" r="96"/><line x1="160" y1="96" x2="96" y2="160"/><line x1="160" y1="160" x2="96" y2="96"/>',
-shield:'<path d="M40,114.79V56a8,8,0,0,1,8-8H208a8,8,0,0,1,8,8v58.77c0,84.18-71.31,112.07-85.54,116.8a7.54,7.54,0,0,1-4.92,0C111.31,226.86,40,199,40,114.79Z"/><polyline points="88 136 112 160 168 104"/>',
-download:'<line x1="128" y1="40" x2="128" y2="144"/><polyline points="80 96 128 144 176 96"/><path d="M216,144v64a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V144"/>'
+warning:'<path d="M142.41,40.22l87.46,151.87C236,202.79,228.08,216,215.46,216H40.54C27.92,216,20,202.79,26.13,192.09L113.59,40.22C119.89,29.26,136.11,29.26,142.41,40.22Z"/><line x1="128" y1="144" x2="128" y2="104"/><circle class="f" cx="128" cy="180" r="12"/>',
+xCircle:'<line x1="160" y1="96" x2="96" y2="160"/><line x1="96" y1="96" x2="160" y2="160"/><circle cx="128" cy="128" r="96"/>',
+shield:'<path d="M216,112V56a8,8,0,0,0-8-8H48a8,8,0,0,0-8,8v56c0,96,88,120,88,120S216,208,216,112Z"/><polyline points="88 136 112 160 168 104"/>',
+download:'<line x1="128" y1="144" x2="128" y2="32"/><polyline points="216 144 216 208 40 208 40 144"/><polyline points="168 104 128 144 88 104"/>'
 };
 const ic=(n,c='i')=>`<svg class="${c}" viewBox="0 0 256 256" aria-hidden="true">${I[n]}</svg>`;
 const $=s=>document.querySelector(s);

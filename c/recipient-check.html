@@ -135,13 +135,13 @@ header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-wid
 const SHIELD='<path d="M40,114.79V56a8,8,0,0,1,8-8H208a8,8,0,0,1,8,8v58.77c0,84.18-71.31,112.07-85.54,116.8a7.54,7.54,0,0,1-4.92,0C111.31,226.86,40,199,40,114.79Z"/>';
 const I={
 check:'<polyline points="40 144 96 200 224 72"/>',
-checkCircle:'<circle cx="128" cy="128" r="96"/><polyline points="88 136 112 160 168 104"/>',
-warn:'<circle cx="128" cy="128" r="96"/><line x1="128" y1="80" x2="128" y2="136"/><circle class="f" cx="128" cy="172" r="12"/>',
+checkCircle:'<polyline points="88 136 112 160 168 104"/><circle cx="128" cy="128" r="96"/>',
+warn:'<circle cx="128" cy="128" r="96" stroke-miterlimit="10"/><line x1="128" y1="136" x2="128" y2="80"/><circle class="f" cx="128" cy="172" r="12"/>',
 shieldWarn:SHIELD+'<line x1="128" y1="96" x2="128" y2="136"/><circle class="f" cx="128" cy="172" r="12"/>',
-wallet:'<path d="M40,64V192a16,16,0,0,0,16,16H216a8,8,0,0,0,8-8V88a8,8,0,0,0-8-8H56A16,16,0,0,1,40,64h0A16,16,0,0,1,56,48H192"/><circle class="f" cx="180" cy="144" r="12"/>',
+wallet:'<path d="M40,56V184a16,16,0,0,0,16,16H216a8,8,0,0,0,8-8V80a8,8,0,0,0-8-8H56A16,16,0,0,1,40,56h0A16,16,0,0,1,56,40H192"/><circle class="f" cx="180" cy="132" r="12"/>',
 copy:'<polyline points="168 168 216 168 216 40 88 40 88 88"/><rect x="40" y="88" width="128" height="128"/>',
 up:'<line x1="64" y1="192" x2="192" y2="64"/><polyline points="88 64 192 64 192 168"/>',
-book:'<rect x="40" y="32" width="176" height="192" rx="8"/><circle cx="128" cy="112" r="32"/><path d="M80,176a60,60,0,0,1,96,0"/><line x1="16" y1="80" x2="40" y2="80"/><line x1="16" y1="168" x2="40" y2="168"/>'
+book:'<circle cx="136" cy="112" r="32"/><line x1="32" y1="72" x2="56" y2="72"/><line x1="32" y1="128" x2="56" y2="128"/><line x1="32" y1="184" x2="56" y2="184"/><path d="M88,168a60,60,0,0,1,96,0"/><rect x="40" y="48" width="192" height="160" rx="8" transform="translate(264 -8) rotate(90)"/>'
 };
 const ic=n=>`<svg class="i" viewBox="0 0 256 256" aria-hidden="true">${I[n]}</svg>`;
 const $=s=>document.querySelector(s);
@@ -149,7 +149,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 
 /* ---------- sample data: swap for your own ---------- */
 /* token and network icons: web3icons, background variant (github.com/0xa3k5/web3icons, MIT) */
-const W3={base:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#00F" d="M24 0H0v24h24z"/><path fill="#fff" d="M4 5.517c0-.52 0-.78.098-.98a.96.96 0 0 1 .44-.44C4.738 4 4.998 4 5.517 4h12.966c.52 0 .78 0 .98.098a.97.97 0 0 1 .439.44c.098.2.098.46.098.979v12.966c0 .52 0 .78-.098.98a.96.96 0 0 1-.44.439c-.2.098-.46.098-.979.098H5.517c-.52 0-.78 0-.98-.098a.96.96 0 0 1-.439-.44C4 19.263 4 19.002 4 18.484z"/></svg>'};
+const W3={base:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M24 0H0v24h24z"/><path fill="#00F" transform="translate(3.36 3.36) scale(.72)" d="M3 4.706c0-.585 0-.877.11-1.101.106-.215.28-.39.496-.495C3.83 3 4.122 3 4.706 3h14.588c.585 0 .876 0 1.101.11.215.105.389.28.494.495.111.225.111.517.111 1.101v14.588c0 .585 0 .876-.11 1.101-.106.215-.28.389-.495.494-.225.111-.517.111-1.101.111H4.706c-.585 0-.876 0-1.101-.11a1.08 1.08 0 0 1-.494-.495C3 20.17 3 19.878 3 19.294z"/></svg>'};
 /* sample avatars: 80px WebP, inlined so the file works offline */
 const AV={priya:"data:image/webp;base64,UklGRvgDAABXRUJQVlA4IOwDAACwFQCdASpQAFAAPpE4lkeloyIhMLdt+LASCUAX5fE6PClhRYCIwvp38xzEUVBpuAKwvnRaoPM3YXoEjBnwF/zQnAgK9HqJOvaJ6iFix+B8FeoBdZkeKz9+Q1z7JzUcL8Sr0J5ctmJ97U9twaeK4vBGQU9cXT6lZP5+Jbiuq5GHxYdN94ti30xKaSaEmUgyOlx+y9LwZYskudj+ummsz0dVQy9PdXjRtEwOCuYUAFerh4CQVW6iQAD+/JEZuXWyDzIsLaZ38wm7XkWJ2LmEfTGd0c0CanLMLtwuWtp2s2hMjGKr2E55KCe3xZpmH7HAY0nnpWecvMAbgYjiQeLmNGWO2MjpZ6Is/qf6qB5oug8BOVN2zK3gzQWbRtd4Y2mCaGneWG17LwTkgMQOGxN1mOfx+CzaVlkNn5QOa+UaNzawFv+bQuZrFPUiGl9MKx3CmV9J0bGDOfSCYne3oisU5Bvt9CacvTaOQOE/uwxSJUTtcCaT5cl63YH5sQuZ0r6lgaThU0R7rTYJ5XOhn5BPp5d7oREkDQswBMLpvH+HOFvqzQpyD3+30AHBcNu20LcCuZjkT82H3DoL1iTisrhgkf/VnOnfU6m4PLHdwf7W0Khfcu+IanLg/TSHJSed14/2UByHAbzAM1+UrQpUl2z9MIHv2C09CtCZVyfAOs4k7GEA/6MWbQLJXlJY2qoFGFcywEwOoM/D99AT3Nbadpc4l+TJOfFAeHSCH3iJjT8keyNUfX0XlxP5vqrUONo8YWHY0ncILjstlq+an0U1pM1HaUNZx8sCUWM48YNlhwsBZppALuHQ3iZbi0FsoAbgIqinSsKgjW+Jp3N+9nYu0of9R1lnNzUcBb2zes0ZvVCc6d8Mb4t9jLpI7zpbu1PXcbxFaqvibxyQ3S266fQsrDPippUyRutNRNFtRExTc1TAGWlqKlPUEaka6e/biPX+VaaLDr2MEAw6WHWMMnpeFki2gHEPfVYX0BG6tKXOqWgDwdim1aZelMvnMvdAe8adYFW4J0i5oVShrc/SGbt8Mo8geUSenEuoqRyvLqGZRJa1fuORLeViIJzczbm2qoyvnubbWcU9FMxXo8EnWo+0Dw/kaqw/evDqxBbP1x0j9mefOWEfBNDpc9w0utJaJoirvbJZyjCXlImRfoKsi6U71JGn9/A+8Sm7U5r2NEwFKFvhrX2rlpHNbFagn8mhME9FbkRU3KDNYoLyZNGed3nRm1puiejgOjP1PPYJ7VOESRa1R78qwHAWr4YI8i9dSctk9yl+wvlDty4WnKSnLi7eAytCbT4NXtMYKnxsthpt0x1ZCkOZ39kxM/mTc/Fk4egAAA=="};
 const NETWORK={name:'Base',icon:W3.base,explorer:'Basescan',url:a=>`https://basescan.org/address/${a}`};
