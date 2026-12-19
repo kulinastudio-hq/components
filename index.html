@@ -84,7 +84,12 @@ svg.i{width:16px;height:16px;fill:currentColor;flex:none;display:block}
 .wrap{max-width:1240px;margin:0 auto;padding:0 24px}
 @media (max-width:640px){.wrap{padding:0 16px}}
 /* hero */
-.hero{display:grid;justify-items:center;gap:20px;padding:104px 0 72px;text-align:center}
+.hero{position:relative;isolation:isolate;display:grid;justify-items:center;gap:20px;padding:104px 0 72px;text-align:center}
+/* hero light: a slow shader field behind the headline, tinted by the accent */
+.glow{position:absolute;z-index:-1;top:-64px;bottom:-40px;left:50%;width:100vw;translate:-50% 0;pointer-events:none;-webkit-mask-image:radial-gradient(ellipse 58% 50% at 50% 46%,#000 20%,transparent 100%);mask-image:radial-gradient(ellipse 58% 50% at 50% 46%,#000 20%,transparent 100%);opacity:0;transition:opacity 1.2s ease}
+.glow[data-on]{opacity:1}
+.glow canvas{display:block;width:100%;height:100%}
+.glow.css{background:radial-gradient(40% 50% at 35% 40%,color-mix(in oklab,var(--accent) 14%,transparent),transparent),radial-gradient(40% 50% at 65% 50%,color-mix(in oklab,var(--accent) 9%,transparent),transparent);transition:opacity 1.2s ease,background .6s ease}
 .hero h1{max-width:20ch;font-size:clamp(40px,5.6vw,68px);line-height:1.04;letter-spacing:-.035em;text-wrap:balance;margin:0}
 .hero .side{display:grid;justify-items:center}
 .hero p{margin:0;max-width:46ch;font-size:18px;line-height:1.55;color:var(--muted);text-wrap:balance}
@@ -888,8 +893,10 @@ code.c{font:14px var(--mono);padding:1px 6px;border-radius:6px;background:var(--
 .foot ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}
 .foot li a{font-size:14px;color:var(--muted);transition:color .15s ease}
 @media (hover:hover) and (pointer:fine){.foot li a:hover{color:var(--ink)}}
-.foot .cp{grid-column:1/-1;display:flex;justify-content:space-between;gap:12px;padding-top:24px;border-top:var(--hair) solid var(--line);font-size:14px;color:var(--faint)}
-@media (max-width:720px){.foot .wrap{grid-template-columns:1fr 1fr}.foot .wrap>div:first-child{grid-column:1/-1}}
+.foot .cp{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 12px;padding-top:24px;border-top:var(--hair) solid var(--line);font-size:14px;color:var(--faint)}
+.foot .cp a{color:var(--muted);text-decoration:underline;text-decoration-color:var(--line-2);text-underline-offset:3px;transition:color .15s ease,text-decoration-color .15s ease}
+@media (hover:hover) and (pointer:fine){.foot .cp a:hover{color:var(--ink);text-decoration-color:currentColor}}
+@media (max-width:720px){.foot .wrap{grid-template-columns:1fr 1fr}.foot .wrap>div:first-child{grid-column:1/-1}.foot .logo b{display:inline}}
 </style>
 
 <style>
@@ -1322,6 +1329,7 @@ let io;
 function home(){
   return `<div class="wrap">
 <section class="hero">
+  <div class="glow" id="glow" aria-hidden="true"></div>
   <h1>Product components with the hard parts done</h1>
   <div class="side">
     <p>Filter bars, date pickers, wallet flows, banking cards and more, with undo, keyboard paths and honest errors already built in.</p>
@@ -1336,7 +1344,7 @@ ${faq()}
 </div>`;
 }
 const QA=[
- ['Is it free?','Yes. Copy any component into your own projects. There is no account and nothing to pay.'],
+ ['Is it free?','Yes. Every component is released under the MIT License, so you can use it in personal and commercial projects. There is no account and nothing to pay.'],
  ['Do I need to install anything?','No. The HTML version is one file you can open in a browser. The React version is one component and one CSS file. It needs React 18 or newer and nothing else.'],
  ['Should I pick HTML or React?','Pick HTML if you are not on React, or you want to read how a component works: markup, styles and script sit in one file. Pick React if your app is built in React. You get a typed component, its CSS and an example that shows how to render it.'],
  ['Can I change the colours?','Yes. One variable, <code class="c">--accent</code>, drives buttons, selections and progress. Pick an accent on this site and it is already set in the code you copy. The greys are variables too, listed at the top of each file.'],
@@ -1431,9 +1439,9 @@ function playCards(){
 }
 const footer=()=>`<footer class="foot"><div class="wrap">
 <div><a class="logo" href="#"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><b>Components</b></a><p>Product components in plain HTML and React, with the interaction details already done.</p></div>
-<div><h4>Browse</h4><ul><li><a href="#components">All components</a></li>${FEAT.map(id=>byId[id]).filter(Boolean).map(c=>`<li><a href="#${c.id}">${esc(c.name)}</a></li>`).join('')}</ul></div>
-<div><h4>Resources</h4><ul><li><a href="#usage">How to use</a></li><li><a href="#changelog">Changelog</a></li><li><a href="#" data-find>Search</a></li></ul></div>
-<div class="cp"><span>Made by Upnishad</span><span>Inter · Phosphor icons · web3icons</span></div>
+<div><h4>Site</h4><ul><li><a href="#components">All components</a></li><li><a href="#usage">How to use</a></li><li><a href="#changelog">Changelog</a></li><li><a href="#" data-find>Search</a></li></ul></div>
+<div><h4>Built with</h4><ul><li><a href="https://rsms.me/inter/" target="_blank" rel="noopener">Inter</a></li><li><a href="https://phosphoricons.com" target="_blank" rel="noopener">Phosphor icons</a></li><li><a href="https://github.com/0xa3k5/web3icons" target="_blank" rel="noopener">web3icons</a></li></ul></div>
+<div class="cp"><span>Made by <a href="https://upni.design" target="_blank" rel="noopener">Upnishad</a></span><span>Components are free to use under the <a href="LICENSE.txt" target="_blank" rel="noopener">MIT License</a></span></div>
 </div></footer>`;
 
 /* ---------- component page: a workbench ---------- */
@@ -1513,6 +1521,9 @@ function usage(){
 /* ---------- changelog: add one entry at the top for every component or major site change ---------- */
 /* kind: 'new' (components added), 'gone' (components removed), 'site' (a change to the website itself) */
 const LOG=[
+ {date:'2026-12-19',kinds:['site'],title:'A quieter home page and a new footer',
+  body:'A slow light now moves behind the home page headline and takes the colour of the accent you pick. The footer lists what the site is built with and how the components are licensed.',
+  points:['Components are released under the MIT License.']},
  {date:'2026-12-19',kinds:['site'],title:'A centred home page',
   body:'The home page opens with a centred headline and a single, plainer Browse components button.'},
  {date:'2026-12-19',kinds:['site'],title:'Find components by what you need',
@@ -1565,6 +1576,47 @@ ${days.length?`<ol class="cld">${days.map(d=>`<li class="day"><div class="dd"><t
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-lf]');if(!b||b.dataset.lf===lf)return;lf=b.dataset.lf;const y=scrollY;$('#view').innerHTML=changelog()+footer();scrollTo({top:y});requestAnimationFrame(()=>{knobs();$('[data-lf][aria-checked=true]')?.focus({preventScroll:true});});});
 
+
+/* ---------- hero light: WebGL field, accent-tinted, follows the pointer a little ---------- */
+const Glow=(()=>{let gl,cv,prog,u={},raf=0,host=null,t0=0,last=0,col=[1,1,1],to=[1,1,1],mx=.5,my=.4,tx=.5,ty=.4,vis=true,io=null;
+  const FS=`precision mediump float;uniform vec2 r;uniform float t;uniform vec3 c;uniform vec2 m;
+float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*n(p);p*=2.02;a*=.5;}return v;}
+void main(){vec2 uv=gl_FragCoord.xy/r;vec2 p=uv*vec2(r.x/r.y,1.)*1.6;float s=t*.035;
+vec2 q=vec2(fbm(p+vec2(0.,s)),fbm(p+vec2(5.2,1.3)-s));float f=fbm(p+2.2*q+vec2(1.7,9.2)+s*.6);
+vec2 d=uv-m;float pm=exp(-dot(d*vec2(r.x/r.y,1.),d*vec2(r.x/r.y,1.))*3.5);
+float band=smoothstep(.3,.95,f)+pm*.45;
+float a=clamp(band*.24+q.x*.05,0.,.34);
+float g=(h(gl_FragCoord.xy+fract(t))-.5)*.02;
+float l=dot(c,vec3(.299,.587,.114));vec3 k=clamp(mix(vec3(l),c,2.2),0.,1.);
+gl_FragColor=vec4(k*(a+g),a+g);}`;
+  const VS='attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
+  const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
+  function mk(){cv=document.createElement('canvas');gl=cv.getContext('webgl',{antialias:false,alpha:true,premultipliedAlpha:true,powerPreference:'low-power'});if(!gl)return false;
+    const sh=(ty,src)=>{const s=gl.createShader(ty);gl.shaderSource(s,src);gl.compileShader(s);return gl.getShaderParameter(s,gl.COMPILE_STATUS)?s:null;};
+    const v=sh(gl.VERTEX_SHADER,VS),f=sh(gl.FRAGMENT_SHADER,FS);if(!v||!f)return false;
+    prog=gl.createProgram();gl.attachShader(prog,v);gl.attachShader(prog,f);gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))return false;gl.useProgram(prog);
+    const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+    const a=gl.getAttribLocation(prog,'a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
+    for(const k of ['r','t','c','m'])u[k]=gl.getUniformLocation(prog,k);
+    cv.addEventListener('webglcontextlost',e=>{e.preventDefault();stop();});return true;}
+  function size(){if(!cv||!host)return;const s=.5,w=Math.max(1,Math.round(host.clientWidth*s)),h=Math.max(1,Math.round(host.clientHeight*s));if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;gl.viewport(0,0,w,h);}}
+  const still=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+  function frame(now){raf=requestAnimationFrame(frame);if(now-last<33)return;last=now;
+    for(let i=0;i<3;i++)col[i]+=(to[i]-col[i])*.08;mx+=(tx-mx)*.04;my+=(ty-my)*.04;
+    gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.uniform2f(u.r,cv.width,cv.height);gl.uniform1f(u.t,(now-t0)/1000);gl.uniform3f(u.c,...col);gl.uniform2f(u.m,mx,1-my);gl.drawArrays(gl.TRIANGLES,0,3);}
+  function play(){cancelAnimationFrame(raf);if(!gl||!vis||document.hidden)return;if(still()){col=to.slice();frame(performance.now()+1e4);cancelAnimationFrame(raf);return;}raf=requestAnimationFrame(frame);}
+  function stop(){cancelAnimationFrame(raf);raf=0;}
+  function mount(el){host=el;if(!host)return stop();to=hex(theme);col=to.slice();
+    if(!gl&&!mk()){host.classList.add('css');host.setAttribute('data-on','');return;}
+    host.append(cv);size();t0=performance.now()-2e4;io?.disconnect();io=new IntersectionObserver(([e])=>{vis=e.isIntersecting;vis?play():stop();});io.observe(host);
+    requestAnimationFrame(()=>host.setAttribute('data-on',''));play();}
+  addEventListener('resize',()=>{size();});
+  addEventListener('pointermove',e=>{if(!host||e.pointerType==='touch')return;const r=host.getBoundingClientRect();tx=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width));ty=Math.min(1,Math.max(0,(e.clientY-r.top)/r.height));},{passive:true});
+  document.addEventListener('visibilitychange',()=>document.hidden?stop():host&&play());
+  return {mount,stop,tint:h=>{to=hex(h);if(still()&&gl&&host)play();}};
+})();
 /* ---------- router ---------- */
 let cur=null,fromList=false,histNav=true;
 const POS={};try{Object.assign(POS,JSON.parse(sessionStorage.getItem('cmp:pos')||'{}'))}catch{}
@@ -1590,6 +1642,7 @@ function route(){
   document.title=c?`${c.name} · Components`:r==='usage'?'How to use · Components':r==='components'?'All components · Components':r==='changelog'?'Changelog · Components':'Components';
   if(c){rfile=0;pane(c);fillMeta(c);track('Open component',{component:c.id});}else io?.disconnect();
   if(isList(r))playCards();
+  r===''?Glow.mount($('#glow')):Glow.stop();
   requestAnimationFrame(knobs);
   // back/forward (or reload) to a list: return to where they were; a fresh click: start at the top
   const y=(histNav||prev==null)&&isList(r)?POS[r]||0:0;
@@ -1604,6 +1657,7 @@ addEventListener('hashchange',route);
 function setTheme(h){
   theme=h;store.set('theme',h);
   document.documentElement.style.setProperty('--accent',h);
+  Glow.tint(h);
   for(const b of document.querySelectorAll('[data-th]'))b.setAttribute('aria-checked',b.dataset.th===h);
   $('#ifr')?.contentWindow?.postMessage({libAccent:[h,ON]},'*');
   if(tab==='code'&&byId[cur])pane(byId[cur]);
