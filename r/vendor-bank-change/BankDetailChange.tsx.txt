@@ -1,0 +1,178 @@
+import { useState, type CSSProperties } from 'react';
+import './vendor-bank-change.css';
+
+/* ---------------------------------------------------------------------------
+   Bank detail change
+   Stops a vendor's bank change from going live until it's checked: what
+   changed, the warning signs, a call back on the number you already had,
+   then a second approver. The vendor's bills stay on hold until then.
+
+   <BankDetailChange request={…} status="review" onLogCall onSend onReject … />
+   The card draws the status you pass in, so your own workflow decides what
+   happens next. No dependencies besides React. Icons are Phosphor, inlined.
+--------------------------------------------------------------------------- */
+
+const I: Record<string, string>={"storefront":"<path class=\"f\" d=\"M232,96a7.89,7.89,0,0,0-.3-2.2L217.35,43.6A16.07,16.07,0,0,0,202,32H54A16.07,16.07,0,0,0,38.65,43.6L24.31,93.8A7.89,7.89,0,0,0,24,96h0v16a40,40,0,0,0,16,32v72a8,8,0,0,0,8,8H208a8,8,0,0,0,8-8V144a40,40,0,0,0,16-32V96ZM54,48H202l11.42,40H42.61Zm50,56h48v8a24,24,0,0,1-48,0Zm-16,0v8a24,24,0,0,1-35.12,21.26,7.88,7.88,0,0,0-1.82-1.06A24,24,0,0,1,40,112v-8ZM200,208H56V151.2a40.57,40.57,0,0,0,8,.8,40,40,0,0,0,32-16,40,40,0,0,0,64,0,40,40,0,0,0,32,16,40.57,40.57,0,0,0,8-.8Zm4.93-75.8a8.08,8.08,0,0,0-1.8,1.05A24,24,0,0,1,168,112v-8h48v8A24,24,0,0,1,204.93,132.2Z\"/>","warning-circle":"<path class=\"f\" d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm-8-80V80a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,172Z\"/>","phone":"<path class=\"f\" d=\"M222.37,158.46l-47.11-21.11-.13-.06a16,16,0,0,0-15.17,1.4,8.12,8.12,0,0,0-.75.56L134.87,160c-15.42-7.49-31.34-23.29-38.83-38.51l20.78-24.71c.2-.25.39-.5.57-.77a16,16,0,0,0,1.32-15.06l0-.12L97.54,33.64a16,16,0,0,0-16.62-9.52A56.26,56.26,0,0,0,32,80c0,79.4,64.6,144,144,144a56.26,56.26,0,0,0,55.88-48.92A16,16,0,0,0,222.37,158.46ZM176,208A128.14,128.14,0,0,1,48,80,40.2,40.2,0,0,1,82.87,40a.61.61,0,0,0,0,.12l21,47L83.2,111.86a6.13,6.13,0,0,0-.57.77,16,16,0,0,0-1,15.7c9.06,18.53,27.73,37.06,46.46,46.11a16,16,0,0,0,15.75-1.14,8.44,8.44,0,0,0,.74-.56L168.89,152l47,21.05h0s.08,0,.11,0A40.21,40.21,0,0,1,176,208Z\"/>","check":"<path class=\"f\" d=\"M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z\"/>","clock":"<path class=\"f\" d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm64-88a8,8,0,0,1-8,8H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48A8,8,0,0,1,192,128Z\"/>","hand-palm":"<path class=\"f\" d=\"M188,88a27.75,27.75,0,0,0-12,2.71V60a28,28,0,0,0-41.36-24.6A28,28,0,0,0,80,44v6.71A27.75,27.75,0,0,0,68,48,28,28,0,0,0,40,76v76a88,88,0,0,0,176,0V116A28,28,0,0,0,188,88Zm12,64a72,72,0,0,1-144,0V76a12,12,0,0,1,24,0v44a8,8,0,0,0,16,0V44a12,12,0,0,1,24,0v68a8,8,0,0,0,16,0V60a12,12,0,0,1,24,0v68.67A48.08,48.08,0,0,0,120,176a8,8,0,0,0,16,0,32,32,0,0,1,32-32,8,8,0,0,0,8-8V116a12,12,0,0,1,24,0Z\"/>","users":"<path class=\"f\" d=\"M117.25,157.92a60,60,0,1,0-66.5,0A95.83,95.83,0,0,0,3.53,195.63a8,8,0,1,0,13.4,8.74,80,80,0,0,1,134.14,0,8,8,0,0,0,13.4-8.74A95.83,95.83,0,0,0,117.25,157.92ZM40,108a44,44,0,1,1,44,44A44.05,44.05,0,0,1,40,108Zm210.14,98.7a8,8,0,0,1-11.07-2.33A79.83,79.83,0,0,0,172,168a8,8,0,0,1,0-16,44,44,0,1,0-16.34-84.87,8,8,0,1,1-5.94-14.85,60,60,0,0,1,55.53,105.64,95.83,95.83,0,0,1,47.22,37.71A8,8,0,0,1,250.14,206.7Z\"/>","check-circle":"<path class=\"f\" d=\"M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z\"/>","x-circle":"<path class=\"f\" d=\"M165.66,101.66,139.31,128l26.35,26.34a8,8,0,0,1-11.32,11.32L128,139.31l-26.34,26.35a8,8,0,0,1-11.32-11.32L116.69,128,90.34,101.66a8,8,0,0,1,11.32-11.32L128,116.69l26.34-26.35a8,8,0,0,1,11.32,11.32ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z\"/>","shield-warning":"<path class=\"f\" d=\"M120,136V96a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm8,48a12,12,0,1,0-12-12A12,12,0,0,0,128,184ZM224,56v56c0,52.72-25.52,84.67-46.93,102.19-23.06,18.86-46,25.27-47,25.53a8,8,0,0,1-4.2,0c-1-.26-23.91-6.67-47-25.53C57.52,196.67,32,164.72,32,112V56A16,16,0,0,1,48,40H208A16,16,0,0,1,224,56Zm-16,0L48,56l0,56c0,37.3,13.82,67.51,41.07,89.81A128.25,128.25,0,0,0,128,223.62a129.3,129.3,0,0,0,39.41-22.2C194.34,179.16,208,149.07,208,112Z\"/>","bank":"<path class=\"f\" d=\"M24,104H48v64H32a8,8,0,0,0,0,16H224a8,8,0,0,0,0-16H208V104h24a8,8,0,0,0,4.19-14.81l-104-64a8,8,0,0,0-8.38,0l-104,64A8,8,0,0,0,24,104Zm40,0H96v64H64Zm80,0v64H112V104Zm48,64H160V104h32ZM128,41.39,203.74,88H52.26ZM248,208a8,8,0,0,1-8,8H16a8,8,0,0,1,0-16H240A8,8,0,0,1,248,208Z\"/>","receipt":"<path class=\"f\" d=\"M72,104a8,8,0,0,1,8-8h96a8,8,0,0,1,0,16H80A8,8,0,0,1,72,104Zm8,40h96a8,8,0,0,0,0-16H80a8,8,0,0,0,0,16ZM232,56V208a8,8,0,0,1-11.58,7.15L192,200.94l-28.42,14.21a8,8,0,0,1-7.16,0L128,200.94,99.58,215.15a8,8,0,0,1-7.16,0L64,200.94,35.58,215.15A8,8,0,0,1,24,208V56A16,16,0,0,1,40,40H216A16,16,0,0,1,232,56Zm-16,0H40V195.06l20.42-10.22a8,8,0,0,1,7.16,0L96,199.06l28.42-14.22a8,8,0,0,1,7.16,0L160,199.06l28.42-14.22a8,8,0,0,1,7.16,0L216,195.06Z\"/>"};
+const Icon = ({ n, cls = 'i' }: { n: string; cls?: string }) => (
+  <svg className={cls} viewBox="0 0 256 256" aria-hidden="true" dangerouslySetInnerHTML={{ __html: I[n] }} />
+);
+
+export type ChangeStatus = 'review' | 'call' | 'waiting' | 'approved' | 'rejected';
+export type Approver = { name: string; avatar?: string; status: 'approved' | 'waiting'; note?: string };
+export type BankChangeRequest = {
+  vendor: string;
+  /** "3 bills due Friday · $18,400.00" */
+  heldSummary: string;
+  heldTotal: string;
+  billCount: number;
+  oldAccount: string;
+  newAccount: string;
+  requestedAgo: string;
+  /** the number you already had, never one from the request itself */
+  phoneOnFile: string;
+  warnings: { text: string; severity: 'high' | 'medium' }[];
+  approvers?: Approver[];
+  /** shown on the rejected card */
+  rejectedNote?: string;
+};
+export type BankDetailChangeProps = {
+  request: BankChangeRequest;
+  status: ChangeStatus;
+  /** who the request goes to after the call */
+  secondApprover: string;
+  onLogCall?: () => void;
+  onSend?: (confirmedBy: string) => void;
+  onReject?: () => void;
+  onRemind?: () => void;
+  onCancel?: () => void;
+  onDone?: () => void;
+  onHistory?: () => void;
+  onReport?: () => void;
+  accent?: string;
+  onAccent?: string;
+};
+
+export function BankDetailChange({ request: r, status, secondApprover, onLogCall, onSend, onReject, onRemind, onCancel, onDone, onHistory, onReport, accent, onAccent }: BankDetailChangeProps) {
+  const [called, setCalled] = useState(false);
+  const [readBack, setReadBack] = useState(false);
+  const [who, setWho] = useState('');
+  const [reminded, setReminded] = useState(false);
+  const vars = { ...(accent ? { '--accent': accent } : {}), ...(onAccent ? { '--on-accent': onAccent } : {}) } as CSSProperties;
+  const first = r.vendor.split(' ')[0];
+  const tail = r.newAccount.slice(-4);
+  const ready = called && readBack && who.trim().length > 2;
+  const pill = {
+    review: <span className="pill amber"><Icon n="hand-palm" />Payments held</span>,
+    call: <span className="pill amber"><Icon n="clock" />Verifying</span>,
+    waiting: <span className="pill amber"><Icon n="clock" />{(r.approvers ?? []).filter(a => a.status === 'approved').length} of {(r.approvers ?? []).length || 2} approved</span>,
+    approved: <span className="pill green"><Icon n="check" />Verified</span>,
+    rejected: <span className="pill red"><Icon n="x-circle" />Rejected</span>,
+  }[status];
+  const sub = status === 'approved' ? `Pays to ${r.newAccount}` : status === 'rejected' ? `Still pays to ${r.oldAccount}` : r.heldSummary;
+  const Box = ({ on, set, children }: { on: boolean; set: (v: boolean) => void; children: string }) => (
+    <button className="chk" role="checkbox" aria-checked={on} onClick={() => set(!on)}><span className="bx"><Icon n="check" /></span><span>{children}</span></button>
+  );
+
+  return (
+    <div className="ubank" style={vars}>
+      <section className="card" aria-label="Bank detail change">
+        <div className="hd"><h2>Bank details changed</h2>{pill}</div>
+        <div className="panel">
+          <div className="sec rw"><span className="tl"><Icon n="storefront" /></span><div className="gr"><span className="t">{r.vendor}</span><span className="s num">{sub}</span></div></div>
+
+          {status === 'review' && (
+            <>
+              <div className="sec">
+                <div className="lb"><b>What changed</b><span>Requested {r.requestedAgo}</span></div>
+                <div className="rows" style={{ marginTop: 10 }}>
+                  <div className="rowx"><span className="k m">Was</span><span className="strike num">{r.oldAccount}</span></div>
+                  <div className="rowx"><span className="k m">Now</span><b className="num">{r.newAccount}</b></div>
+                </div>
+              </div>
+              {r.warnings.length > 0 && (
+                <div className="sec">
+                  <div className="lb"><b>Warning signs</b><span className="r">{r.warnings.length} found</span></div>
+                  <div className="rows" style={{ marginTop: 10, gap: 8 }}>
+                    {r.warnings.map(w => <div className="sign" key={w.text}><Icon n="warning-circle" cls={`i ${w.severity === 'high' ? 'red' : 'amber'}`} /><span>{w.text}</span></div>)}
+                  </div>
+                </div>
+              )}
+              <div className="sec">
+                <div className="lb"><b>Before you approve</b></div>
+                <div className="rows" style={{ marginTop: 10, gap: 8 }}>
+                  <div className="sign"><span className="bx0" />Call {first} on the number already on file</div>
+                  <div className="sign m" style={{ fontSize: 12, lineHeight: '16px', paddingLeft: 24 }}>{r.phoneOnFile} · from your records</div>
+                  <div className="sign"><span className="bx0" />A second person approves</div>
+                </div>
+              </div>
+            </>
+          )}
+
+          {status === 'call' && (
+            <>
+              <div className="sec">
+                <div className="lb"><b>Call back</b><span>On the number you already had</span></div>
+                <div className="rows" style={{ marginTop: 12, gap: 10 }}>
+                  <Box on={called} set={setCalled}>{`Called ${r.phoneOnFile}, the number on file`}</Box>
+                  <Box on={readBack} set={setReadBack}>{`They read back the account ending ${tail}`}</Box>
+                </div>
+                <div className="fx" style={{ marginTop: 14 }}>
+                  <label htmlFor="ubank-who">Who confirmed it</label>
+                  <input className="in" id="ubank-who" autoComplete="off" placeholder={`Name and role at ${first}`} value={who} onChange={e => setWho(e.target.value)} />
+                </div>
+              </div>
+              <div className="sec note enter"><span className="tl blue"><Icon n="users" /></span><div className="nt"><b>{secondApprover} approves next</b><span className="s">Payments stay on hold until a second person approves.</span></div></div>
+            </>
+          )}
+
+          {status === 'waiting' && (
+            <>
+              <div className="sec">
+                <div className="lb"><b>Approvals</b></div>
+                <div className="rows" style={{ marginTop: 12 }}>
+                  {(r.approvers ?? []).map(a => (
+                    <div className="rowx" key={a.name}>
+                      {a.avatar && <img className="avs" src={a.avatar} alt="" />}
+                      <span className="k">{a.name}</span>
+                      {a.status === 'approved' ? <span className="pill green"><Icon n="check" />{a.note ?? 'Approved'}</span> : <span className="pill amber"><Icon n="clock" />Waiting</span>}
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="sec note enter"><span className="tl amber"><Icon n="hand-palm" /></span><div className="nt"><b>{r.billCount} bills stay on hold</b><span className="s num">{r.heldTotal} won’t be paid to either account until {secondApprover} approves.</span></div></div>
+            </>
+          )}
+
+          {status === 'approved' && (
+            <>
+              <div className="sec"><ul className="kv" style={{ margin: 0 }}>
+                <li><Icon n="phone" /><span className="k">Confirmed by</span><b>{who || 'Vendor'} · call</b></li>
+                <li><Icon n="users" /><span className="k">Approved by</span><b>{(r.approvers ?? []).map(a => a.name.split(' ')[0]).join(', ') || 'Two people'}</b></li>
+              </ul></div>
+              <div className="sec note enter"><span className="tl green"><Icon n="check-circle" /></span><div className="nt"><b>{r.billCount} bills released</b><span className="s num">{r.heldTotal} goes to the new account in the next run.</span></div></div>
+            </>
+          )}
+
+          {status === 'rejected' && (
+            <>
+              <div className="sec note enter"><span className="tl red"><Icon n="shield-warning" /></span><div className="nt"><b>Kept the old account</b><span className="s">{r.rejectedNote ?? `Tell ${first} on the address you already had, not by replying to the request.`}</span></div></div>
+              <div className="sec"><ul className="kv" style={{ margin: 0 }}>
+                <li><Icon n="bank" /><span className="k">Pays to</span><b className="num">{r.oldAccount}</b></li>
+                <li><Icon n="receipt" /><span className="k">{r.billCount} bills</span><b>Back in the next run</b></li>
+              </ul></div>
+            </>
+          )}
+        </div>
+        <div className="ft">
+          {status === 'review' && <><button className="btn secondary" onClick={onReject}>Reject change</button><button className="btn primary" onClick={onLogCall}>Log the call</button></>}
+          {status === 'call' && <><button className="btn secondary" onClick={onReject}>Reject change</button><button className="btn primary" disabled={!ready} onClick={() => onSend?.(who.trim())}>Send to {secondApprover}</button></>}
+          {status === 'waiting' && <><button className="btn secondary" onClick={onCancel}>Cancel request</button><button className="btn primary" disabled={reminded} onClick={() => { setReminded(true); onRemind?.(); }}>{reminded ? 'Reminded' : `Remind ${secondApprover}`}</button></>}
+          {status === 'approved' && <><button className="btn secondary" onClick={onHistory}>View history</button><button className="btn primary" onClick={onDone}>Done</button></>}
+          {status === 'rejected' && <><button className="btn secondary" onClick={onReport}>Report to bank</button><button className="btn primary" onClick={onDone}>Done</button></>}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+export default BankDetailChange;

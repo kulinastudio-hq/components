@@ -1,0 +1,166 @@
+/* Card spend controls · plain CSS, scoped to .ucard so it never touches the rest of your app.
+   Change --accent (and --on-accent) to re-theme. */
+.ucard{--accent:#fff;--on-accent:#111;--accent-h:color-mix(in oklab,var(--accent) 90%,#000);--page:#08090A;--canvas:#0D0E10;--surface:#161719;--raised:#212326;--hover:#2A2C30;--active:#33363A;--line:rgb(255 255 255/.1);--div:rgb(255 255 255/.07);--hair:1px;--mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,monospace;--ring:rgb(255 255 255/.09);--ring2:rgb(255 255 255/.16);--t1:#F4F5F7;--t2:#94979C;--t3:#85888D;--t4:#5E6065;--strong:#C4C6CA;--red:#F4858A;--redbg:#3B1C1D;--redbg2:#4A2325;--green:#44C77E;--greenbg:#152C1E;--amber:#D89F3C;--amberbg:#302413;--blue:#83ABF3;--bluebg:#19263F;--purple:#B896F3;--purplebg:#2A203B;--out:cubic-bezier(.22,1,.36,1);--pop:cubic-bezier(.24,1.34,.38,1);color-scheme:dark;color:var(--t1);font:14px/20px Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none}
+@media (min-resolution:2dppx){.ucard{--hair:.5px}}
+.ucard,.ucard *{box-sizing:border-box;min-width:0}
+.ucard b,.ucard strong{font-weight:500}
+.ucard button,.ucard input{font:inherit;color:inherit;letter-spacing:inherit}
+.ucard button{-webkit-tap-highlight-color:transparent}
+.ucard .num{font-variant-numeric:tabular-nums}
+.ucard :focus-visible{outline:2px solid rgb(255 255 255/.55);outline-offset:2px}
+.ucard svg.i{width:16px;height:16px;flex:none;display:block;fill:none;stroke:currentColor;stroke-width:16;stroke-linecap:round;stroke-linejoin:round}
+.ucard svg.i .f{fill:currentColor;stroke:none}
+.ucard [hidden]{display:none!important}
+.ucard .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.ucard *,.ucard *::before,.ucard *::after{animation:none!important;transition-property:opacity,background-color,color,box-shadow!important;transition-delay:0s!important}}
+.ucard .card{width:100%;max-width:404px;display:flex;flex-direction:column;gap:14px;padding:20px 4px 4px;background:var(--canvas);border-radius:28px;box-shadow:inset 0 0 0 1px var(--ring)}
+.ucard .hd{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:22px;padding:0 16px}
+.ucard .hd h2{margin:0;font-size:16px;line-height:20px;font-weight:500;letter-spacing:-.011em}
+.ucard .meta{display:inline-flex;align-items:center;gap:6px;color:var(--t2);font-size:12px;line-height:16px;white-space:nowrap}
+.ucard .panel{background:var(--surface);border-radius:24px;padding:4px 16px}
+.ucard .sec{padding:14px 0;border-bottom:var(--hair) solid var(--div)}
+.ucard .sec:last-child{border-bottom:0}
+.ucard .rw{display:flex;align-items:center;gap:12px}
+.ucard .gr{flex:1;display:flex;flex-direction:column;gap:3px}
+.ucard .t{font-size:16px;line-height:20px;font-weight:500;letter-spacing:-.011em}
+.ucard .s{color:var(--t2);font-size:12px;line-height:16px}
+.ucard .lb{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;line-height:16px}
+.ucard .lb b{font-weight:500}
+.ucard .lb span{color:var(--t2);text-align:right}
+.ucard .nt b{display:block;font-size:14px;line-height:18px;font-weight:500}
+.ucard .pill{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px 0 7px;border-radius:999px;background:var(--raised);color:var(--t2);font-size:12px;font-weight:500;white-space:nowrap}
+.ucard .pill .i{width:12px;height:12px}
+.ucard .pill .dt{width:6px;height:6px;border-radius:50%;background:currentColor}
+.ucard .tile{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex:none;background:var(--raised);color:var(--t2)}
+.ucard .green{background:var(--greenbg);color:var(--green)}
+.ucard .amber{background:var(--amberbg);color:var(--amber)}
+.ucard .red{background:var(--redbg);color:var(--red)}
+.ucard .blue{background:var(--bluebg);color:var(--blue)}
+.ucard .coin{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:14px;line-height:1;font-weight:500;color:#111;background:var(--c,var(--strong));overflow:hidden;outline:1px solid var(--ring);outline-offset:-1px}
+.ucard .coin svg{display:block;width:100%;height:100%}
+.ucard .coin.sm{width:16px;height:16px;font-size:10px}
+.ucard .ft{display:flex;gap:8px;padding:2px 4px 4px}
+.ucard .btn{position:relative;flex:1;height:44px;padding:0 18px;border:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out,scale .1s ease-out}
+.ucard .btn:active{scale:.97}
+.ucard .primary{background:var(--accent);color:var(--on-accent)}
+@media (hover:hover) and (pointer:fine){.ucard .primary:hover{background:var(--accent-h)}}
+.ucard .secondary{background:var(--raised);color:var(--t1)}
+@media (hover:hover) and (pointer:fine){.ucard .secondary:hover{background:var(--hover)}}
+.ucard .ghost{background:none;color:var(--t2)}
+@media (hover:hover) and (pointer:fine){.ucard .ghost:hover{background:var(--raised);color:var(--t1)}}
+.ucard .danger{background:var(--redbg);color:var(--red)}
+@media (hover:hover) and (pointer:fine){.ucard .danger:hover{background:var(--redbg2)}}
+.ucard .btn:disabled{background:var(--raised);color:var(--t4);pointer-events:none}
+.ucard .chipb{position:relative;height:32px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
+.ucard .chipb::before{content:"";position:absolute;inset:-4px 0}
+.ucard .chipb[aria-pressed=true],.ucard .chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}@media (hover:hover) and (pointer:fine){.ucard .chipb:hover{background:var(--hover);color:var(--t1)}}
+.ucard .chipb .i{width:14px;height:14px}
+.ucard .spin{animation:w3-spin .9s linear infinite}
+@keyframes w3-spin{to{rotate:360deg}}
+.ucard .tl{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--raised);color:var(--t2)}
+.ucard .tl svg{width:20px;height:20px;display:block}
+.ucard .tl .i{width:16px;height:16px}
+.ucard .tl.purple{background:var(--purplebg);color:var(--purple)}
+.ucard .av{width:34px;height:34px;border-radius:50%;flex:none;object-fit:cover;outline:1px solid rgb(255 255 255/.1);outline-offset:-1px}
+.ucard .stack{display:inline-flex;align-items:center;gap:6px;font-weight:500}
+.ucard .stack span{display:inline-flex}
+.ucard .stack img{width:20px;height:20px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px var(--surface)}
+.ucard .stack img+img{margin-left:-6px}
+.ucard .lg{display:inline-grid;place-items:center;width:14px;height:14px;flex:none}
+.ucard .lg svg{width:14px;height:14px;display:block}
+.ucard .st{display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;font-weight:500;white-space:nowrap;flex:none;color:var(--t2)}
+.ucard .st .i{width:12px;height:12px}
+.ucard .st.ok{color:var(--green)}.st.warn{color:var(--amber)}.st.bad{color:var(--red)}
+.ucard .kv{display:flex;flex-direction:column;gap:10px;margin:10px 0 0;padding:0;list-style:none}
+.ucard .kv li{display:flex;align-items:center;gap:8px;font-size:14px;line-height:18px}
+.ucard .kv li>.i{color:var(--t2)}
+.ucard .kv .k{flex:1}
+.ucard .kv b{font-weight:500;text-align:right}
+.ucard .kv .m{font:400 14px/18px var(--mono)}
+.ucard .kv .bad{color:var(--red)}.kv .warn{color:var(--amber)}.kv .mut{color:var(--t2)}
+.ucard .lb .ok{color:var(--green)}.lb .warn{color:var(--amber)}.lb .bad{color:var(--red)}
+.ucard .lb .app{display:inline-flex;align-items:center;gap:6px}
+.ucard .note{display:flex;align-items:center;gap:12px}
+.ucard .nt{flex:1;display:flex;flex-direction:column;gap:2px}
+.ucard .purple{background:var(--purplebg);color:var(--purple)}
+.ucard .chk{display:flex;align-items:center;gap:8px;width:100%;padding:0;border:0;background:none;color:var(--t1);font-size:14px;line-height:18px;text-align:left;cursor:pointer}
+.ucard .chk .bx{position:relative;width:16px;height:16px;border-radius:5px;box-shadow:inset 0 0 0 1.5px var(--t4);display:grid;place-items:center;flex:none;transition:background-color .15s ease-out,box-shadow .15s ease-out}
+.ucard .chk .bx::before{content:"";position:absolute;inset:-8px}
+.ucard .chk .bx .i{width:12px;height:12px;color:var(--on-accent);opacity:0;scale:.6;transition:opacity .15s ease-out,scale .2s var(--out)}
+@media (hover:hover) and (pointer:fine){.ucard .chk:hover .bx{box-shadow:inset 0 0 0 1.5px var(--t2)}}
+.ucard .chk[aria-checked=true] .bx{background:var(--accent);box-shadow:none}
+.ucard .chk[data-tone=green][aria-checked=true] .bx{background:var(--green)}
+.ucard .chk[data-tone=red][aria-checked=true] .bx{background:var(--red)}
+.ucard .chk[data-tone] .bx .i{color:#111}
+.ucard .chk[aria-checked=true] .bx .i{opacity:1;scale:1}
+.ucard .chk:disabled{cursor:default}
+.ucard .in{display:block;width:100%;height:40px;padding:0 14px;border:0;outline:0;border-radius:12px;background:var(--raised);color:var(--t1);font-size:14px;line-height:18px;transition:box-shadow .15s ease-out}
+.ucard .in::placeholder{color:var(--t2)}
+.ucard .in:focus{box-shadow:inset 0 0 0 1px var(--t2),0 0 0 3px rgb(255 255 255/.06)}
+.ucard textarea.in{height:auto;min-height:76px;padding:11px 14px;resize:none;font-family:inherit}
+@media (pointer:coarse){.ucard .in{font-size:16px}}
+.ucard .seg{display:flex;padding:3px;border-radius:999px;background:var(--canvas)}
+.ucard .seg button{position:relative;flex:1;height:30px;padding:0 10px;border:0;border-radius:999px;background:none;color:var(--t2);font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap;transition:background-color .15s ease-out,color .15s ease-out}
+@media (hover:hover) and (pointer:fine){.ucard .seg button:hover{color:var(--t1)}}
+.ucard .seg button[aria-checked=true]{background:var(--raised);color:var(--t1)}
+.ucard .chip{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);font-size:12px;line-height:16px;font-weight:500;white-space:nowrap}
+.ucard .chip .i{width:12px;height:12px}
+.ucard button.chip{cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
+@media (hover:hover) and (pointer:fine){.ucard button.chip:hover{background:var(--hover);color:var(--t1)}}
+.ucard .chips{display:flex;flex-wrap:wrap;gap:6px}
+.ucard .segs{display:flex;gap:3px}
+.ucard .segs i{flex:1;height:8px;border-radius:4px;background:var(--raised);transition:background-color .3s ease-out}
+.ucard .box{padding:12px;border-radius:14px;background:var(--raised);color:var(--t2);font-size:12px;line-height:16px}
+.ucard .hdr{display:flex;align-items:center;gap:8px}
+.ucard .x{position:relative;width:22px;height:22px;padding:0;border:0;border-radius:50%;background:var(--raised);color:var(--t2);display:grid;place-items:center;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
+.ucard .x::before{content:"";position:absolute;inset:-9px}
+@media (hover:hover) and (pointer:fine){.ucard .x:hover{background:var(--hover);color:var(--t1)}}
+.ucard .x .i{width:12px;height:12px}
+.ucard .enter{animation:ai-in .26s var(--out) both}
+@keyframes ai-in{from{opacity:0;translate:0 4px}}
+.ucard .tl.green{background:var(--greenbg);color:var(--green)}.tl.amber{background:var(--amberbg);color:var(--amber)}.tl.red{background:var(--redbg);color:var(--red)}.tl.blue{background:var(--bluebg);color:var(--blue)}
+.ucard .sign{display:flex;align-items:flex-start;gap:8px;font-size:14px;line-height:18px}
+.ucard .sign .i{width:16px;height:16px;flex:none;margin-top:1px}
+.ucard .sign .i.red{background:none;color:var(--red)}.sign .i.amber{background:none;color:var(--amber)}
+.ucard .strike{text-decoration:line-through;color:var(--t2)}
+.ucard .avs{width:20px;height:20px;border-radius:50%;object-fit:cover;flex:none;outline:1px solid rgb(255 255 255/.1);outline-offset:-1px}
+.ucard .bar{position:relative;height:6px;border-radius:3px;background:var(--raised);overflow:hidden}
+.ucard .bar i{position:absolute;inset:0 auto 0 0;border-radius:3px;background:var(--t1);transition:width .4s var(--out),background-color .2s ease-out}
+.ucard .bar i.green{background:var(--green)}.bar i.amber{background:var(--amber)}
+.ucard .big{font-size:24px;line-height:28px;font-weight:500;letter-spacing:-.02em;color:var(--t1)}
+.ucard .opts{display:flex;flex-direction:column;gap:2px}
+.ucard .opt{display:flex;align-items:center;gap:10px;width:calc(100% + 20px);margin:0 -10px;padding:8px 10px;border:0;border-radius:12px;background:none;color:var(--t1);font-size:14px;line-height:18px;text-align:left;cursor:pointer;transition:background-color .15s ease-out}
+@media (hover:hover) and (pointer:fine){.ucard .opt:hover{background:rgb(255 255 255/.03)}}
+.ucard .opt[aria-checked=true]{background:var(--raised)}
+.ucard .opt .gr .s{font-size:12px;line-height:16px;color:var(--t2)}
+.ucard .rd{position:relative;width:16px;height:16px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1.5px var(--t4);transition:background-color .15s ease-out,box-shadow .15s ease-out}
+.ucard .rd::after{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--canvas);opacity:0;scale:.3;transition:opacity .15s ease-out,scale .2s var(--out)}
+.ucard [aria-checked=true]>.rd{background:var(--t1);box-shadow:none}
+.ucard [aria-checked=true]>.rd::after{opacity:1;scale:1}
+.ucard .part{display:inline-flex;align-items:center;height:28px;padding:0 10px;border:0;border-radius:8px;background:var(--raised);color:var(--t1);font-size:12px;line-height:16px;font-weight:500;white-space:nowrap}
+.ucard .part.op{color:var(--t2)}
+.ucard button.part{cursor:pointer;transition:background-color .15s ease-out}
+@media (hover:hover) and (pointer:fine){.ucard button.part:hover{background:var(--hover)}}
+.ucard .step{width:20px;height:20px;border-radius:50%;background:var(--raised);display:grid;place-items:center;font-size:12px;line-height:16px;font-weight:500;color:var(--t2);flex:none}
+.ucard .tbl{width:100%;border-collapse:collapse;font-size:14px;line-height:18px;font-variant-numeric:tabular-nums}
+.ucard .tbl th{padding:0 0 6px 6px;font-size:12px;line-height:16px;font-weight:500;color:var(--t2);text-align:right}
+.ucard .tbl td{padding:5px 0 5px 6px;text-align:right;white-space:nowrap}
+.ucard .tbl th:first-child,.ucard .tbl td:first-child{padding-left:0;text-align:left;white-space:normal}
+.ucard .tbl .warn{color:var(--amber)}.tbl .bad{color:var(--red)}
+.ucard .fx{display:flex;flex-direction:column;gap:8px}
+.ucard .fx+.fx{margin-top:14px}
+.ucard .fx label{display:flex;justify-content:space-between;gap:8px;font-size:12px;line-height:16px;font-weight:500;color:var(--t1)}
+.ucard .fx label span{font-weight:400;color:var(--t2)}
+.ucard .rows{display:flex;flex-direction:column;gap:12px}
+.ucard .rowx{display:flex;align-items:center;gap:10px;font-size:14px;line-height:18px}
+.ucard .rowx>.k{flex:1;min-width:0}
+.ucard .rowx>b{font-weight:500}
+.ucard .rowx>.s{font-size:12px;line-height:16px;color:var(--t2)}
+.ucard .g{color:var(--green)}.w{color:var(--amber)}.r{color:var(--red)}.m{color:var(--t2)}
+.ucard .spent{display:flex;align-items:baseline;gap:8px}
+.ucard .chip[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+@media (hover:hover) and (pointer:fine){.ucard button.chip[aria-pressed=true]:hover{background:var(--accent);color:var(--on-accent)}}
+.ucard .decl{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+
+/* touch: small controls keep their look but get a 44px tall hit area */
+@media (pointer:coarse){.ucard .seg button::before{content:"";position:absolute;inset:-7px -4px}}

@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bank detail change prototype</title>
+<meta name="claude:search" content="A working prototype of reviewing a vendor's request to change their bank details in accounts payable. Shows the old and new account, the warning signs of invoice-redirection fraud, a call-back check on the number already on file, a second approver, and holds payments until it's verified. Similar to vendor management in Bill.com, Ramp and Tipalti.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+h1,h2,h3,h4{text-wrap:balance}
+p{text-wrap:pretty}
+::selection{background:rgb(255 255 255/.2);color:var(--t1)}
+:root{color-scheme:dark;--accent:#fff;--on-accent:#111;--accent-h:color-mix(in oklab,var(--accent) 90%,#000);--page:#08090A;--canvas:#0D0E10;--surface:#161719;--raised:#212326;--hover:#2A2C30;--active:#33363A;--line:rgb(255 255 255/.1);--div:rgb(255 255 255/.07);--hair:1px;--mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,monospace;--ring:rgb(255 255 255/.09);--ring2:rgb(255 255 255/.16);--t1:#F4F5F7;--t2:#94979C;--t3:#85888D;--t4:#5E6065;--strong:#C4C6CA;--red:#F4858A;--redbg:#3B1C1D;--redbg2:#4A2325;--green:#44C77E;--greenbg:#152C1E;--amber:#D89F3C;--amberbg:#302413;--blue:#83ABF3;--bluebg:#19263F;--purple:#B896F3;--purplebg:#2A203B;--out:cubic-bezier(.22,1,.36,1);--pop:cubic-bezier(.24,1.34,.38,1)}
+@media (min-resolution:2dppx){:root{--hair:.5px}}
+body{margin:0;background:var(--page);color:var(--t1);font:14px/20px Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none;overflow-x:clip}
+*{box-sizing:border-box;min-width:0}
+b,strong{font-weight:500}
+button,input{font:inherit;color:inherit;letter-spacing:inherit}
+button{-webkit-tap-highlight-color:transparent}
+.num{font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid rgb(255 255 255/.55);outline-offset:2px}
+svg.i{width:16px;height:16px;flex:none;display:block;fill:none;stroke:currentColor;stroke-width:16;stroke-linecap:round;stroke-linejoin:round}
+svg.i .f{fill:currentColor;stroke:none}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-property:opacity,background-color,color,box-shadow!important;transition-delay:0s!important}}
+</style>
+<!--lib-embed--><script>{const h=location.hash,r=document.documentElement,set=(a,o)=>{r.style.setProperty('--accent',a);r.style.setProperty('--on-accent',o)};if(h.startsWith('#embed')){r.classList.add('embed');const m=h.match(/#embed-([0-9a-f]{6})-([0-9a-f]{6})/i);if(m)set('#'+m[1],'#'+m[2]);addEventListener('message',e=>{if(e.source===parent&&e.data&&e.data.libAccent)set(...e.data.libAccent)})}}</script><style>.embed main>header{display:none}.embed main{padding:24px 20px 40px!important}</style><!--/lib-embed-->
+</head>
+<body>
+
+<style>
+main{max-width:860px;margin:0 auto;padding:48px 24px 120px}
+header h1{margin:0;font-size:32px;line-height:1.1;font-weight:500;letter-spacing:-.02em}
+header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-width:68ch}
+.try{display:flex;flex-wrap:wrap;gap:8px 18px;margin:16px 0 32px;color:var(--t2)}
+.try span{display:inline-flex;align-items:center;gap:6px}
+.kbd{display:inline-block;min-width:20px;height:18px;padding:0 5px;border-radius:6px;background:var(--active);font:500 12px/18px var(--mono);color:var(--t2);text-align:center;flex:none}
+@media (pointer:coarse){.try .k{display:none}}
+.demo{display:flex;flex-direction:column;align-items:center;gap:16px}
+.ctl{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.fld{width:100%;max-width:404px;height:40px;padding:0 16px;border:0;outline:0;border-radius:999px;background:var(--raised);color:var(--t1);font:12px var(--mono);transition:box-shadow .15s ease}
+.fld::placeholder{color:var(--t2)}
+.fld:focus{box-shadow:inset 0 0 0 1px var(--t2),0 0 0 3px rgb(255 255 255/.08)}
+@media (pointer:coarse){.fld{font-size:16px}}
+.log{min-height:20px;margin:0;color:var(--t3);font-size:12px;text-align:center}
+</style>
+<style>
+.card{width:100%;max-width:404px;display:flex;flex-direction:column;gap:14px;padding:20px 4px 4px;background:var(--canvas);border-radius:28px;box-shadow:inset 0 0 0 1px var(--ring)}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:22px;padding:0 16px}
+.hd h2{margin:0;font-size:16px;line-height:20px;font-weight:500;letter-spacing:-.011em}
+.meta{display:inline-flex;align-items:center;gap:6px;color:var(--t2);font-size:12px;line-height:16px;white-space:nowrap}
+.panel{background:var(--surface);border-radius:24px;padding:4px 16px}
+.sec{padding:14px 0;border-bottom:var(--hair) solid var(--div)}
+.sec:last-child{border-bottom:0}
+.rw{display:flex;align-items:center;gap:12px}
+.gr{flex:1;display:flex;flex-direction:column;gap:3px}
+.t{font-size:16px;line-height:20px;font-weight:500;letter-spacing:-.011em}
+.s{color:var(--t2);font-size:12px;line-height:16px}
+.lb{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;line-height:16px}
+.lb b{font-weight:500}
+.lb span{color:var(--t2);text-align:right}
+.nt b{display:block;font-size:14px;line-height:18px;font-weight:500}
+.pill{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px 0 7px;border-radius:999px;background:var(--raised);color:var(--t2);font-size:12px;font-weight:500;white-space:nowrap}
+.pill .i{width:12px;height:12px}
+.pill .dt{width:6px;height:6px;border-radius:50%;background:currentColor}
+.tile{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex:none;background:var(--raised);color:var(--t2)}
+.green{background:var(--greenbg);color:var(--green)}
+.amber{background:var(--amberbg);color:var(--amber)}
+.red{background:var(--redbg);color:var(--red)}
+.blue{background:var(--bluebg);color:var(--blue)}
+.coin{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:14px;line-height:1;font-weight:500;color:#111;background:var(--c,var(--strong));overflow:hidden;outline:1px solid var(--ring);outline-offset:-1px}
+.coin svg{display:block;width:100%;height:100%}
+.coin.sm{width:16px;height:16px;font-size:10px}
+.ft{display:flex;gap:8px;padding:2px 4px 4px}
+.btn{position:relative;flex:1;height:44px;padding:0 18px;border:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out,scale .1s ease-out}
+.btn:active{scale:.97}
+.primary{background:var(--accent);color:var(--on-accent)}
+@media (hover:hover) and (pointer:fine){.primary:hover{background:var(--accent-h)}}
+.secondary{background:var(--raised);color:var(--t1)}
+@media (hover:hover) and (pointer:fine){.secondary:hover{background:var(--hover)}}
+.ghost{background:none;color:var(--t2)}
+@media (hover:hover) and (pointer:fine){.ghost:hover{background:var(--raised);color:var(--t1)}}
+.danger{background:var(--redbg);color:var(--red)}
+@media (hover:hover) and (pointer:fine){.danger:hover{background:var(--redbg2)}}
+.btn:disabled{background:var(--raised);color:var(--t4);pointer-events:none}
+.chipb{position:relative;height:32px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
+.chipb::before{content:"";position:absolute;inset:-4px 0}
+.chipb[aria-pressed=true],.chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}@media (hover:hover) and (pointer:fine){.chipb:hover{background:var(--hover);color:var(--t1)}}
+.chipb .i{width:14px;height:14px}
+.spin{animation:w3-spin .9s linear infinite}
+@keyframes w3-spin{to{rotate:360deg}}
+.tl{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--raised);color:var(--t2)}
+.tl svg{width:20px;height:20px;display:block}
+.tl .i{width:16px;height:16px}
+.tl.purple{background:var(--purplebg);color:var(--purple)}
+.av{width:34px;height:34px;border-radius:50%;flex:none;object-fit:cover;outline:1px solid rgb(255 255 255/.1);outline-offset:-1px}
+.stack{display:inline-flex;align-items:center;gap:6px;font-weight:500}
+.stack span{display:inline-flex}
+.stack img{width:20px;height:20px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px var(--surface)}
+.stack img+img{margin-left:-6px}
+.lg{display:inline-grid;place-items:center;width:14px;height:14px;flex:none}
+.lg svg{width:14px;height:14px;display:block}
+.st{display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;font-weight:500;white-space:nowrap;flex:none;color:var(--t2)}
+.st .i{width:12px;height:12px}
+.st.ok{color:var(--green)}.st.warn{color:var(--amber)}.st.bad{color:var(--red)}
+.kv{display:flex;flex-direction:column;gap:10px;margin:10px 0 0;padding:0;list-style:none}
+.kv li{display:flex;align-items:center;gap:8px;font-size:14px;line-height:18px}
+.kv li>.i{color:var(--t2)}
+.kv .k{flex:1}
+.kv b{font-weight:500;text-align:right}
+.kv .m{font:400 14px/18px var(--mono)}
+.kv .bad{color:var(--red)}.kv .warn{color:var(--amber)}.kv .mut{color:var(--t2)}
+.lb .ok{color:var(--green)}.lb .warn{color:var(--amber)}.lb .bad{color:var(--red)}
+.lb .app{display:inline-flex;align-items:center;gap:6px}
+.note{display:flex;align-items:center;gap:12px}
+.nt{flex:1;display:flex;flex-direction:column;gap:2px}
+.purple{background:var(--purplebg);color:var(--purple)}
+.chk{display:flex;align-items:center;gap:8px;width:100%;padding:0;border:0;background:none;color:var(--t1);font-size:14px;line-height:18px;text-align:left;cursor:pointer}
+.chk .bx{position:relative;width:16px;height:16px;border-radius:5px;box-shadow:inset 0 0 0 1.5px var(--t4);display:grid;place-items:center;flex:none;transition:background-color .15s ease-out,box-shadow .15s ease-out}
+.chk .bx::before{content:"";position:absolute;inset:-8px}
+.chk .bx .i{width:12px;height:12px;color:var(--on-accent);opacity:0;scale:.6;transition:opacity .15s ease-out,scale .2s var(--out)}
+@media (hover:hover) and (pointer:fine){.chk:hover .bx{box-shadow:inset 0 0 0 1.5px var(--t2)}}
+.chk[aria-checked=true] .bx{background:var(--accent);box-shadow:none}
+.chk[data-tone=green][aria-checked=true] .bx{background:var(--green)}
+.chk[data-tone=red][aria-checked=true] .bx{background:var(--red)}
+.chk[data-tone] .bx .i{color:#111}
+.chk[aria-checked=true] .bx .i{opacity:1;scale:1}
+.chk:disabled{cursor:default}
+.in{display:block;width:100%;height:40px;padding:0 14px;border:0;outline:0;border-radius:12px;background:var(--raised);color:var(--t1);font-size:14px;line-height:18px;transition:box-shadow .15s ease-out}
+.in::placeholder{color:var(--t2)}
+.in:focus{box-shadow:inset 0 0 0 1px var(--t2),0 0 0 3px rgb(255 255 255/.06)}
+textarea.in{height:auto;min-height:76px;padding:11px 14px;resize:none;font-family:inherit}
+@media (pointer:coarse){.in{font-size:16px}}
+.seg{display:flex;padding:3px;border-radius:999px;background:var(--canvas)}
+.seg button{position:relative;flex:1;height:30px;padding:0 10px;border:0;border-radius:999px;background:none;color:var(--t2);font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap;transition:background-color .15s ease-out,color .15s ease-out}
+@media (hover:hover) and (pointer:fine){.seg button:hover{color:var(--t1)}}
+.seg button[aria-checked=true]{background:var(--raised);color:var(--t1)}
+.chip{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);font-size:12px;line-height:16px;font-weight:500;white-space:nowrap}
+.chip .i{width:12px;height:12px}
+button.chip{cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
+@media (hover:hover) and (pointer:fine){button.chip:hover{background:var(--hover);color:var(--t1)}}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.segs{display:flex;gap:3px}
+.segs i{flex:1;height:8px;border-radius:4px;background:var(--raised);transition:background-color .3s ease-out}
+.box{padding:12px;border-radius:14px;background:var(--raised);color:var(--t2);font-size:12px;line-height:16px}
+.hdr{display:flex;align-items:center;gap:8px}
+.x{position:relative;width:22px;height:22px;padding:0;border:0;border-radius:50%;background:var(--raised);color:var(--t2);display:grid;place-items:center;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
+.x::before{content:"";position:absolute;inset:-9px}
+@media (hover:hover) and (pointer:fine){.x:hover{background:var(--hover);color:var(--t1)}}
+.x .i{width:12px;height:12px}
+.enter{animation:ai-in .26s var(--out) both}
+@keyframes ai-in{from{opacity:0;translate:0 4px}}
+.tl.green{background:var(--greenbg);color:var(--green)}.tl.amber{background:var(--amberbg);color:var(--amber)}.tl.red{background:var(--redbg);color:var(--red)}.tl.blue{background:var(--bluebg);color:var(--blue)}
+.sign{display:flex;align-items:flex-start;gap:8px;font-size:14px;line-height:18px}
+.sign .i{width:16px;height:16px;flex:none;margin-top:1px}
+.sign .i.red{background:none;color:var(--red)}.sign .i.amber{background:none;color:var(--amber)}
+.strike{text-decoration:line-through;color:var(--t2)}
+.avs{width:20px;height:20px;border-radius:50%;object-fit:cover;flex:none;outline:1px solid rgb(255 255 255/.1);outline-offset:-1px}
+.bar{position:relative;height:6px;border-radius:3px;background:var(--raised);overflow:hidden}
+.bar i{position:absolute;inset:0 auto 0 0;border-radius:3px;background:var(--t1);transition:width .4s var(--out),background-color .2s ease-out}
+.bar i.green{background:var(--green)}.bar i.amber{background:var(--amber)}
+.big{font-size:24px;line-height:28px;font-weight:500;letter-spacing:-.02em;color:var(--t1)}
+.opts{display:flex;flex-direction:column;gap:2px}
+.opt{display:flex;align-items:center;gap:10px;width:calc(100% + 20px);margin:0 -10px;padding:8px 10px;border:0;border-radius:12px;background:none;color:var(--t1);font-size:14px;line-height:18px;text-align:left;cursor:pointer;transition:background-color .15s ease-out}
+@media (hover:hover) and (pointer:fine){.opt:hover{background:rgb(255 255 255/.03)}}
+.opt[aria-checked=true]{background:var(--raised)}
+.opt .gr .s{font-size:12px;line-height:16px;color:var(--t2)}
+.rd{position:relative;width:16px;height:16px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1.5px var(--t4);transition:background-color .15s ease-out,box-shadow .15s ease-out}
+.rd::after{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--canvas);opacity:0;scale:.3;transition:opacity .15s ease-out,scale .2s var(--out)}
+[aria-checked=true]>.rd{background:var(--t1);box-shadow:none}
+[aria-checked=true]>.rd::after{opacity:1;scale:1}
+.part{display:inline-flex;align-items:center;height:28px;padding:0 10px;border:0;border-radius:8px;background:var(--raised);color:var(--t1);font-size:12px;line-height:16px;font-weight:500;white-space:nowrap}
+.part.op{color:var(--t2)}
+button.part{cursor:pointer;transition:background-color .15s ease-out}
+@media (hover:hover) and (pointer:fine){button.part:hover{background:var(--hover)}}
+.step{width:20px;height:20px;border-radius:50%;background:var(--raised);display:grid;place-items:center;font-size:12px;line-height:16px;font-weight:500;color:var(--t2);flex:none}
+.tbl{width:100%;border-collapse:collapse;font-size:14px;line-height:18px;font-variant-numeric:tabular-nums}
+.tbl th{padding:0 0 6px 6px;font-size:12px;line-height:16px;font-weight:500;color:var(--t2);text-align:right}
+.tbl td{padding:5px 0 5px 6px;text-align:right;white-space:nowrap}
+.tbl th:first-child,.tbl td:first-child{padding-left:0;text-align:left;white-space:normal}
+.tbl .warn{color:var(--amber)}.tbl .bad{color:var(--red)}
+.fx{display:flex;flex-direction:column;gap:8px}
+.fx+.fx{margin-top:14px}
+.fx label{display:flex;justify-content:space-between;gap:8px;font-size:12px;line-height:16px;font-weight:500;color:var(--t1)}
+.fx label span{font-weight:400;color:var(--t2)}
+.rows{display:flex;flex-direction:column;gap:12px}
+.rowx{display:flex;align-items:center;gap:10px;font-size:14px;line-height:18px}
+.rowx>.k{flex:1;min-width:0}
+.rowx>b{font-weight:500}
+.rowx>.s{font-size:12px;line-height:16px;color:var(--t2)}
+.g{color:var(--green)}.w{color:var(--amber)}.r{color:var(--red)}.m{color:var(--t2)}
+.bx0{width:16px;height:16px;border-radius:5px;box-shadow:inset 0 0 0 1.5px var(--t4);flex:none;margin-top:1px}
+
+/* touch: small controls keep their look but get a 44px tall hit area */
+@media (pointer:coarse){.seg button::before{content:"";position:absolute;inset:-7px -4px}}
+</style>
+<main>
+<header>
+  <h1>Bank detail change</h1>
+  <p>Stops a vendor’s bank change from going live until it’s checked. It shows what changed and the warning signs, asks for a call back on the number you already had, then a second approver, and keeps the vendor’s bills on hold until then. Everything below works.</p>
+  <div class="try">
+    <span>Tick both checks, type who confirmed it, then Send to Omar</span>
+    <span>Press Approve as Omar to finish</span>
+    <span>Press Reject change to see the fraud path</span>
+  </div>
+</header>
+<div class="demo">
+  <div class="ctl">
+    <button class="chipb" id="restart">Restart</button>
+    <button class="chipb" id="asOmar" hidden>Approve as Omar</button>
+  </div>
+  <section class="card" id="card" aria-label="Bank detail change">
+    <div class="hd"><h2>Bank details changed</h2><span id="pill"></span></div>
+    <div class="panel" id="panel"></div>
+    <div class="ft" id="ft"></div>
+  </section>
+  <p class="log" id="log" aria-live="polite"></p>
+</div>
+</main>
+
+<script>
+{
+/* Phosphor icons (regular), inlined so the file works offline */
+const I={"storefront":"<path class=\"f\" d=\"M232,96a7.89,7.89,0,0,0-.3-2.2L217.35,43.6A16.07,16.07,0,0,0,202,32H54A16.07,16.07,0,0,0,38.65,43.6L24.31,93.8A7.89,7.89,0,0,0,24,96h0v16a40,40,0,0,0,16,32v72a8,8,0,0,0,8,8H208a8,8,0,0,0,8-8V144a40,40,0,0,0,16-32V96ZM54,48H202l11.42,40H42.61Zm50,56h48v8a24,24,0,0,1-48,0Zm-16,0v8a24,24,0,0,1-35.12,21.26,7.88,7.88,0,0,0-1.82-1.06A24,24,0,0,1,40,112v-8ZM200,208H56V151.2a40.57,40.57,0,0,0,8,.8,40,40,0,0,0,32-16,40,40,0,0,0,64,0,40,40,0,0,0,32,16,40.57,40.57,0,0,0,8-.8Zm4.93-75.8a8.08,8.08,0,0,0-1.8,1.05A24,24,0,0,1,168,112v-8h48v8A24,24,0,0,1,204.93,132.2Z\"/>","warning-circle":"<path class=\"f\" d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm-8-80V80a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,172Z\"/>","phone":"<path class=\"f\" d=\"M222.37,158.46l-47.11-21.11-.13-.06a16,16,0,0,0-15.17,1.4,8.12,8.12,0,0,0-.75.56L134.87,160c-15.42-7.49-31.34-23.29-38.83-38.51l20.78-24.71c.2-.25.39-.5.57-.77a16,16,0,0,0,1.32-15.06l0-.12L97.54,33.64a16,16,0,0,0-16.62-9.52A56.26,56.26,0,0,0,32,80c0,79.4,64.6,144,144,144a56.26,56.26,0,0,0,55.88-48.92A16,16,0,0,0,222.37,158.46ZM176,208A128.14,128.14,0,0,1,48,80,40.2,40.2,0,0,1,82.87,40a.61.61,0,0,0,0,.12l21,47L83.2,111.86a6.13,6.13,0,0,0-.57.77,16,16,0,0,0-1,15.7c9.06,18.53,27.73,37.06,46.46,46.11a16,16,0,0,0,15.75-1.14,8.44,8.44,0,0,0,.74-.56L168.89,152l47,21.05h0s.08,0,.11,0A40.21,40.21,0,0,1,176,208Z\"/>","check":"<path class=\"f\" d=\"M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z\"/>","clock":"<path class=\"f\" d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm64-88a8,8,0,0,1-8,8H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48A8,8,0,0,1,192,128Z\"/>","hand-palm":"<path class=\"f\" d=\"M188,88a27.75,27.75,0,0,0-12,2.71V60a28,28,0,0,0-41.36-24.6A28,28,0,0,0,80,44v6.71A27.75,27.75,0,0,0,68,48,28,28,0,0,0,40,76v76a88,88,0,0,0,176,0V116A28,28,0,0,0,188,88Zm12,64a72,72,0,0,1-144,0V76a12,12,0,0,1,24,0v44a8,8,0,0,0,16,0V44a12,12,0,0,1,24,0v68a8,8,0,0,0,16,0V60a12,12,0,0,1,24,0v68.67A48.08,48.08,0,0,0,120,176a8,8,0,0,0,16,0,32,32,0,0,1,32-32,8,8,0,0,0,8-8V116a12,12,0,0,1,24,0Z\"/>","users":"<path class=\"f\" d=\"M117.25,157.92a60,60,0,1,0-66.5,0A95.83,95.83,0,0,0,3.53,195.63a8,8,0,1,0,13.4,8.74,80,80,0,0,1,134.14,0,8,8,0,0,0,13.4-8.74A95.83,95.83,0,0,0,117.25,157.92ZM40,108a44,44,0,1,1,44,44A44.05,44.05,0,0,1,40,108Zm210.14,98.7a8,8,0,0,1-11.07-2.33A79.83,79.83,0,0,0,172,168a8,8,0,0,1,0-16,44,44,0,1,0-16.34-84.87,8,8,0,1,1-5.94-14.85,60,60,0,0,1,55.53,105.64,95.83,95.83,0,0,1,47.22,37.71A8,8,0,0,1,250.14,206.7Z\"/>","check-circle":"<path class=\"f\" d=\"M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z\"/>","x-circle":"<path class=\"f\" d=\"M165.66,101.66,139.31,128l26.35,26.34a8,8,0,0,1-11.32,11.32L128,139.31l-26.34,26.35a8,8,0,0,1-11.32-11.32L116.69,128,90.34,101.66a8,8,0,0,1,11.32-11.32L128,116.69l26.34-26.35a8,8,0,0,1,11.32,11.32ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z\"/>","shield-warning":"<path class=\"f\" d=\"M120,136V96a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm8,48a12,12,0,1,0-12-12A12,12,0,0,0,128,184ZM224,56v56c0,52.72-25.52,84.67-46.93,102.19-23.06,18.86-46,25.27-47,25.53a8,8,0,0,1-4.2,0c-1-.26-23.91-6.67-47-25.53C57.52,196.67,32,164.72,32,112V56A16,16,0,0,1,48,40H208A16,16,0,0,1,224,56Zm-16,0L48,56l0,56c0,37.3,13.82,67.51,41.07,89.81A128.25,128.25,0,0,0,128,223.62a129.3,129.3,0,0,0,39.41-22.2C194.34,179.16,208,149.07,208,112Z\"/>","bank":"<path class=\"f\" d=\"M24,104H48v64H32a8,8,0,0,0,0,16H224a8,8,0,0,0,0-16H208V104h24a8,8,0,0,0,4.19-14.81l-104-64a8,8,0,0,0-8.38,0l-104,64A8,8,0,0,0,24,104Zm40,0H96v64H64Zm80,0v64H112V104Zm48,64H160V104h32ZM128,41.39,203.74,88H52.26ZM248,208a8,8,0,0,1-8,8H16a8,8,0,0,1,0-16H240A8,8,0,0,1,248,208Z\"/>","receipt":"<path class=\"f\" d=\"M72,104a8,8,0,0,1,8-8h96a8,8,0,0,1,0,16H80A8,8,0,0,1,72,104Zm8,40h96a8,8,0,0,0,0-16H80a8,8,0,0,0,0,16ZM232,56V208a8,8,0,0,1-11.58,7.15L192,200.94l-28.42,14.21a8,8,0,0,1-7.16,0L128,200.94,99.58,215.15a8,8,0,0,1-7.16,0L64,200.94,35.58,215.15A8,8,0,0,1,24,208V56A16,16,0,0,1,40,40H216A16,16,0,0,1,232,56Zm-16,0H40V195.06l20.42-10.22a8,8,0,0,1,7.16,0L96,199.06l28.42-14.22a8,8,0,0,1,7.16,0L160,199.06l28.42-14.22a8,8,0,0,1,7.16,0L216,195.06Z\"/>"};
+const AV={"aisha":"data:image/webp;base64,UklGRoAEAABXRUJQVlA4IHQEAADQFgCdASpQAFAAPpE+mkmloyIhKlQLwLASCUAYVneyStfBCoqtXgZKhaNjV32A1/wEMWeRN8WE7/S5NGkaYOyn7cVy0nCN51qTiMO0W74rlwjpP5oMhcb1lhOi3IxYCcbzV6xJ4+tdkDKtqvQxhv7kGb5ejLe3/78RbbaPoz2o2vjNeFJurSpGpSbW0C/F9MYioTrcw7KZXpqIM68oJv8mHrairrdcw6k/7x54RS3vxOy61TU5TxlUHdkhYQu1qAD+959c6MhGnBRXjwDiwYokmIDfahdWXGOH/VujDXY29PtQqlQMcbAK8WUJkr8CIsL0Op9bo2gFc5Af++P/d3DuXWww6rnXZ1j6mLiauu59OeH5TL1KQ/Lv+962LcHZ2WM4GWfAULx9q0JPxMqu53plnZMycRA4QH30IlQoCdIPRuT7SiRS4xvf8QzVMG61gLHsu28UI1akD6g8fbxVsu1f8CRQ5SQrIihvBEYPt6bO05FaWlFLzfcNATfdn9kJrE3wf9Z0yWuhu6elOJXUT1Ia9jQ3K44LAEVWKILZNbYj32hxWouBzSlUpyYzVWZpNKXRcXLMnpJW+ZQc7HO/cXmjBGDWQu9NeWZ8i7fJn9oipOGE0cQxNkV9FXJytM151scu0EqmKBmbqdyujGyrjdQWVY7ZNyj7hhdBiWien2D0oT6580DdFCZv52b+6f3O4DInNmoZ752MF8NWKi6ue+61i9rWMhtnE41WsUJqr3bRcFfH/D4rIGYZrix/Bpf9GIp6LVy8a6yEw7MEtqqLRu+C/CXqFk5PqXRN5a+b+fhyElGxkWhzve0ER3jTWco5AEiaE2yG0Xzh6kpBcyumNKUnPbvLAZxBXQf23rGCUr5xlkJxPefngvCNUNa4jxpAO1h6Cm1B+GsT0D0n383dSI1m8Umn8axny2oIA2MDADSz+8IrR1ei5WHIX7Ji0QaYGKR4F6+YtcZ8FobqhO4z/gHLAQllI2erlwKRl2WYXfhP+6rbH+2DC3iYc49g2DHRl3vfdEKhBHgHWGPXlZgfwPYJzle7VxtLnTMLflS/rxeVnNLMxjm9Vlo5BNQs2grLg6dB59CqwY1BqRtgLa7zPrTYXnpHBU0FUUrnM1GgPb0iiHiHQDGQ3UNHMJuO1Uwt7YINiZ+l00WOKm8Ki1W8KE0XiS+VBP0Sb9XnO1aAgS3nTFsvxXn+i0rJ1toaNRjiGFxXrWMzcyxFRWoxrBRklgx5nB8Fk4xMdU1qtNmVTGl+60AVSYDeAwB0+FL00DGd67JCCRTnBsuBDIMEBgyZ5tXh2QPe9BDeKo+TKNVerD7c/PQU7dFXYt3//8dt9Sb92yTZ09OduNC6yqyWuIleGlMUx9U8S5Lwq2KeZZ+TpkDliTGN8RwjuRe0dGcnFwiEnzgM8+prW8pUnb7otgANjccCK34lyeNDbVCHz4edT39FyAVL7W82KmrzIGRNoFkZDhBEHt9+4xBVvTYSp0CGAxb6HIaeyf0zquo8jQSXaeV2xyd+AAA=","omar":"data:image/webp;base64,UklGRjwDAABXRUJQVlA4IDADAAAQEgCdASpQAFAAPpFAm0ilo6KhKlQMOLASCWUA0XiNvr0Yotn+HvEXOKCgUvXHeOMGxKUyDlr4lv7Rvm08w//QpwHP8kDSw8FADR6MeCGi9+66o1T1FmpgqJehmwboUKmVvnTaqDiqdiTcj8CEgiYvaV5RdmDqFgPJbE3rxDB4m3IDzyzYQ0CFmSL8LFJig4FuOBF/wDeqoAAA/v1QyJz5nuRC/9cgT0+JwBPufpyOGJaZmwKmmzeDm+TXXtqD5pn9+xUSLj9vZv2bv9G/SIdPe35CI4D9nRIb8ZmeBWIftKUKeZNgfBO+weYcMUHaw69KB35vvhSxxjwghxkaIwPveNnVQvnGH8RdU1i5NXzf4Y5Z5PW7unJlvfKV/9aXXJA6zOGVEc9VLbi7Y4gKx+zYv90Xp83uEMTscYdYIjQNw1LV+XYfqJCt36PcrlV2lE9sIm8WHtMm9oKh9J0mAAtdJ+YT/xaXOhRx93LIDTxjfu8d0iOnidB7UWoCvvkmsSOLXyy6Tt0mq8CUIWsm8vfHVsOumioOsfmjxkNL3ZZhh0rFMdh4K1I2bqAT6qxjCaAYVJ5pJHhZ/BD4mdpmYxDCu/EXc5ykmvM6pMNlmM4aT+fuinPIUZt/XIHfXTyInTwC25XUjAQl6X2HeJ4f5fk84Rp3pe+nuyFBkQzUPThqxiovLC1Y89GpDtgkKaWk9P2cdIneHN/nkadqPPMatP9N4haPp8t4kSYzbBqW9lCT96qO5l4bMaDwoCbxeO3f6MjCz/eUOdrL5epl7kae0o2HdVn5jfusblHFsuNKkAk5PGVLi5YNxw8QNB9fKW88Fx+Y+v4LdibuQNciBixz2OS7TnMtOjEn1tRorzX0JsYTRyEXtg5OiARIwMN57lcn/GlNwy//7BjF7CmRMDunF0hSZHl4iiAuhndDLbW/SmQLu0NnIPz4cx2WJD7gdGA+GJceViLSHzTRDyQ+hr6WiHefXeL/6vjqorUfIFt5/ht0mmz3skV2r6sIyNwUbETOnKo+ee+vX4Zp3UFE5WjwXDaFbCfMratD+ZRHkYdn6jE8h6OQsKpT713Ml4sRUud0AAA="};
+const ic=(n,c='i')=>`<svg class="${c}" viewBox="0 0 256 256" aria-hidden="true">${I[n]}</svg>`;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- sample request: from your vendor records ---------- */
+const V={name:'Northwind Supplies',bills:3,total:'$18,400.00',from:'HDFC Bank ••4821',to:'Revolut Business ••0937',phone:'+91 22 4000 1180',
+ signs:[['red','Sent from northwind-supp1y.com, not northwind-supplies.com'],['amber','Asks for the 3 bills to be paid today'],['amber','New bank is in another country']]};
+
+let st;const say=t=>{$('#log').textContent=t;};
+function reset(){st={view:'review',called:false,readBack:false,who:''};}
+const pill=(t,c,i)=>`<span class="pill ${c}">${i?ic(i):''}${esc(t)}</span>`;
+const chk=(id,on,label)=>`<button class="chk" role="checkbox" id="${id}" aria-checked="${on}"><span class="bx">${ic('check')}</span><span>${label}</span></button>`;
+const note=(i,c,t,b)=>`<div class="sec note enter"><span class="tl ${c}">${ic(i)}</span><div class="nt"><b>${t}</b><span class="s">${b}</span></div></div>`;
+
+function render(focus){
+  const S=st.view;
+  $('#pill').innerHTML={review:pill('Payments held','amber','hand-palm'),call:pill('Verifying','amber','clock'),waiting:pill('1 of 2 approved','amber','clock'),approved:pill('Verified','green','check'),rejected:pill('Rejected','red','x-circle')}[S];
+  $('#asOmar').hidden=S!=='waiting';
+  const sub={approved:`Pays to ${V.to}`,rejected:`Still pays to ${V.from}`}[S]||`${V.bills} bills due Friday · ${V.total}`;
+  let h=`<div class="sec rw"><span class="tl">${ic('storefront')}</span><div class="gr"><span class="t">${V.name}</span><span class="s num">${sub}</span></div></div>`;
+  if(S==='review'){
+    h+=`<div class="sec"><div class="lb"><b>What changed</b><span>Requested 2 hours ago</span></div>
+      <div class="rows" style="margin-top:10px"><div class="rowx"><span class="k m">Was</span><span class="strike num">${V.from}</span></div><div class="rowx"><span class="k m">Now</span><b class="num">${V.to}</b></div></div></div>
+      <div class="sec"><div class="lb"><b>Warning signs</b><span class="r">${V.signs.length} found</span></div>
+      <div class="rows" style="margin-top:10px;gap:8px">${V.signs.map(([c,t])=>`<div class="sign">${ic('warning-circle','i '+c)}<span>${esc(t)}</span></div>`).join('')}</div></div>
+      <div class="sec"><div class="lb"><b>Before you approve</b></div><div class="rows" style="margin-top:10px;gap:8px">
+      <div class="sign"><span class="bx0"></span>Call ${V.name.split(' ')[0]} on the number already on file</div><div class="sign m" style="font-size:12px;line-height:16px;padding-left:24px">${V.phone} · from your records</div><div class="sign"><span class="bx0"></span>A second person approves</div></div></div>`;
+  }
+  if(S==='call'){
+    h+=`<div class="sec"><div class="lb"><b>Call back</b><span>On the number you already had</span></div><div class="rows" style="margin-top:12px;gap:10px">
+      ${chk('c1',st.called,`Called ${V.phone}, the number on file`)}${chk('c2',st.readBack,'They read back the account ending 0937')}</div>
+      <div class="fx" style="margin-top:14px"><label for="who">Who confirmed it</label><input class="in" id="who" placeholder="Name and role at ${V.name.split(' ')[0]}" value="${esc(st.who)}" autocomplete="off"></div></div>`;
+    h+=note('users','blue','Omar approves next','Payments stay on hold until a second person approves.');
+  }
+  if(S==='waiting'){
+    h+=`<div class="sec"><div class="lb"><b>Approvals</b></div><div class="rows" style="margin-top:12px">
+      <div class="rowx"><img class="avs" src="${AV.aisha}" alt=""><span class="k">Aisha Khan</span>${pill('Called · approved','green','check')}</div>
+      <div class="rowx"><img class="avs" src="${AV.omar}" alt=""><span class="k">Omar Haddad</span>${pill('Waiting','amber','clock')}</div></div></div>`;
+    h+=note('hand-palm','amber',`${V.bills} bills stay on hold`,`${V.total} won’t be paid to either account until Omar approves.`);
+  }
+  if(S==='approved'){
+    h+=`<div class="sec"><ul class="kv" style="margin:0"><li>${ic('phone')}<span class="k">Confirmed by</span><b>${esc(st.who||'Priya Shah')} · call</b></li><li>${ic('users')}<span class="k">Approved by</span><b>Aisha, Omar</b></li><li>${ic('clock')}<span class="k">Live from</span><b>Friday’s run</b></li></ul></div>`;
+    h+=note('check-circle','green',`${V.bills} bills released`,`${V.total} goes to the new account on Friday.`);
+  }
+  if(S==='rejected'){
+    h+=note('shield-warning','red',`${V.name.split(' ')[0]} didn’t ask for this`,'We blocked northwind-supp1y.com and told Northwind on their known address.');
+    h+=`<div class="sec"><ul class="kv" style="margin:0"><li>${ic('bank')}<span class="k">Pays to</span><b class="num">${V.from}</b></li><li>${ic('receipt')}<span class="k">${V.bills} bills</span><b>Back in Friday’s run</b></li></ul></div>`;
+  }
+  $('#panel').innerHTML=h;
+  const ok=st.called&&st.readBack&&st.who.trim().length>2;
+  const b=(c,l,id,dis)=>`<button class="btn ${c}" id="${id}"${dis?' disabled':''}>${l}</button>`;
+  $('#ft').innerHTML={review:b('secondary','Reject change','reject')+b('primary','Log the call','log'),
+    call:b('secondary','Reject change','reject')+b('primary','Send to Omar','send',!ok),
+    waiting:b('secondary','Cancel request','cancel')+b('primary','Remind Omar','remind'),
+    approved:b('secondary','View history','hist')+b('primary','Done','done'),
+    rejected:b('secondary','Report to bank','report')+b('primary','Done','done')}[S];
+  if(focus)$(focus)?.focus();
+}
+$('#card').addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.id==='c1'){st.called=!st.called;render('#c1');return;}
+  if(t.id==='c2'){st.readBack=!st.readBack;render('#c2');return;}
+  if(t.id==='log'){st.view='call';render('#c1');say('Call the vendor on the number you already had, not one from the email.');}
+  if(t.id==='send'){st.view='waiting';render();say('Sent to Omar. Payments stay on hold.');}
+  if(t.id==='reject'){st.view='rejected';render();say('Change rejected. The old account stays.');}
+  if(t.id==='remind'){t.textContent='Reminded';t.disabled=true;say('Omar got a reminder.');}
+  if(t.id==='cancel'){reset();render();say('Request cancelled. Nothing changed.');}
+  if(t.id==='done'||t.id==='hist'||t.id==='report')say({done:'Done.',hist:'Open the vendor’s change history here.',report:'Send the fraud report to your bank here.'}[t.id]);
+});
+$('#card').addEventListener('input',e=>{if(e.target.id==='who'){st.who=e.target.value;$('#send').disabled=!(st.called&&st.readBack&&st.who.trim().length>2);}});
+$('#restart').addEventListener('click',()=>{reset();render();say('');});
+$('#asOmar').addEventListener('click',()=>{st.view='approved';render();say('Omar approved. The new account is live from Friday.');});
+reset();render();
+}
+</script>
+</body>
+</html>

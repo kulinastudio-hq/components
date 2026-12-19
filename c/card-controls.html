@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Card spend controls prototype</title>
+<meta name="claude:search" content="A working prototype of spend controls for a company card: a monthly spend meter, per-purchase and monthly limits, allowed categories and days, a preview of which of last month's purchases new limits would have declined, a near-limit warning, freezing with the subscriptions that will fail, and handling a declined purchase with allow once. Similar to card controls in Ramp, Brex, Mercury and Revolut Business.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+h1,h2,h3,h4{text-wrap:balance}
+p{text-wrap:pretty}
+::selection{background:rgb(255 255 255/.2);color:var(--t1)}
+:root{color-scheme:dark;--accent:#fff;--on-accent:#111;--accent-h:color-mix(in oklab,var(--accent) 90%,#000);--page:#08090A;--canvas:#0D0E10;--surface:#161719;--raised:#212326;--hover:#2A2C30;--active:#33363A;--line:rgb(255 255 255/.1);--div:rgb(255 255 255/.07);--hair:1px;--mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,monospace;--ring:rgb(255 255 255/.09);--ring2:rgb(255 255 255/.16);--t1:#F4F5F7;--t2:#94979C;--t3:#85888D;--t4:#5E6065;--strong:#C4C6CA;--red:#F4858A;--redbg:#3B1C1D;--redbg2:#4A2325;--green:#44C77E;--greenbg:#152C1E;--amber:#D89F3C;--amberbg:#302413;--blue:#83ABF3;--bluebg:#19263F;--purple:#B896F3;--purplebg:#2A203B;--out:cubic-bezier(.22,1,.36,1);--pop:cubic-bezier(.24,1.34,.38,1)}
+@media (min-resolution:2dppx){:root{--hair:.5px}}
+body{margin:0;background:var(--page);color:var(--t1);font:14px/20px Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none;overflow-x:clip}
+*{box-sizing:border-box;min-width:0}
+b,strong{font-weight:500}
+button,input{font:inherit;color:inherit;letter-spacing:inherit}
+button{-webkit-tap-highlight-color:transparent}
+.num{font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid rgb(255 255 255/.55);outline-offset:2px}
+svg.i{width:16px;height:16px;flex:none;display:block;fill:none;stroke:currentColor;stroke-width:16;stroke-linecap:round;stroke-linejoin:round}
+svg.i .f{fill:currentColor;stroke:none}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-property:opacity,background-color,color,box-shadow!important;transition-delay:0s!important}}
+</style>
+<!--lib-embed--><script>{const h=location.hash,r=document.documentElement,set=(a,o)=>{r.style.setProperty('--accent',a);r.style.setProperty('--on-accent',o)};if(h.startsWith('#embed')){r.classList.add('embed');const m=h.match(/#embed-([0-9a-f]{6})-([0-9a-f]{6})/i);if(m)set('#'+m[1],'#'+m[2]);addEventListener('message',e=>{if(e.source===parent&&e.data&&e.data.libAccent)set(...e.data.libAccent)})}}</script><style>.embed main>header{display:none}.embed main{padding:24px 20px 40px!important}</style><!--/lib-embed-->
+</head>
+<body>
+
+<style>
+main{max-width:860px;margin:0 auto;padding:48px 24px 120px}
+header h1{margin:0;font-size:32px;line-height:1.1;font-weight:500;letter-spacing:-.02em}
+header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-width:68ch}
+.try{display:flex;flex-wrap:wrap;gap:8px 18px;margin:16px 0 32px;color:var(--t2)}
+.try span{display:inline-flex;align-items:center;gap:6px}
+.kbd{display:inline-block;min-width:20px;height:18px;padding:0 5px;border-radius:6px;background:var(--active);font:500 12px/18px var(--mono);color:var(--t2);text-align:center;flex:none}
+@media (pointer:coarse){.try .k{display:none}}
+.demo{display:flex;flex-direction:column;align-items:center;gap:16px}
+.ctl{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.fld{width:100%;max-width:404px;height:40px;padding:0 16px;border:0;outline:0;border-radius:999px;background:var(--raised);color:var(--t1);font:12px var(--mono);transition:box-shadow .15s ease}
+.fld::placeholder{color:var(--t2)}
+.fld:focus{box-shadow:inset 0 0 0 1px var(--t2),0 0 0 3px rgb(255 255 255/.08)}
+@media (pointer:coarse){.fld{font-size:16px}}
+.log{min-height:20px;margin:0;color:var(--t3);font-size:12px;text-align:center}
+</style>
+<style>
+.card{width:100%;max-width:404px;display:flex;flex-direction:column;gap:14px;padding:20px 4px 4px;background:var(--canvas);border-radius:28px;box-shadow:inset 0 0 0 1px var(--ring)}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:22px;padding:0 16px}
+.hd h2{margin:0;font-size:16px;line-height:20px;font-weight:500;letter-spacing:-.011em}
+.meta{display:inline-flex;align-items:center;gap:6px;color:var(--t2);font-size:12px;line-height:16px;white-space:nowrap}
+.panel{background:var(--surface);border-radius:24px;padding:4px 16px}
+.sec{padding:14px 0;border-bottom:var(--hair) solid var(--div)}
+.sec:last-child{border-bottom:0}
+.rw{display:flex;align-items:center;gap:12px}
+.gr{flex:1;display:flex;flex-direction:column;gap:3px}
+.t{font-size:16px;line-height:20px;font-weight:500;letter-spacing:-.011em}
+.s{color:var(--t2);font-size:12px;line-height:16px}
+.lb{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;line-height:16px}
+.lb b{font-weight:500}
+.lb span{color:var(--t2);text-align:right}
+.nt b{display:block;font-size:14px;line-height:18px;font-weight:500}
+.pill{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px 0 7px;border-radius:999px;background:var(--raised);color:var(--t2);font-size:12px;font-weight:500;white-space:nowrap}
+.pill .i{width:12px;height:12px}
+.pill .dt{width:6px;height:6px;border-radius:50%;background:currentColor}
+.tile{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex:none;background:var(--raised);color:var(--t2)}
+.green{background:var(--greenbg);color:var(--green)}
+.amber{background:var(--amberbg);color:var(--amber)}
+.red{background:var(--redbg);color:var(--red)}
+.blue{background:var(--bluebg);color:var(--blue)}
+.coin{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:14px;line-height:1;font-weight:500;color:#111;background:var(--c,var(--strong));overflow:hidden;outline:1px solid var(--ring);outline-offset:-1px}
+.coin svg{display:block;width:100%;height:100%}
+.coin.sm{width:16px;height:16px;font-size:10px}
+.ft{display:flex;gap:8px;padding:2px 4px 4px}
+.btn{position:relative;flex:1;height:44px;padding:0 18px;border:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out,scale .1s ease-out}
+.btn:active{scale:.97}
+.primary{background:var(--accent);color:var(--on-accent)}
+@media (hover:hover) and (pointer:fine){.primary:hover{background:var(--accent-h)}}
+.secondary{background:var(--raised);color:var(--t1)}
+@media (hover:hover) and (pointer:fine){.secondary:hover{background:var(--hover)}}
+.ghost{background:none;color:var(--t2)}
+@media (hover:hover) and (pointer:fine){.ghost:hover{background:var(--raised);color:var(--t1)}}
+.danger{background:var(--redbg);color:var(--red)}
+@media (hover:hover) and (pointer:fine){.danger:hover{background:var(--redbg2)}}
+.btn:disabled{background:var(--raised);color:var(--t4);pointer-events:none}
+.chipb{position:relative;height:32px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
+.chipb::before{content:"";position:absolute;inset:-4px 0}
+.chipb[aria-pressed=true],.chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}@media (hover:hover) and (pointer:fine){.chipb:hover{background:var(--hover);color:var(--t1)}}
+.chipb .i{width:14px;height:14px}
+.spin{animation:w3-spin .9s linear infinite}
+@keyframes w3-spin{to{rotate:360deg}}
+.tl{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--raised);color:var(--t2)}
+.tl svg{width:20px;height:20px;display:block}
+.tl .i{width:16px;height:16px}
+.tl.purple{background:var(--purplebg);color:var(--purple)}
+.av{width:34px;height:34px;border-radius:50%;flex:none;object-fit:cover;outline:1px solid rgb(255 255 255/.1);outline-offset:-1px}
+.stack{display:inline-flex;align-items:center;gap:6px;font-weight:500}
+.stack span{display:inline-flex}
+.stack img{width:20px;height:20px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px var(--surface)}
+.stack img+img{margin-left:-6px}
+.lg{display:inline-grid;place-items:center;width:14px;height:14px;flex:none}
+.lg svg{width:14px;height:14px;display:block}
+.st{display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;font-weight:500;white-space:nowrap;flex:none;color:var(--t2)}
+.st .i{width:12px;height:12px}
+.st.ok{color:var(--green)}.st.warn{color:var(--amber)}.st.bad{color:var(--red)}
+.kv{display:flex;flex-direction:column;gap:10px;margin:10px 0 0;padding:0;list-style:none}
+.kv li{display:flex;align-items:center;gap:8px;font-size:14px;line-height:18px}
+.kv li>.i{color:var(--t2)}
+.kv .k{flex:1}
+.kv b{font-weight:500;text-align:right}
+.kv .m{font:400 14px/18px var(--mono)}
+.kv .bad{color:var(--red)}.kv .warn{color:var(--amber)}.kv .mut{color:var(--t2)}
+.lb .ok{color:var(--green)}.lb .warn{color:var(--amber)}.lb .bad{color:var(--red)}
+.lb .app{display:inline-flex;align-items:center;gap:6px}
+.note{display:flex;align-items:center;gap:12px}
+.nt{flex:1;display:flex;flex-direction:column;gap:2px}
+.purple{background:var(--purplebg);color:var(--purple)}
+.chk{display:flex;align-items:center;gap:8px;width:100%;padding:0;border:0;background:none;color:var(--t1);font-size:14px;line-height:18px;text-align:left;cursor:pointer}
+.chk .bx{position:relative;width:16px;height:16px;border-radius:5px;box-shadow:inset 0 0 0 1.5px var(--t4);display:grid;place-items:center;flex:none;transition:background-color .15s ease-out,box-shadow .15s ease-out}
+.chk .bx::before{content:"";position:absolute;inset:-8px}
+.chk .bx .i{width:12px;height:12px;color:var(--on-accent);opacity:0;scale:.6;transition:opacity .15s ease-out,scale .2s var(--out)}
+@media (hover:hover) and (pointer:fine){.chk:hover .bx{box-shadow:inset 0 0 0 1.5px var(--t2)}}
+.chk[aria-checked=true] .bx{background:var(--accent);box-shadow:none}
+.chk[data-tone=green][aria-checked=true] .bx{background:var(--green)}
+.chk[data-tone=red][aria-checked=true] .bx{background:var(--red)}
+.chk[data-tone] .bx .i{color:#111}
+.chk[aria-checked=true] .bx .i{opacity:1;scale:1}
+.chk:disabled{cursor:default}
+.in{display:block;width:100%;height:40px;padding:0 14px;border:0;outline:0;border-radius:12px;background:var(--raised);color:var(--t1);font-size:14px;line-height:18px;transition:box-shadow .15s ease-out}
+.in::placeholder{color:var(--t2)}
+.in:focus{box-shadow:inset 0 0 0 1px var(--t2),0 0 0 3px rgb(255 255 255/.06)}
+textarea.in{height:auto;min-height:76px;padding:11px 14px;resize:none;font-family:inherit}
+@media (pointer:coarse){.in{font-size:16px}}
+.seg{display:flex;padding:3px;border-radius:999px;background:var(--canvas)}
+.seg button{position:relative;flex:1;height:30px;padding:0 10px;border:0;border-radius:999px;background:none;color:var(--t2);font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap;transition:background-color .15s ease-out,color .15s ease-out}
+@media (hover:hover) and (pointer:fine){.seg button:hover{color:var(--t1)}}
+.seg button[aria-checked=true]{background:var(--raised);color:var(--t1)}
+.chip{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);font-size:12px;line-height:16px;font-weight:500;white-space:nowrap}
+.chip .i{width:12px;height:12px}
+button.chip{cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
+@media (hover:hover) and (pointer:fine){button.chip:hover{background:var(--hover);color:var(--t1)}}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.segs{display:flex;gap:3px}
+.segs i{flex:1;height:8px;border-radius:4px;background:var(--raised);transition:background-color .3s ease-out}
+.box{padding:12px;border-radius:14px;background:var(--raised);color:var(--t2);font-size:12px;line-height:16px}
+.hdr{display:flex;align-items:center;gap:8px}
+.x{position:relative;width:22px;height:22px;padding:0;border:0;border-radius:50%;background:var(--raised);color:var(--t2);display:grid;place-items:center;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
+.x::before{content:"";position:absolute;inset:-9px}
+@media (hover:hover) and (pointer:fine){.x:hover{background:var(--hover);color:var(--t1)}}
+.x .i{width:12px;height:12px}
+.enter{animation:ai-in .26s var(--out) both}
+@keyframes ai-in{from{opacity:0;translate:0 4px}}
+.tl.green{background:var(--greenbg);color:var(--green)}.tl.amber{background:var(--amberbg);color:var(--amber)}.tl.red{background:var(--redbg);color:var(--red)}.tl.blue{background:var(--bluebg);color:var(--blue)}
+.sign{display:flex;align-items:flex-start;gap:8px;font-size:14px;line-height:18px}
+.sign .i{width:16px;height:16px;flex:none;margin-top:1px}
+.sign .i.red{background:none;color:var(--red)}.sign .i.amber{background:none;color:var(--amber)}
+.strike{text-decoration:line-through;color:var(--t2)}
+.avs{width:20px;height:20px;border-radius:50%;object-fit:cover;flex:none;outline:1px solid rgb(255 255 255/.1);outline-offset:-1px}
+.bar{position:relative;height:6px;border-radius:3px;background:var(--raised);overflow:hidden}
+.bar i{position:absolute;inset:0 auto 0 0;border-radius:3px;background:var(--t1);transition:width .4s var(--out),background-color .2s ease-out}
+.bar i.green{background:var(--green)}.bar i.amber{background:var(--amber)}
+.big{font-size:24px;line-height:28px;font-weight:500;letter-spacing:-.02em;color:var(--t1)}
+.opts{display:flex;flex-direction:column;gap:2px}
+.opt{display:flex;align-items:center;gap:10px;width:calc(100% + 20px);margin:0 -10px;padding:8px 10px;border:0;border-radius:12px;background:none;color:var(--t1);font-size:14px;line-height:18px;text-align:left;cursor:pointer;transition:background-color .15s ease-out}
+@media (hover:hover) and (pointer:fine){.opt:hover{background:rgb(255 255 255/.03)}}
+.opt[aria-checked=true]{background:var(--raised)}
+.opt .gr .s{font-size:12px;line-height:16px;color:var(--t2)}
+.rd{position:relative;width:16px;height:16px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1.5px var(--t4);transition:background-color .15s ease-out,box-shadow .15s ease-out}
+.rd::after{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--canvas);opacity:0;scale:.3;transition:opacity .15s ease-out,scale .2s var(--out)}
+[aria-checked=true]>.rd{background:var(--t1);box-shadow:none}
+[aria-checked=true]>.rd::after{opacity:1;scale:1}
+.part{display:inline-flex;align-items:center;height:28px;padding:0 10px;border:0;border-radius:8px;background:var(--raised);color:var(--t1);font-size:12px;line-height:16px;font-weight:500;white-space:nowrap}
+.part.op{color:var(--t2)}
+button.part{cursor:pointer;transition:background-color .15s ease-out}
+@media (hover:hover) and (pointer:fine){button.part:hover{background:var(--hover)}}
+.step{width:20px;height:20px;border-radius:50%;background:var(--raised);display:grid;place-items:center;font-size:12px;line-height:16px;font-weight:500;color:var(--t2);flex:none}
+.tbl{width:100%;border-collapse:collapse;font-size:14px;line-height:18px;font-variant-numeric:tabular-nums}
+.tbl th{padding:0 0 6px 6px;font-size:12px;line-height:16px;font-weight:500;color:var(--t2);text-align:right}
+.tbl td{padding:5px 0 5px 6px;text-align:right;white-space:nowrap}
+.tbl th:first-child,.tbl td:first-child{padding-left:0;text-align:left;white-space:normal}
+.tbl .warn{color:var(--amber)}.tbl .bad{color:var(--red)}
+.fx{display:flex;flex-direction:column;gap:8px}
+.fx+.fx{margin-top:14px}
+.fx label{display:flex;justify-content:space-between;gap:8px;font-size:12px;line-height:16px;font-weight:500;color:var(--t1)}
+.fx label span{font-weight:400;color:var(--t2)}
+.rows{display:flex;flex-direction:column;gap:12px}
+.rowx{display:flex;align-items:center;gap:10px;font-size:14px;line-height:18px}
+.rowx>.k{flex:1;min-width:0}
+.rowx>b{font-weight:500}
+.rowx>.s{font-size:12px;line-height:16px;color:var(--t2)}
+.g{color:var(--green)}.w{color:var(--amber)}.r{color:var(--red)}.m{color:var(--t2)}
+.spent{display:flex;align-items:baseline;gap:8px}
+.chip[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+@media (hover:hover) and (pointer:fine){button.chip[aria-pressed=true]:hover{background:var(--accent);color:var(--on-accent)}}
+.decl{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+
+/* touch: small controls keep their look but get a 44px tall hit area */
+@media (pointer:coarse){.seg button::before{content:"";position:absolute;inset:-7px -4px}}
+</style>
+<main>
+<header>
+  <h1>Card spend controls</h1>
+  <p>Sets limits on a company card and shows what they mean before you save. Change a limit, a category or the days and it lists which of last month’s purchases would have been declined. It warns near the limit, says which subscriptions fail while frozen, and handles a declined purchase. Everything below works.</p>
+  <div class="try">
+    <span>Turn off Advertising or click a limit to change it, then read the preview</span>
+    <span>Switch to Weekdays only</span>
+    <span>Press Freeze to see what fails</span>
+    <span>Pick Declined to allow a purchase once</span>
+  </div>
+</header>
+<div class="demo">
+  <div class="ctl" role="group" aria-label="Start state">
+    <button class="chipb" data-start="normal" aria-pressed="true">This month</button>
+    <button class="chipb" data-start="near" aria-pressed="false">Near limit</button>
+    <button class="chipb" data-start="declined" aria-pressed="false">Declined</button>
+  </div>
+  <section class="card" id="card" aria-label="Card spend controls">
+    <div class="hd"><h2 id="title">Card limits</h2><span id="right"></span></div>
+    <div class="panel" id="panel"></div>
+    <div class="ft" id="ft"></div>
+  </section>
+  <p class="log" id="log" aria-live="polite"></p>
+</div>
+</main>
+
+<script>
+{
+/* Phosphor icons (regular), inlined so the file works offline */
+const I={"credit-card":"<path class=\"f\" d=\"M224,48H32A16,16,0,0,0,16,64V192a16,16,0,0,0,16,16H224a16,16,0,0,0,16-16V64A16,16,0,0,0,224,48Zm0,16V88H32V64Zm0,128H32V104H224v88Zm-16-24a8,8,0,0,1-8,8H168a8,8,0,0,1,0-16h32A8,8,0,0,1,208,168Zm-64,0a8,8,0,0,1-8,8H120a8,8,0,0,1,0-16h16A8,8,0,0,1,144,168Z\"/>","check":"<path class=\"f\" d=\"M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z\"/>","warning-circle":"<path class=\"f\" d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm-8-80V80a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,172Z\"/>","snowflake":"<path class=\"f\" d=\"M223.77,150.09a8,8,0,0,1-5.86,9.68l-24.64,6,6.46,24.11a8,8,0,0,1-5.66,9.8A8.25,8.25,0,0,1,192,200a8,8,0,0,1-7.72-5.93l-7.72-28.8L136,141.86v46.83l21.66,21.65a8,8,0,0,1-11.32,11.32L128,203.31l-18.34,18.35a8,8,0,0,1-11.32-11.32L120,188.69V141.86L79.45,165.27l-7.72,28.8A8,8,0,0,1,64,200a8.25,8.25,0,0,1-2.08-.27,8,8,0,0,1-5.66-9.8l6.46-24.11-24.64-6a8,8,0,0,1,3.82-15.54l29.45,7.23L112,128,71.36,104.54l-29.45,7.23A7.85,7.85,0,0,1,40,112a8,8,0,0,1-1.91-15.77l24.64-6L56.27,66.07a8,8,0,0,1,15.46-4.14l7.72,28.8L120,114.14V67.31L98.34,45.66a8,8,0,0,1,11.32-11.32L128,52.69l18.34-18.35a8,8,0,0,1,11.32,11.32L136,67.31v46.83l40.55-23.41,7.72-28.8a8,8,0,0,1,15.46,4.14l-6.46,24.11,24.64,6A8,8,0,0,1,216,112a7.85,7.85,0,0,1-1.91-.23l-29.45-7.23L144,128l40.64,23.46,29.45-7.23A8,8,0,0,1,223.77,150.09Z\"/>","lightning":"<path class=\"f\" d=\"M215.79,118.17a8,8,0,0,0-5-5.66L153.18,90.9l14.66-73.33a8,8,0,0,0-13.69-7l-112,120a8,8,0,0,0,3,13l57.63,21.61L88.16,238.43a8,8,0,0,0,13.69,7l112-120A8,8,0,0,0,215.79,118.17ZM109.37,214l10.47-52.38a8,8,0,0,0-5-9.06L62,132.71l84.62-90.66L136.16,94.43a8,8,0,0,0,5,9.06l52.8,19.8Z\"/>","x-circle":"<path class=\"f\" d=\"M165.66,101.66,139.31,128l26.35,26.34a8,8,0,0,1-11.32,11.32L128,139.31l-26.34,26.35a8,8,0,0,1-11.32-11.32L116.69,128,90.34,101.66a8,8,0,0,1,11.32-11.32L128,116.69l26.34-26.35a8,8,0,0,1,11.32,11.32ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z\"/>","prohibit":"<path class=\"f\" d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm88,104a87.56,87.56,0,0,1-20.41,56.28L71.72,60.4A88,88,0,0,1,216,128ZM40,128A87.56,87.56,0,0,1,60.41,71.72L184.28,195.6A88,88,0,0,1,40,128Z\"/>","airplane-tilt":"<path class=\"f\" d=\"M185.33,114.21l29.14-27.42.17-.17a32,32,0,0,0-45.26-45.26c0,.06-.11.11-.17.17L141.79,70.67l-83-30.2a8,8,0,0,0-8.39,1.86l-24,24a8,8,0,0,0,1.22,12.31l63.89,42.59L76.69,136H56a8,8,0,0,0-5.65,2.34l-24,24A8,8,0,0,0,29,175.42l36.82,14.73,14.7,36.75.06.16a8,8,0,0,0,13.18,2.47l23.87-23.88A8,8,0,0,0,120,200V179.31l14.76-14.76,42.59,63.89a8,8,0,0,0,12.31,1.22l24-24a8,8,0,0,0,1.86-8.39Zm-.07,97.23-42.59-63.88A8,8,0,0,0,136.8,144c-.27,0-.53,0-.79,0a8,8,0,0,0-5.66,2.35l-24,24A8,8,0,0,0,104,176v20.69L90.93,209.76,79.43,181A8,8,0,0,0,75,176.57l-28.74-11.5L59.32,152H80a8,8,0,0,0,5.66-2.34l24-24a8,8,0,0,0-1.22-12.32L44.56,70.74l13.5-13.49,83.22,30.26a8,8,0,0,0,8.56-2L180.78,52.6A16,16,0,0,1,203.4,75.23l-32.87,30.93a8,8,0,0,0-2,8.56l30.26,83.22Z\"/>","receipt":"<path class=\"f\" d=\"M72,104a8,8,0,0,1,8-8h96a8,8,0,0,1,0,16H80A8,8,0,0,1,72,104Zm8,40h96a8,8,0,0,0,0-16H80a8,8,0,0,0,0,16ZM232,56V208a8,8,0,0,1-11.58,7.15L192,200.94l-28.42,14.21a8,8,0,0,1-7.16,0L128,200.94,99.58,215.15a8,8,0,0,1-7.16,0L64,200.94,35.58,215.15A8,8,0,0,1,24,208V56A16,16,0,0,1,40,40H216A16,16,0,0,1,232,56Zm-16,0H40V195.06l20.42-10.22a8,8,0,0,1,7.16,0L96,199.06l28.42-14.22a8,8,0,0,1,7.16,0L160,199.06l28.42-14.22a8,8,0,0,1,7.16,0L216,195.06Z\"/>","users":"<path class=\"f\" d=\"M117.25,157.92a60,60,0,1,0-66.5,0A95.83,95.83,0,0,0,3.53,195.63a8,8,0,1,0,13.4,8.74,80,80,0,0,1,134.14,0,8,8,0,0,0,13.4-8.74A95.83,95.83,0,0,0,117.25,157.92ZM40,108a44,44,0,1,1,44,44A44.05,44.05,0,0,1,40,108Zm210.14,98.7a8,8,0,0,1-11.07-2.33A79.83,79.83,0,0,0,172,168a8,8,0,0,1,0-16,44,44,0,1,0-16.34-84.87,8,8,0,1,1-5.94-14.85,60,60,0,0,1,55.53,105.64,95.83,95.83,0,0,1,47.22,37.71A8,8,0,0,1,250.14,206.7Z\"/>","calendar-blank":"<path class=\"f\" d=\"M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z\"/>","clock":"<path class=\"f\" d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm64-88a8,8,0,0,1-8,8H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48A8,8,0,0,1,192,128Z\"/>"};
+const ic=(n,c='i')=>`<svg class="${c}" viewBox="0 0 256 256" aria-hidden="true">${I[n]}</svg>`;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $$=n=>'$'+n.toLocaleString('en-US',{minimumFractionDigits:2});
+
+/* ---------- sample card and last month's purchases ---------- */
+const CATS=['Software','Advertising','Events','Travel','Cash'];
+const PER=[500,1000,2500],MONTH=[3000,5000,8000];
+const PAST=[['Delta Air Lines','Travel',640,'Tue'],['Airbnb','Travel',412,'Thu'],['Uber','Travel',86,'Sun'],['Meta Ads','Advertising',1800,'Mon'],['Google Ads','Advertising',920,'Wed'],['Figma','Software',45,'Sat'],['Linear','Software',96,'Fri'],['Notion','Software',120,'Mon'],['Eventbrite','Events',350,'Thu'],['LinkedIn Ads','Advertising',640,'Tue']];
+const OTHERS=31;/* the rest of the 41 purchases were small weekday software buys */
+let st;const say=t=>{$('#log').textContent=t;};
+function base(){return {per:1000,month:5000,cats:['Software','Advertising','Events'],days:'all'};}
+function reset(v){st={view:v==='declined'?'declined':'card',saved:base(),draft:base(),spent:v==='near'?4600:3240,frozen:false};}
+const dirty=()=>JSON.stringify(st.saved)!==JSON.stringify(st.draft);
+const pill=(t,c,i)=>`<span class="pill ${c}">${i?ic(i):''}${esc(t)}</span>`;
+const note=(i,c,t,b)=>`<div class="sec note enter"><span class="tl ${c}">${ic(i)}</span><div class="nt"><b>${t}</b><span class="s num">${b}</span></div></div>`;
+function declines(d){return PAST.filter(([n,c,a,day])=>a>d.per||!d.cats.includes(c)||(d.days==='weekdays'&&(day==='Sat'||day==='Sun')));}
+
+function render(focus){
+  const V=st.view,d=st.draft,left=d.month-st.spent,frac=st.spent/d.month;
+  $('#title').textContent=V==='declined'?'Purchase declined':'Card limits';
+  $('#right').innerHTML=V==='declined'?pill('Declined','red','x-circle'):st.frozen?pill('Frozen','blue','snowflake'):dirty()?pill('Unsaved',''):frac>=.9?pill(Math.round(frac*100)+'% used','amber','warning-circle'):pill('Active','green','check');
+  let h='';
+  if(V==='declined'){
+    h+=`<div class="sec rw"><span class="tl">${ic('airplane-tilt')}</span><div class="gr"><span class="t">Delta Air Lines</span><span class="s">Marketing card ••4417 · today, 09:14</span></div><b class="num">$640.00</b></div>`;
+    h+=note('prohibit','red','Travel isn’t allowed on this card','Marco asked to allow it for a client trip to Dubai.');
+    h+=`<div class="sec"><ul class="kv" style="margin:0"><li>${ic('receipt')}<span class="k">Allow once covers</span><span class="mut">This purchase only</span></li><li>${ic('users')}<span class="k">Asked by</span><span class="mut">Marco Bianchi</span></li></ul></div>`;
+  }else{
+    h+=`<div class="sec rw"><span class="tl">${ic('credit-card')}</span><div class="gr"><span class="t">Marketing card</span><span class="s">Visa ••4417 · ${st.frozen?'frozen by you just now':'Marco Bianchi'}</span></div></div>`;
+    if(st.frozen){
+      h+=note('snowflake','blue','Every purchase is declined','Nothing is cancelled. Unfreeze and the card works again right away.');
+      h+=`<div class="sec"><div class="lb"><b>Will fail while frozen</b><span>2 subscriptions</span></div><ul class="kv"><li>${ic('lightning')}<span class="k">Figma</span><span class="mut">$45.00 · Jan 2</span></li><li>${ic('lightning')}<span class="k">Linear</span><span class="mut">$96.00 · Jan 5</span></li></ul></div>`;
+    }else{
+      h+=`<div class="sec"><div class="spent"><span class="big num">${$$(st.spent)}</span><span class="s m" style="font-size:12px">of ${$$(d.month)} this month</span></div>
+        <div class="bar" style="margin-top:10px" role="meter" aria-valuemin="0" aria-valuemax="${d.month}" aria-valuenow="${st.spent}" aria-label="Spent this month"><i class="${frac>=.9?'amber':''}" style="width:${Math.min(100,frac*100)}%"></i></div>
+        <div class="rowx" style="margin-top:10px;font-size:12px;line-height:16px"><span class="k ${frac>=.9?'w':'m'}">${left>=0?$$(left)+' left':$$(-left)+' over'}</span><span class="m">Resets Jan 1</span></div></div>`;
+      if(frac>=.9&&!dirty()){h+=note('warning-circle','amber',`Purchases over ${$$(Math.max(0,left))} will be declined`,'Raise the limit or wait for it to reset on Jan 1.');}
+      else{
+        h+=`<div class="sec"><div class="lb"><b>Limits</b><span>Click to change</span></div><ul class="kv">
+          <li>${ic('receipt')}<span class="k">Per purchase</span><button class="part num" id="per" aria-label="Per purchase, ${$$(d.per)}">${$$(d.per)}</button></li>
+          <li>${ic('calendar-blank')}<span class="k">Each month</span><button class="part num" id="month" aria-label="Each month, ${$$(d.month)}">${$$(d.month)}</button></li></ul>
+          <div class="seg" role="radiogroup" aria-label="Days" style="margin-top:12px"><button role="radio" data-days="all" aria-checked="${d.days==='all'}">Every day</button><button role="radio" data-days="weekdays" aria-checked="${d.days==='weekdays'}">Weekdays only</button></div></div>`;
+        h+=`<div class="sec"><div class="lb"><b>Where it works</b><span>${d.cats.length} of ${CATS.length}</span></div><div class="chips" style="margin-top:10px">${CATS.map(c=>`<button class="chip" data-cat="${c}" aria-pressed="${d.cats.includes(c)}">${d.cats.includes(c)?ic('check'):''}${c}</button>`).join('')}</div></div>`;
+        if(dirty()){const x=declines(d),was=declines(st.saved),diff=x.length-was.length;
+          h+=note(x.length>was.length?'warning-circle':'check',x.length>was.length?'amber':'green',x.length?`${x.length} of last month’s ${PAST.length+OTHERS} purchases would be declined`:'Nothing from last month would be declined',
+            x.length?x.slice(0,3).map(([n,,a])=>`${n} ${$$(a)}`).join(', ')+(x.length>3?` and ${x.length-3} more`:'')+(diff?` · ${diff>0?diff+' more':(-diff)+' fewer'} than now`:''):'Every purchase last month fits these limits.');}
+      }
+    }
+  }
+  $('#panel').innerHTML=h;
+  const b=(c,t,id)=>`<button class="btn ${c}" id="${id}">${t}</button>`;
+  $('#ft').innerHTML=V==='declined'?b('secondary','Keep blocked','keep')+b('primary','Allow once','once')
+   :st.frozen?b('secondary','Move subscriptions','move')+b('primary','Unfreeze','unfreeze')
+   :dirty()?b('secondary','Cancel','cancel')+b('primary','Save','save')
+   :frac>=.9?b('secondary','Keep limit','keeplim')+b('primary',`Raise to ${$$(d.month+1000)}`,'raise')
+   :b('secondary',`${ic('snowflake')}Freeze`,'freeze')+b('primary','Done','done');
+  if(focus)$(focus)?.focus();
+}
+const cyc=(arr,v)=>arr[(arr.indexOf(v)+1)%arr.length];
+$('#card').addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;const d=st.draft;
+  if(t.id==='per'){d.per=cyc(PER,d.per);render('#per');return;}
+  if(t.id==='month'){d.month=cyc(MONTH,d.month);render('#month');return;}
+  if(t.dataset.days){d.days=t.dataset.days;render(`[data-days="${d.days}"]`);return;}
+  if(t.dataset.cat){const c=t.dataset.cat;d.cats=d.cats.includes(c)?d.cats.filter(x=>x!==c):[...d.cats,c].sort((a,b)=>CATS.indexOf(a)-CATS.indexOf(b));render(`[data-cat="${c}"]`);return;}
+  if(t.id==='save'){st.saved=JSON.parse(JSON.stringify(d));render();say('Limits saved. They apply to the next purchase.');}
+  if(t.id==='cancel'){st.draft=JSON.parse(JSON.stringify(st.saved));render();say('');}
+  if(t.id==='freeze'){st.frozen=true;render('#unfreeze');say('Card frozen.');}
+  if(t.id==='unfreeze'){st.frozen=false;render();say('Card works again.');}
+  if(t.id==='move')say('Move these subscriptions to another card here.');
+  if(t.id==='raise'){d.month+=1000;st.saved.month=d.month;MONTH.includes(d.month)||MONTH.push(d.month);render();say('Monthly limit raised.');}
+  if(t.id==='keeplim'){say('Limit kept.');}
+  if(t.id==='once'){t.textContent='Allowed once';t.disabled=true;$('#keep').disabled=true;say('Marco can retry the purchase. Travel stays blocked after that.');}
+  if(t.id==='keep'){say('Kept blocked. Marco was told why.');}
+  if(t.id==='done')say('Done.');
+});
+document.querySelectorAll('[data-start]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-start]').forEach(x=>x.setAttribute('aria-pressed',x===b));reset(b.dataset.start);render();say('');}));
+reset('normal');render();
+}
+</script>
+</body>
+</html>

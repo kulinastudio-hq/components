@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bill matching prototype</title>
+<meta name="claude:search" content="A working prototype of three-way matching in accounts payable: a vendor bill checked line by line against its purchase order and what was received, with differences highlighted, an allowed margin, a ready-written message to the vendor and a hold. Similar to AP automation in Ramp, Coupa and Tipalti.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+h1,h2,h3,h4{text-wrap:balance}
+p{text-wrap:pretty}
+::selection{background:rgb(255 255 255/.2);color:var(--t1)}
+:root{color-scheme:dark;--accent:#fff;--on-accent:#111;--accent-h:color-mix(in oklab,var(--accent) 90%,#000);--page:#08090A;--canvas:#0D0E10;--surface:#161719;--raised:#212326;--hover:#2A2C30;--active:#33363A;--line:rgb(255 255 255/.1);--div:rgb(255 255 255/.07);--hair:1px;--mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,monospace;--ring:rgb(255 255 255/.09);--ring2:rgb(255 255 255/.16);--t1:#F4F5F7;--t2:#94979C;--t3:#85888D;--t4:#5E6065;--strong:#C4C6CA;--red:#F4858A;--redbg:#3B1C1D;--redbg2:#4A2325;--green:#44C77E;--greenbg:#152C1E;--amber:#D89F3C;--amberbg:#302413;--blue:#83ABF3;--bluebg:#19263F;--purple:#B896F3;--purplebg:#2A203B;--out:cubic-bezier(.22,1,.36,1);--pop:cubic-bezier(.24,1.34,.38,1)}
+@media (min-resolution:2dppx){:root{--hair:.5px}}
+body{margin:0;background:var(--page);color:var(--t1);font:14px/20px Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none;overflow-x:clip}
+*{box-sizing:border-box;min-width:0}
+b,strong{font-weight:500}
+button,input{font:inherit;color:inherit;letter-spacing:inherit}
+button{-webkit-tap-highlight-color:transparent}
+.num{font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid rgb(255 255 255/.55);outline-offset:2px}
+svg.i{width:16px;height:16px;flex:none;display:block;fill:none;stroke:currentColor;stroke-width:16;stroke-linecap:round;stroke-linejoin:round}
+svg.i .f{fill:currentColor;stroke:none}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-property:opacity,background-color,color,box-shadow!important;transition-delay:0s!important}}
+</style>
+<!--lib-embed--><script>{const h=location.hash,r=document.documentElement,set=(a,o)=>{r.style.setProperty('--accent',a);r.style.setProperty('--on-accent',o)};if(h.startsWith('#embed')){r.classList.add('embed');const m=h.match(/#embed-([0-9a-f]{6})-([0-9a-f]{6})/i);if(m)set('#'+m[1],'#'+m[2]);addEventListener('message',e=>{if(e.source===parent&&e.data&&e.data.libAccent)set(...e.data.libAccent)})}}</script><style>.embed main>header{display:none}.embed main{padding:24px 20px 40px!important}</style><!--/lib-embed-->
+</head>
+<body>
+
+<style>
+main{max-width:860px;margin:0 auto;padding:48px 24px 120px}
+header h1{margin:0;font-size:32px;line-height:1.1;font-weight:500;letter-spacing:-.02em}
+header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-width:68ch}
+.try{display:flex;flex-wrap:wrap;gap:8px 18px;margin:16px 0 32px;color:var(--t2)}
+.try span{display:inline-flex;align-items:center;gap:6px}
+.kbd{display:inline-block;min-width:20px;height:18px;padding:0 5px;border-radius:6px;background:var(--active);font:500 12px/18px var(--mono);color:var(--t2);text-align:center;flex:none}
+@media (pointer:coarse){.try .k{display:none}}
+.demo{display:flex;flex-direction:column;align-items:center;gap:16px}
+.ctl{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.fld{width:100%;max-width:404px;height:40px;padding:0 16px;border:0;outline:0;border-radius:999px;background:var(--raised);color:var(--t1);font:12px var(--mono);transition:box-shadow .15s ease}
+.fld::placeholder{color:var(--t2)}
+.fld:focus{box-shadow:inset 0 0 0 1px var(--t2),0 0 0 3px rgb(255 255 255/.08)}
+@media (pointer:coarse){.fld{font-size:16px}}
+.log{min-height:20px;margin:0;color:var(--t3);font-size:12px;text-align:center}
+</style>
+<style>
+.card{width:100%;max-width:404px;display:flex;flex-direction:column;gap:14px;padding:20px 4px 4px;background:var(--canvas);border-radius:28px;box-shadow:inset 0 0 0 1px var(--ring)}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:22px;padding:0 16px}
+.hd h2{margin:0;font-size:16px;line-height:20px;font-weight:500;letter-spacing:-.011em}
+.meta{display:inline-flex;align-items:center;gap:6px;color:var(--t2);font-size:12px;line-height:16px;white-space:nowrap}
+.panel{background:var(--surface);border-radius:24px;padding:4px 16px}
+.sec{padding:14px 0;border-bottom:var(--hair) solid var(--div)}
+.sec:last-child{border-bottom:0}
+.rw{display:flex;align-items:center;gap:12px}
+.gr{flex:1;display:flex;flex-direction:column;gap:3px}
+.t{font-size:16px;line-height:20px;font-weight:500;letter-spacing:-.011em}
+.s{color:var(--t2);font-size:12px;line-height:16px}
+.lb{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;line-height:16px}
+.lb b{font-weight:500}
+.lb span{color:var(--t2);text-align:right}
+.nt b{display:block;font-size:14px;line-height:18px;font-weight:500}
+.pill{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px 0 7px;border-radius:999px;background:var(--raised);color:var(--t2);font-size:12px;font-weight:500;white-space:nowrap}
+.pill .i{width:12px;height:12px}
+.pill .dt{width:6px;height:6px;border-radius:50%;background:currentColor}
+.tile{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex:none;background:var(--raised);color:var(--t2)}
+.green{background:var(--greenbg);color:var(--green)}
+.amber{background:var(--amberbg);color:var(--amber)}
+.red{background:var(--redbg);color:var(--red)}
+.blue{background:var(--bluebg);color:var(--blue)}
+.coin{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:14px;line-height:1;font-weight:500;color:#111;background:var(--c,var(--strong));overflow:hidden;outline:1px solid var(--ring);outline-offset:-1px}
+.coin svg{display:block;width:100%;height:100%}
+.coin.sm{width:16px;height:16px;font-size:10px}
+.ft{display:flex;gap:8px;padding:2px 4px 4px}
+.btn{position:relative;flex:1;height:44px;padding:0 18px;border:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out,scale .1s ease-out}
+.btn:active{scale:.97}
+.primary{background:var(--accent);color:var(--on-accent)}
+@media (hover:hover) and (pointer:fine){.primary:hover{background:var(--accent-h)}}
+.secondary{background:var(--raised);color:var(--t1)}
+@media (hover:hover) and (pointer:fine){.secondary:hover{background:var(--hover)}}
+.ghost{background:none;color:var(--t2)}
+@media (hover:hover) and (pointer:fine){.ghost:hover{background:var(--raised);color:var(--t1)}}
+.danger{background:var(--redbg);color:var(--red)}
+@media (hover:hover) and (pointer:fine){.danger:hover{background:var(--redbg2)}}
+.btn:disabled{background:var(--raised);color:var(--t4);pointer-events:none}
+.chipb{position:relative;height:32px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
+.chipb::before{content:"";position:absolute;inset:-4px 0}
+.chipb[aria-pressed=true],.chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}@media (hover:hover) and (pointer:fine){.chipb:hover{background:var(--hover);color:var(--t1)}}
+.chipb .i{width:14px;height:14px}
+.spin{animation:w3-spin .9s linear infinite}
+@keyframes w3-spin{to{rotate:360deg}}
+.tl{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--raised);color:var(--t2)}
+.tl svg{width:20px;height:20px;display:block}
+.tl .i{width:16px;height:16px}
+.tl.purple{background:var(--purplebg);color:var(--purple)}
+.av{width:34px;height:34px;border-radius:50%;flex:none;object-fit:cover;outline:1px solid rgb(255 255 255/.1);outline-offset:-1px}
+.stack{display:inline-flex;align-items:center;gap:6px;font-weight:500}
+.stack span{display:inline-flex}
+.stack img{width:20px;height:20px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px var(--surface)}
+.stack img+img{margin-left:-6px}
+.lg{display:inline-grid;place-items:center;width:14px;height:14px;flex:none}
+.lg svg{width:14px;height:14px;display:block}
+.st{display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;font-weight:500;white-space:nowrap;flex:none;color:var(--t2)}
+.st .i{width:12px;height:12px}
+.st.ok{color:var(--green)}.st.warn{color:var(--amber)}.st.bad{color:var(--red)}
+.kv{display:flex;flex-direction:column;gap:10px;margin:10px 0 0;padding:0;list-style:none}
+.kv li{display:flex;align-items:center;gap:8px;font-size:14px;line-height:18px}
+.kv li>.i{color:var(--t2)}
+.kv .k{flex:1}
+.kv b{font-weight:500;text-align:right}
+.kv .m{font:400 14px/18px var(--mono)}
+.kv .bad{color:var(--red)}.kv .warn{color:var(--amber)}.kv .mut{color:var(--t2)}
+.lb .ok{color:var(--green)}.lb .warn{color:var(--amber)}.lb .bad{color:var(--red)}
+.lb .app{display:inline-flex;align-items:center;gap:6px}
+.note{display:flex;align-items:center;gap:12px}
+.nt{flex:1;display:flex;flex-direction:column;gap:2px}
+.purple{background:var(--purplebg);color:var(--purple)}
+.chk{display:flex;align-items:center;gap:8px;width:100%;padding:0;border:0;background:none;color:var(--t1);font-size:14px;line-height:18px;text-align:left;cursor:pointer}
+.chk .bx{position:relative;width:16px;height:16px;border-radius:5px;box-shadow:inset 0 0 0 1.5px var(--t4);display:grid;place-items:center;flex:none;transition:background-color .15s ease-out,box-shadow .15s ease-out}
+.chk .bx::before{content:"";position:absolute;inset:-8px}
+.chk .bx .i{width:12px;height:12px;color:var(--on-accent);opacity:0;scale:.6;transition:opacity .15s ease-out,scale .2s var(--out)}
+@media (hover:hover) and (pointer:fine){.chk:hover .bx{box-shadow:inset 0 0 0 1.5px var(--t2)}}
+.chk[aria-checked=true] .bx{background:var(--accent);box-shadow:none}
+.chk[data-tone=green][aria-checked=true] .bx{background:var(--green)}
+.chk[data-tone=red][aria-checked=true] .bx{background:var(--red)}
+.chk[data-tone] .bx .i{color:#111}
+.chk[aria-checked=true] .bx .i{opacity:1;scale:1}
+.chk:disabled{cursor:default}
+.in{display:block;width:100%;height:40px;padding:0 14px;border:0;outline:0;border-radius:12px;background:var(--raised);color:var(--t1);font-size:14px;line-height:18px;transition:box-shadow .15s ease-out}
+.in::placeholder{color:var(--t2)}
+.in:focus{box-shadow:inset 0 0 0 1px var(--t2),0 0 0 3px rgb(255 255 255/.06)}
+textarea.in{height:auto;min-height:76px;padding:11px 14px;resize:none;font-family:inherit}
+@media (pointer:coarse){.in{font-size:16px}}
+.seg{display:flex;padding:3px;border-radius:999px;background:var(--canvas)}
+.seg button{position:relative;flex:1;height:30px;padding:0 10px;border:0;border-radius:999px;background:none;color:var(--t2);font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap;transition:background-color .15s ease-out,color .15s ease-out}
+@media (hover:hover) and (pointer:fine){.seg button:hover{color:var(--t1)}}
+.seg button[aria-checked=true]{background:var(--raised);color:var(--t1)}
+.chip{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);font-size:12px;line-height:16px;font-weight:500;white-space:nowrap}
+.chip .i{width:12px;height:12px}
+button.chip{cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
+@media (hover:hover) and (pointer:fine){button.chip:hover{background:var(--hover);color:var(--t1)}}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.segs{display:flex;gap:3px}
+.segs i{flex:1;height:8px;border-radius:4px;background:var(--raised);transition:background-color .3s ease-out}
+.box{padding:12px;border-radius:14px;background:var(--raised);color:var(--t2);font-size:12px;line-height:16px}
+.hdr{display:flex;align-items:center;gap:8px}
+.x{position:relative;width:22px;height:22px;padding:0;border:0;border-radius:50%;background:var(--raised);color:var(--t2);display:grid;place-items:center;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
+.x::before{content:"";position:absolute;inset:-9px}
+@media (hover:hover) and (pointer:fine){.x:hover{background:var(--hover);color:var(--t1)}}
+.x .i{width:12px;height:12px}
+.enter{animation:ai-in .26s var(--out) both}
+@keyframes ai-in{from{opacity:0;translate:0 4px}}
+.tl.green{background:var(--greenbg);color:var(--green)}.tl.amber{background:var(--amberbg);color:var(--amber)}.tl.red{background:var(--redbg);color:var(--red)}.tl.blue{background:var(--bluebg);color:var(--blue)}
+.sign{display:flex;align-items:flex-start;gap:8px;font-size:14px;line-height:18px}
+.sign .i{width:16px;height:16px;flex:none;margin-top:1px}
+.sign .i.red{background:none;color:var(--red)}.sign .i.amber{background:none;color:var(--amber)}
+.strike{text-decoration:line-through;color:var(--t2)}
+.avs{width:20px;height:20px;border-radius:50%;object-fit:cover;flex:none;outline:1px solid rgb(255 255 255/.1);outline-offset:-1px}
+.bar{position:relative;height:6px;border-radius:3px;background:var(--raised);overflow:hidden}
+.bar i{position:absolute;inset:0 auto 0 0;border-radius:3px;background:var(--t1);transition:width .4s var(--out),background-color .2s ease-out}
+.bar i.green{background:var(--green)}.bar i.amber{background:var(--amber)}
+.big{font-size:24px;line-height:28px;font-weight:500;letter-spacing:-.02em;color:var(--t1)}
+.opts{display:flex;flex-direction:column;gap:2px}
+.opt{display:flex;align-items:center;gap:10px;width:calc(100% + 20px);margin:0 -10px;padding:8px 10px;border:0;border-radius:12px;background:none;color:var(--t1);font-size:14px;line-height:18px;text-align:left;cursor:pointer;transition:background-color .15s ease-out}
+@media (hover:hover) and (pointer:fine){.opt:hover{background:rgb(255 255 255/.03)}}
+.opt[aria-checked=true]{background:var(--raised)}
+.opt .gr .s{font-size:12px;line-height:16px;color:var(--t2)}
+.rd{position:relative;width:16px;height:16px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1.5px var(--t4);transition:background-color .15s ease-out,box-shadow .15s ease-out}
+.rd::after{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--canvas);opacity:0;scale:.3;transition:opacity .15s ease-out,scale .2s var(--out)}
+[aria-checked=true]>.rd{background:var(--t1);box-shadow:none}
+[aria-checked=true]>.rd::after{opacity:1;scale:1}
+.part{display:inline-flex;align-items:center;height:28px;padding:0 10px;border:0;border-radius:8px;background:var(--raised);color:var(--t1);font-size:12px;line-height:16px;font-weight:500;white-space:nowrap}
+.part.op{color:var(--t2)}
+button.part{cursor:pointer;transition:background-color .15s ease-out}
+@media (hover:hover) and (pointer:fine){button.part:hover{background:var(--hover)}}
+.step{width:20px;height:20px;border-radius:50%;background:var(--raised);display:grid;place-items:center;font-size:12px;line-height:16px;font-weight:500;color:var(--t2);flex:none}
+.tbl{width:100%;border-collapse:collapse;font-size:14px;line-height:18px;font-variant-numeric:tabular-nums}
+.tbl th{padding:0 0 6px 6px;font-size:12px;line-height:16px;font-weight:500;color:var(--t2);text-align:right}
+.tbl td{padding:5px 0 5px 6px;text-align:right;white-space:nowrap}
+.tbl th:first-child,.tbl td:first-child{padding-left:0;text-align:left;white-space:normal}
+.tbl .warn{color:var(--amber)}.tbl .bad{color:var(--red)}
+.fx{display:flex;flex-direction:column;gap:8px}
+.fx+.fx{margin-top:14px}
+.fx label{display:flex;justify-content:space-between;gap:8px;font-size:12px;line-height:16px;font-weight:500;color:var(--t1)}
+.fx label span{font-weight:400;color:var(--t2)}
+.rows{display:flex;flex-direction:column;gap:12px}
+.rowx{display:flex;align-items:center;gap:10px;font-size:14px;line-height:18px}
+.rowx>.k{flex:1;min-width:0}
+.rowx>b{font-weight:500}
+.rowx>.s{font-size:12px;line-height:16px;color:var(--t2)}
+.g{color:var(--green)}.w{color:var(--amber)}.r{color:var(--red)}.m{color:var(--t2)}
+.docs{display:flex;flex-wrap:wrap;gap:6px}
+textarea.in{min-height:96px}
+
+/* touch: small controls keep their look but get a 44px tall hit area */
+@media (pointer:coarse){.seg button::before{content:"";position:absolute;inset:-7px -4px}}
+</style>
+<main>
+<header>
+  <h1>Bill matching</h1>
+  <p>Checks a bill against its purchase order and what actually arrived, line by line. Differences are highlighted, small ones inside your limit can be approved, and big ones turn into a ready-written message to the vendor while the bill stays on hold. Everything below works.</p>
+  <div class="try">
+    <span>Switch between Matches, 2 differences and Within 2%</span>
+    <span>On 2 differences, press Ask Northwind, edit the message and send it</span>
+    <span>Press Hold, then Release hold</span>
+  </div>
+</header>
+<div class="demo">
+  <div class="ctl" role="group" aria-label="Sample bill">
+    <button class="chipb" data-case="ok" aria-pressed="false">Matches</button>
+    <button class="chipb" data-case="diff" aria-pressed="true">2 differences</button>
+    <button class="chipb" data-case="tol" aria-pressed="false">Within 2%</button>
+  </div>
+  <section class="card" id="card" aria-label="Bill matching">
+    <div class="hd"><h2 id="title">Match bill</h2><span id="pill"></span></div>
+    <div class="panel" id="panel"></div>
+    <div class="ft" id="ft"></div>
+  </section>
+  <p class="log" id="log" aria-live="polite"></p>
+</div>
+</main>
+
+<script>
+{
+/* Phosphor icons (regular), inlined so the file works offline */
+const I={"receipt":"<path class=\"f\" d=\"M72,104a8,8,0,0,1,8-8h96a8,8,0,0,1,0,16H80A8,8,0,0,1,72,104Zm8,40h96a8,8,0,0,0,0-16H80a8,8,0,0,0,0,16ZM232,56V208a8,8,0,0,1-11.58,7.15L192,200.94l-28.42,14.21a8,8,0,0,1-7.16,0L128,200.94,99.58,215.15a8,8,0,0,1-7.16,0L64,200.94,35.58,215.15A8,8,0,0,1,24,208V56A16,16,0,0,1,40,40H216A16,16,0,0,1,232,56Zm-16,0H40V195.06l20.42-10.22a8,8,0,0,1,7.16,0L96,199.06l28.42-14.22a8,8,0,0,1,7.16,0L160,199.06l28.42-14.22a8,8,0,0,1,7.16,0L216,195.06Z\"/>","file-text":"<path class=\"f\" d=\"M213.66,82.34l-56-56A8,8,0,0,0,152,24H56A16,16,0,0,0,40,40V216a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V88A8,8,0,0,0,213.66,82.34ZM160,51.31,188.69,80H160ZM200,216H56V40h88V88a8,8,0,0,0,8,8h48V216Zm-32-80a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,136Zm0,32a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,168Z\"/>","package":"<path class=\"f\" d=\"M223.68,66.15,135.68,18a15.88,15.88,0,0,0-15.36,0l-88,48.17a16,16,0,0,0-8.32,14v95.64a16,16,0,0,0,8.32,14l88,48.17a15.88,15.88,0,0,0,15.36,0l88-48.17a16,16,0,0,0,8.32-14V80.18A16,16,0,0,0,223.68,66.15ZM128,32l80.34,44-29.77,16.3-80.35-44ZM128,120,47.66,76l33.9-18.56,80.34,44ZM40,90l80,43.78v85.79L40,175.82Zm176,85.78h0l-80,43.79V133.82l32-17.51V152a8,8,0,0,0,16,0V107.55L216,90v85.77Z\"/>","check":"<path class=\"f\" d=\"M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z\"/>","check-circle":"<path class=\"f\" d=\"M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z\"/>","warning-circle":"<path class=\"f\" d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm-8-80V80a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,172Z\"/>","info":"<path class=\"f\" d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm16-40a8,8,0,0,1-8,8,16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176ZM112,84a12,12,0,1,1,12,12A12,12,0,0,1,112,84Z\"/>","hand-palm":"<path class=\"f\" d=\"M188,88a27.75,27.75,0,0,0-12,2.71V60a28,28,0,0,0-41.36-24.6A28,28,0,0,0,80,44v6.71A27.75,27.75,0,0,0,68,48,28,28,0,0,0,40,76v76a88,88,0,0,0,176,0V116A28,28,0,0,0,188,88Zm12,64a72,72,0,0,1-144,0V76a12,12,0,0,1,24,0v44a8,8,0,0,0,16,0V44a12,12,0,0,1,24,0v68a8,8,0,0,0,16,0V60a12,12,0,0,1,24,0v68.67A48.08,48.08,0,0,0,120,176a8,8,0,0,0,16,0,32,32,0,0,1,32-32,8,8,0,0,0,8-8V116a12,12,0,0,1,24,0Z\"/>","clock":"<path class=\"f\" d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm64-88a8,8,0,0,1-8,8H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48A8,8,0,0,1,192,128Z\"/>","envelope-simple":"<path class=\"f\" d=\"M224,48H32a8,8,0,0,0-8,8V192a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A8,8,0,0,0,224,48ZM203.43,64,128,133.15,52.57,64ZM216,192H40V74.19l82.59,75.71a8,8,0,0,0,10.82,0L216,74.19V192Z\"/>","paperclip":"<path class=\"f\" d=\"M209.66,122.34a8,8,0,0,1,0,11.32l-82.05,82a56,56,0,0,1-79.2-79.21L147.67,35.73a40,40,0,1,1,56.61,56.55L105,193A24,24,0,1,1,71,159L154.3,74.38A8,8,0,1,1,165.7,85.6L82.39,170.31a8,8,0,1,0,11.27,11.36L192.93,81A24,24,0,1,0,159,47L59.76,147.68a40,40,0,1,0,56.53,56.62l82.06-82A8,8,0,0,1,209.66,122.34Z\"/>","calendar-blank":"<path class=\"f\" d=\"M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z\"/>"};
+const ic=(n,c='i')=>`<svg class="${c}" viewBox="0 0 256 256" aria-hidden="true">${I[n]}</svg>`;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $$=n=>'$'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+
+/* ---------- sample bill, PO and receipt: from your AP system ---------- */
+const LIMIT=0.02;
+const CASES={
+ ok:  [['Steel brackets',400,400,400,26.5,26.5],['Freight',1,1,1,480,480]],
+ diff:[['Steel brackets',400,360,400,26.5,28],['Freight',1,1,1,480,480]],
+ tol: [['Steel brackets',400,400,400,26.5,26.5],['Freight',1,1,1,480,528]]
+};
+let st;const say=t=>{$('#log').textContent=t;};
+function reset(k){st={k,view:'review',msg:''};}
+function calc(){
+  const L=CASES[st.k];let po=0,bill=0;const diffs=[];
+  for(const [n,o,r,b,p,bp] of L){po+=Math.min(o,r)*p;bill+=b*bp;if(b>r)diffs.push(`bills ${b} ${n.toLowerCase()} but we received ${r}`);if(bp!==p)diffs.push(n==='Freight'?`freight is ${$$(bp)} instead of ${$$(p)}`:`the unit price is ${$$(bp)} instead of ${$$(p)}`);}
+  const over=bill-po,pct=over/po;return {L,po,bill,over,pct,diffs,within:over>0&&pct<=LIMIT&&!L.some(l=>l[3]>l[2])};
+}
+const pill=(t,c,i)=>`<span class="pill ${c}">${i?ic(i):''}${esc(t)}</span>`;
+const note=(i,c,t,b)=>`<div class="sec note enter"><span class="tl ${c}">${ic(i)}</span><div class="nt"><b>${t}</b><span class="s num">${b}</span></div></div>`;
+
+function render(focus){
+  const c=calc(),V=st.view,n=c.diffs.length;
+  $('#title').textContent=V==='ask'?'Ask Northwind':'Match bill';
+  $('#pill').innerHTML=V==='hold'?pill('On hold','','hand-palm'):V==='paid'?pill('Approved','green','check'):n===0?pill('Matches','green','check'):c.within?pill('Within 2%','blue','info'):pill(`${n} difference${n>1?'s':''}`,'amber','warning-circle');
+  let h=`<div class="sec rw"><span class="tl">${ic('receipt')}</span><div class="gr"><span class="t">Northwind Supplies</span><span class="s">INV-2041 · due Jan 4</span></div><b class="num">${$$(c.bill)}</b></div>`;
+  if(V==='review'){
+    h+=`<div class="sec docs"><span class="chip">${ic('file-text')}PO-1188</span><span class="chip">${ic('package')}GR-552</span><span class="chip">${ic('receipt')}INV-2041</span></div>`;
+    h+=`<div class="sec"><table class="tbl"><thead><tr><th scope="col">Item</th><th scope="col">Ordered</th><th scope="col">Received</th><th scope="col">Billed</th></tr></thead><tbody>`;
+    for(const [nm,o,r,b,p,bp] of c.L){
+      if(nm==='Freight'){h+=`<tr><td>Freight</td><td>${$$(p)}</td><td class="m">—</td><td class="${bp>p?(c.within?'warn':'bad'):''}">${$$(bp)}</td></tr>`;continue;}
+      h+=`<tr><td>${nm}</td><td>${o}</td><td class="${r<o?'warn':''}">${r}</td><td class="${b>r?'bad':''}">${b}</td></tr><tr><td>Unit price</td><td>${$$(p)}</td><td class="m">—</td><td class="${bp!==p?'bad':''}">${$$(bp)}</td></tr>`;}
+    h+=`</tbody></table></div>`;
+    if(n===0)h+=note('check-circle','green','Everything lines up','Quantities and prices match the order and what arrived.');
+    else if(c.within)h+=note('info','blue',`Bill is ${$$(c.over)} over`,`That’s ${(c.pct*100).toFixed(1)}%, under your 2% limit, so it can be approved.`);
+    else h+=`<div class="sec"><div class="rows" style="gap:8px"><div class="rowx"><span class="k">Over what arrived</span><b class="r num">+${$$(c.over)}</b></div><div class="rowx"><span class="k m">Your limit</span><span class="m num">2% · this is ${(c.pct*100).toFixed(1)}%</span></div></div></div>`;
+  }
+  if(V==='ask'){
+    h+=`<div class="sec"><div class="fx"><label for="msg">Message <span>Written from the differences</span></label><textarea class="in" id="msg" rows="4">${esc(st.msg)}</textarea></div></div>
+      <div class="sec"><ul class="kv" style="margin:0"><li>${ic('envelope-simple')}<span class="k">To</span><span class="mut">ap@northwind-supplies.com</span></li><li>${ic('paperclip')}<span class="k">Attached</span><span class="mut">PO-1188, GR-552</span></li></ul></div>`;
+  }
+  if(V==='hold'){
+    h+=note('clock','amber',st.msg?'Waiting for Northwind':'Bill is on hold',st.msg?'Asked just now. We’ll remind them in 3 days.':'It won’t be paid until someone releases it.');
+    h+=`<div class="sec"><ul class="kv" style="margin:0"><li>${ic('receipt')}<span class="k">Won’t be paid</span><b class="num">${$$(c.bill)}</b></li><li>${ic('calendar-blank')}<span class="k">Due</span><b>Jan 4</b></li>${n?`<li>${ic('warning-circle')}<span class="k">Differences</span><b class="warn">${n}</b></li>`:''}</ul></div>`;
+  }
+  if(V==='paid')h+=note('check-circle','green','Approved for payment',`${$$(c.bill)} goes out in Friday’s run, before it’s due on Jan 4.`);
+  $('#panel').innerHTML=h;
+  const b=(cl,l,id)=>`<button class="btn ${cl}" id="${id}">${l}</button>`;
+  $('#ft').innerHTML=V==='review'?(n&&!c.within?b('secondary','Hold bill','hold')+b('primary','Ask Northwind','ask'):b('secondary','Hold','hold')+b('primary',n?`Approve ${$$(c.bill)}`:'Approve for payment','approve'))
+    :V==='ask'?b('secondary','Cancel','cancel')+b('primary','Send','send')
+    :V==='hold'?b('secondary','Release hold','release')+b('primary','Done','done')
+    :b('secondary','Undo','release')+b('primary','Done','done');
+  if(focus)$(focus)?.focus();
+}
+$('#card').addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;const c=calc();
+  if(t.id==='ask'){st.view='ask';st.msg=`Hi Northwind, INV-2041 ${c.diffs.join(', and ')} on PO-1188. Could you send a corrected invoice?`;render('#msg');}
+  if(t.id==='cancel'||t.id==='release'){st.view='review';st.msg='';render();say(t.id==='release'?'Back to review.':'');}
+  if(t.id==='send'){st.view='hold';render();say('Sent to ap@northwind-supplies.com. The bill is on hold.');}
+  if(t.id==='hold'){st.view='hold';st.msg='';render();say('On hold.');}
+  if(t.id==='approve'){st.view='paid';render();say('Approved.');}
+  if(t.id==='done')say('Done.');
+});
+$('#card').addEventListener('input',e=>{if(e.target.id==='msg')st.msg=e.target.value;});
+document.querySelectorAll('[data-case]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-case]').forEach(x=>x.setAttribute('aria-pressed',x===b));reset(b.dataset.case);render();say('');}));
+reset('diff');render();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,34 @@
+import { CardControls, DeclinedPurchase, type PastPurchase } from './CardControls';
+
+/* Last month's purchases on this card, from your card processor. */
+const HISTORY: PastPurchase[] = [
+  { merchant: 'Delta Air Lines', category: 'Travel', amount: 640, weekend: false },
+  { merchant: 'Airbnb', category: 'Travel', amount: 412, weekend: false },
+  { merchant: 'Uber', category: 'Travel', amount: 86, weekend: true },
+  { merchant: 'Meta Ads', category: 'Advertising', amount: 1800, weekend: false },
+  { merchant: 'Google Ads', category: 'Advertising', amount: 920, weekend: false },
+  { merchant: 'Figma', category: 'Software', amount: 45, weekend: true },
+  { merchant: 'Eventbrite', category: 'Events', amount: 350, weekend: false },
+];
+
+export default function Example() {
+  return (
+    <div style={{ display: 'grid', justifyItems: 'center', gap: 24, padding: 24 }}>
+      <CardControls
+        card={{ name: 'Marketing card', detail: 'Visa ••4417 · Marco Bianchi' }}
+        limits={{ perPurchase: 1000, monthly: 5000, categories: ['Software', 'Advertising', 'Events'], weekdaysOnly: false }}
+        spent={3240}
+        resets="Jan 1"
+        categories={['Software', 'Advertising', 'Events', 'Travel', 'Cash']}
+        history={HISTORY}
+        subscriptions={[{ name: 'Figma', amount: 45, next: 'Jan 2' }, { name: 'Linear', amount: 96, next: 'Jan 5' }]}
+        // accent="#cbbcff"  ← re-theme the primary colour
+        onSave={limits => console.log('save', limits)}
+        onFreeze={frozen => console.log('frozen', frozen)}
+      />
+      <DeclinedPurchase merchant="Delta Air Lines" card="Marketing card ••4417" when="today, 09:14" amount={640}
+        reason="Travel isn’t allowed on this card" note="Marco asked to allow it for a client trip."
+        onAllowOnce={() => console.log('allow once')} />
+    </div>
+  );
+}

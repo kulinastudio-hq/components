@@ -1,0 +1,155 @@
+import { useMemo, useState, type CSSProperties } from 'react';
+import './card-controls.css';
+
+/* ---------------------------------------------------------------------------
+   Card spend controls
+   Sets limits on a company card and shows what they mean before you save:
+   change a limit, a category or the days and it lists which of last month's
+   purchases would have been declined. Warns near the limit and says which
+   subscriptions fail while the card is frozen.
+
+   <CardControls card={…} limits={…} history={…} onSave onFreeze … />
+   For a declined purchase, render <DeclinedPurchase />.
+   No dependencies besides React. Icons are Phosphor, inlined.
+--------------------------------------------------------------------------- */
+
+const I: Record<string, string>={"credit-card":"<path class=\"f\" d=\"M224,48H32A16,16,0,0,0,16,64V192a16,16,0,0,0,16,16H224a16,16,0,0,0,16-16V64A16,16,0,0,0,224,48Zm0,16V88H32V64Zm0,128H32V104H224v88Zm-16-24a8,8,0,0,1-8,8H168a8,8,0,0,1,0-16h32A8,8,0,0,1,208,168Zm-64,0a8,8,0,0,1-8,8H120a8,8,0,0,1,0-16h16A8,8,0,0,1,144,168Z\"/>","check":"<path class=\"f\" d=\"M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z\"/>","warning-circle":"<path class=\"f\" d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm-8-80V80a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,172Z\"/>","snowflake":"<path class=\"f\" d=\"M223.77,150.09a8,8,0,0,1-5.86,9.68l-24.64,6,6.46,24.11a8,8,0,0,1-5.66,9.8A8.25,8.25,0,0,1,192,200a8,8,0,0,1-7.72-5.93l-7.72-28.8L136,141.86v46.83l21.66,21.65a8,8,0,0,1-11.32,11.32L128,203.31l-18.34,18.35a8,8,0,0,1-11.32-11.32L120,188.69V141.86L79.45,165.27l-7.72,28.8A8,8,0,0,1,64,200a8.25,8.25,0,0,1-2.08-.27,8,8,0,0,1-5.66-9.8l6.46-24.11-24.64-6a8,8,0,0,1,3.82-15.54l29.45,7.23L112,128,71.36,104.54l-29.45,7.23A7.85,7.85,0,0,1,40,112a8,8,0,0,1-1.91-15.77l24.64-6L56.27,66.07a8,8,0,0,1,15.46-4.14l7.72,28.8L120,114.14V67.31L98.34,45.66a8,8,0,0,1,11.32-11.32L128,52.69l18.34-18.35a8,8,0,0,1,11.32,11.32L136,67.31v46.83l40.55-23.41,7.72-28.8a8,8,0,0,1,15.46,4.14l-6.46,24.11,24.64,6A8,8,0,0,1,216,112a7.85,7.85,0,0,1-1.91-.23l-29.45-7.23L144,128l40.64,23.46,29.45-7.23A8,8,0,0,1,223.77,150.09Z\"/>","lightning":"<path class=\"f\" d=\"M215.79,118.17a8,8,0,0,0-5-5.66L153.18,90.9l14.66-73.33a8,8,0,0,0-13.69-7l-112,120a8,8,0,0,0,3,13l57.63,21.61L88.16,238.43a8,8,0,0,0,13.69,7l112-120A8,8,0,0,0,215.79,118.17ZM109.37,214l10.47-52.38a8,8,0,0,0-5-9.06L62,132.71l84.62-90.66L136.16,94.43a8,8,0,0,0,5,9.06l52.8,19.8Z\"/>","x-circle":"<path class=\"f\" d=\"M165.66,101.66,139.31,128l26.35,26.34a8,8,0,0,1-11.32,11.32L128,139.31l-26.34,26.35a8,8,0,0,1-11.32-11.32L116.69,128,90.34,101.66a8,8,0,0,1,11.32-11.32L128,116.69l26.34-26.35a8,8,0,0,1,11.32,11.32ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z\"/>","prohibit":"<path class=\"f\" d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm88,104a87.56,87.56,0,0,1-20.41,56.28L71.72,60.4A88,88,0,0,1,216,128ZM40,128A87.56,87.56,0,0,1,60.41,71.72L184.28,195.6A88,88,0,0,1,40,128Z\"/>","airplane-tilt":"<path class=\"f\" d=\"M185.33,114.21l29.14-27.42.17-.17a32,32,0,0,0-45.26-45.26c0,.06-.11.11-.17.17L141.79,70.67l-83-30.2a8,8,0,0,0-8.39,1.86l-24,24a8,8,0,0,0,1.22,12.31l63.89,42.59L76.69,136H56a8,8,0,0,0-5.65,2.34l-24,24A8,8,0,0,0,29,175.42l36.82,14.73,14.7,36.75.06.16a8,8,0,0,0,13.18,2.47l23.87-23.88A8,8,0,0,0,120,200V179.31l14.76-14.76,42.59,63.89a8,8,0,0,0,12.31,1.22l24-24a8,8,0,0,0,1.86-8.39Zm-.07,97.23-42.59-63.88A8,8,0,0,0,136.8,144c-.27,0-.53,0-.79,0a8,8,0,0,0-5.66,2.35l-24,24A8,8,0,0,0,104,176v20.69L90.93,209.76,79.43,181A8,8,0,0,0,75,176.57l-28.74-11.5L59.32,152H80a8,8,0,0,0,5.66-2.34l24-24a8,8,0,0,0-1.22-12.32L44.56,70.74l13.5-13.49,83.22,30.26a8,8,0,0,0,8.56-2L180.78,52.6A16,16,0,0,1,203.4,75.23l-32.87,30.93a8,8,0,0,0-2,8.56l30.26,83.22Z\"/>","receipt":"<path class=\"f\" d=\"M72,104a8,8,0,0,1,8-8h96a8,8,0,0,1,0,16H80A8,8,0,0,1,72,104Zm8,40h96a8,8,0,0,0,0-16H80a8,8,0,0,0,0,16ZM232,56V208a8,8,0,0,1-11.58,7.15L192,200.94l-28.42,14.21a8,8,0,0,1-7.16,0L128,200.94,99.58,215.15a8,8,0,0,1-7.16,0L64,200.94,35.58,215.15A8,8,0,0,1,24,208V56A16,16,0,0,1,40,40H216A16,16,0,0,1,232,56Zm-16,0H40V195.06l20.42-10.22a8,8,0,0,1,7.16,0L96,199.06l28.42-14.22a8,8,0,0,1,7.16,0L160,199.06l28.42-14.22a8,8,0,0,1,7.16,0L216,195.06Z\"/>","users":"<path class=\"f\" d=\"M117.25,157.92a60,60,0,1,0-66.5,0A95.83,95.83,0,0,0,3.53,195.63a8,8,0,1,0,13.4,8.74,80,80,0,0,1,134.14,0,8,8,0,0,0,13.4-8.74A95.83,95.83,0,0,0,117.25,157.92ZM40,108a44,44,0,1,1,44,44A44.05,44.05,0,0,1,40,108Zm210.14,98.7a8,8,0,0,1-11.07-2.33A79.83,79.83,0,0,0,172,168a8,8,0,0,1,0-16,44,44,0,1,0-16.34-84.87,8,8,0,1,1-5.94-14.85,60,60,0,0,1,55.53,105.64,95.83,95.83,0,0,1,47.22,37.71A8,8,0,0,1,250.14,206.7Z\"/>","calendar-blank":"<path class=\"f\" d=\"M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z\"/>"};
+const Icon = ({ n, cls = 'i' }: { n: string; cls?: string }) => (
+  <svg className={cls} viewBox="0 0 256 256" aria-hidden="true" dangerouslySetInnerHTML={{ __html: I[n] }} />
+);
+
+export type Limits = { perPurchase: number; monthly: number; categories: string[]; weekdaysOnly: boolean };
+export type PastPurchase = { merchant: string; category: string; amount: number; weekend: boolean };
+export type Subscription = { name: string; amount: number; next: string };
+export type CardControlsProps = {
+  card: { name: string; detail: string };
+  limits: Limits;
+  spent: number;
+  resets: string;
+  categories: string[];
+  /** last month's purchases, used for the decline preview */
+  history: PastPurchase[];
+  subscriptions?: Subscription[];
+  frozen?: boolean;
+  perPurchaseSteps?: number[];
+  monthlySteps?: number[];
+  onSave?: (limits: Limits) => void;
+  onFreeze?: (frozen: boolean) => void;
+  onMoveSubscriptions?: () => void;
+  currency?: string;
+  accent?: string;
+  onAccent?: string;
+};
+
+const money = (n: number, c = 'USD') => n.toLocaleString('en-US', { style: 'currency', currency: c });
+const declines = (h: PastPurchase[], l: Limits) => h.filter(p => p.amount > l.perPurchase || !l.categories.includes(p.category) || (l.weekdaysOnly && p.weekend));
+
+export function CardControls({ card, limits, spent, resets, categories, history, subscriptions = [], frozen = false, perPurchaseSteps = [500, 1000, 2500], monthlySteps = [3000, 5000, 8000], onSave, onFreeze, onMoveSubscriptions, currency = 'USD', accent, onAccent }: CardControlsProps) {
+  const [saved, setSaved] = useState(limits);
+  const [d, setD] = useState(limits);
+  const [isFrozen, setFrozen] = useState(frozen);
+  const vars = { ...(accent ? { '--accent': accent } : {}), ...(onAccent ? { '--on-accent': onAccent } : {}) } as CSSProperties;
+  const $ = (n: number) => money(n, currency);
+  const dirty = JSON.stringify(saved) !== JSON.stringify(d);
+  const frac = spent / d.monthly, left = d.monthly - spent, near = frac >= 0.9 && !dirty;
+  const now = useMemo(() => declines(history, saved), [history, saved]);
+  const next = useMemo(() => declines(history, d), [history, d]);
+  const cyc = (arr: number[], v: number) => arr[(arr.indexOf(v) + 1) % arr.length];
+  const toggle = (c: string) => setD({ ...d, categories: d.categories.includes(c) ? d.categories.filter(x => x !== c) : categories.filter(x => x === c || d.categories.includes(x)) });
+
+  return (
+    <div className="ucard" style={vars}>
+      <section className="card" aria-label="Card spend controls">
+        <div className="hd">
+          <h2>Card limits</h2>
+          {isFrozen ? <span className="pill blue"><Icon n="snowflake" />Frozen</span>
+            : dirty ? <span className="pill">Unsaved</span>
+            : frac >= 0.9 ? <span className="pill amber"><Icon n="warning-circle" />{Math.round(frac * 100)}% used</span>
+            : <span className="pill green"><Icon n="check" />Active</span>}
+        </div>
+        <div className="panel">
+          <div className="sec rw"><span className="tl"><Icon n="credit-card" /></span><div className="gr"><span className="t">{card.name}</span><span className="s">{card.detail}</span></div></div>
+          {isFrozen ? (
+            <>
+              <div className="sec note enter"><span className="tl blue"><Icon n="snowflake" /></span><div className="nt"><b>Every purchase is declined</b><span className="s">Nothing is cancelled. Unfreeze and the card works again right away.</span></div></div>
+              {subscriptions.length > 0 && <div className="sec"><div className="lb"><b>Will fail while frozen</b><span>{subscriptions.length} subscriptions</span></div>
+                <ul className="kv">{subscriptions.map(s => <li key={s.name}><Icon n="lightning" /><span className="k">{s.name}</span><span className="mut num">{$(s.amount)} · {s.next}</span></li>)}</ul></div>}
+            </>
+          ) : (
+            <>
+              <div className="sec">
+                <div className="spent"><span className="big num">{$(spent)}</span><span className="m" style={{ fontSize: 12 }}>of {$(d.monthly)} this month</span></div>
+                <div className="bar" style={{ marginTop: 10 }} role="meter" aria-label="Spent this month" aria-valuemin={0} aria-valuemax={d.monthly} aria-valuenow={spent}><i className={frac >= 0.9 ? 'amber' : ''} style={{ width: `${Math.min(100, frac * 100)}%` }} /></div>
+                <div className="rowx" style={{ marginTop: 10, fontSize: 12, lineHeight: '16px' }}><span className={`k ${frac >= 0.9 ? 'w' : 'm'}`}>{left >= 0 ? `${$(left)} left` : `${$(-left)} over`}</span><span className="m">Resets {resets}</span></div>
+              </div>
+              {near ? (
+                <div className="sec note enter"><span className="tl amber"><Icon n="warning-circle" /></span><div className="nt"><b>Purchases over {$(Math.max(0, left))} will be declined</b><span className="s">Raise the limit or wait for it to reset on {resets}.</span></div></div>
+              ) : (
+                <>
+                  <div className="sec">
+                    <div className="lb"><b>Limits</b><span>Click to change</span></div>
+                    <ul className="kv">
+                      <li><Icon n="receipt" /><span className="k">Per purchase</span><button className="part num" aria-label={`Per purchase, ${$(d.perPurchase)}`} onClick={() => setD({ ...d, perPurchase: cyc(perPurchaseSteps, d.perPurchase) })}>{$(d.perPurchase)}</button></li>
+                      <li><Icon n="calendar-blank" /><span className="k">Each month</span><button className="part num" aria-label={`Each month, ${$(d.monthly)}`} onClick={() => setD({ ...d, monthly: cyc(monthlySteps, d.monthly) })}>{$(d.monthly)}</button></li>
+                    </ul>
+                    <div className="seg" role="radiogroup" aria-label="Days" style={{ marginTop: 12 }}>
+                      <button role="radio" aria-checked={!d.weekdaysOnly} onClick={() => setD({ ...d, weekdaysOnly: false })}>Every day</button>
+                      <button role="radio" aria-checked={d.weekdaysOnly} onClick={() => setD({ ...d, weekdaysOnly: true })}>Weekdays only</button>
+                    </div>
+                  </div>
+                  <div className="sec">
+                    <div className="lb"><b>Where it works</b><span>{d.categories.length} of {categories.length}</span></div>
+                    <div className="chips" style={{ marginTop: 10 }}>
+                      {categories.map(c => <button key={c} className="chip" aria-pressed={d.categories.includes(c)} onClick={() => toggle(c)}>{d.categories.includes(c) && <Icon n="check" />}{c}</button>)}
+                    </div>
+                  </div>
+                  {dirty && (
+                    <div className="sec note enter">
+                      <span className={`tl ${next.length > now.length ? 'amber' : 'green'}`}><Icon n={next.length > now.length ? 'warning-circle' : 'check'} /></span>
+                      <div className="nt">
+                        <b>{next.length ? `${next.length} of last month’s ${history.length} purchases would be declined` : 'Nothing from last month would be declined'}</b>
+                        <span className="s num">{next.length ? next.slice(0, 3).map(p => `${p.merchant} ${$(p.amount)}`).join(', ') + (next.length > 3 ? ` and ${next.length - 3} more` : '') : 'Every purchase last month fits these limits.'}</span>
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
+            </>
+          )}
+        </div>
+        <div className="ft">
+          {isFrozen ? <><button className="btn secondary" onClick={onMoveSubscriptions}>Move subscriptions</button><button className="btn primary" onClick={() => { setFrozen(false); onFreeze?.(false); }}>Unfreeze</button></>
+            : dirty ? <><button className="btn secondary" onClick={() => setD(saved)}>Cancel</button><button className="btn primary" onClick={() => { setSaved(d); onSave?.(d); }}>Save</button></>
+            : near ? <><button className="btn secondary">Keep limit</button><button className="btn primary" onClick={() => { const n = { ...d, monthly: d.monthly + 1000 }; setD(n); setSaved(n); onSave?.(n); }}>Raise to {$(d.monthly + 1000)}</button></>
+            : <><button className="btn secondary" onClick={() => { setFrozen(true); onFreeze?.(true); }}><Icon n="snowflake" />Freeze</button><button className="btn primary">Done</button></>}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+/* A declined purchase, with allow once. */
+export function DeclinedPurchase({ merchant, card, when, amount, reason, note, onAllowOnce, onKeepBlocked, currency = 'USD' }: {
+  merchant: string; card: string; when: string; amount: number; reason: string; note?: string;
+  onAllowOnce?: () => void; onKeepBlocked?: () => void; currency?: string;
+}) {
+  const [allowed, setAllowed] = useState(false);
+  return (
+    <div className="ucard">
+      <section className="card" aria-label="Purchase declined">
+        <div className="hd"><h2>Purchase declined</h2><span className="pill red"><Icon n="x-circle" />Declined</span></div>
+        <div className="panel">
+          <div className="sec rw"><span className="tl"><Icon n="airplane-tilt" /></span><div className="gr"><span className="t">{merchant}</span><span className="s">{card} · {when}</span></div><b className="num">{money(amount, currency)}</b></div>
+          <div className="sec note"><span className="tl red"><Icon n="prohibit" /></span><div className="nt"><b>{reason}</b>{note && <span className="s">{note}</span>}</div></div>
+          <div className="sec"><ul className="kv" style={{ margin: 0 }}><li><Icon n="receipt" /><span className="k">Allow once covers</span><span className="mut">This purchase only</span></li></ul></div>
+        </div>
+        <div className="ft">
+          <button className="btn secondary" disabled={allowed} onClick={onKeepBlocked}>Keep blocked</button>
+          <button className="btn primary" disabled={allowed} onClick={() => { setAllowed(true); onAllowOnce?.(); }}>{allowed ? 'Allowed once' : 'Allow once'}</button>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+export default CardControls;

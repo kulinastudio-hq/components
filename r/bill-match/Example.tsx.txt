@@ -1,0 +1,30 @@
+import { BillMatch, type Bill } from './BillMatch';
+
+/* A bill, its purchase order and goods receipt, as your AP system returns them. */
+const BILL: Bill = {
+  vendor: 'Northwind Supplies',
+  number: 'INV-2041',
+  due: 'Jan 4',
+  po: 'PO-1188',
+  receipt: 'GR-552',
+  vendorEmail: 'ap@northwind-supplies.com',
+  lines: [
+    { kind: 'goods', name: 'Steel brackets', ordered: 400, received: 360, billed: 400, poPrice: 26.5, billPrice: 28 },
+    { kind: 'fee', name: 'Freight', poAmount: 480, billAmount: 480 },
+  ],
+};
+
+export default function Example() {
+  return (
+    <div style={{ display: 'grid', justifyItems: 'center', padding: 24 }}>
+      <BillMatch
+        bill={BILL}
+        limit={0.02}
+        // accent="#cbbcff"  ← re-theme the primary colour
+        onApprove={amount => console.log('approve', amount)}
+        onHold={() => console.log('hold')}
+        onSend={message => console.log('email vendor', message)}
+      />
+    </div>
+  );
+}

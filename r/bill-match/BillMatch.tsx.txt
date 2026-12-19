@@ -1,0 +1,146 @@
+import { useMemo, useState, type CSSProperties } from 'react';
+import './bill-match.css';
+
+/* ---------------------------------------------------------------------------
+   Bill matching (three-way match)
+   Checks a bill against its purchase order and what actually arrived, line by
+   line. Small differences inside your limit can be approved; bigger ones turn
+   into a ready-written message to the vendor while the bill stays on hold.
+
+   <BillMatch bill={…} limit={0.02} onApprove onHold onSend />
+   No dependencies besides React. Icons are Phosphor, inlined.
+--------------------------------------------------------------------------- */
+
+const I: Record<string, string>={"receipt":"<path class=\"f\" d=\"M72,104a8,8,0,0,1,8-8h96a8,8,0,0,1,0,16H80A8,8,0,0,1,72,104Zm8,40h96a8,8,0,0,0,0-16H80a8,8,0,0,0,0,16ZM232,56V208a8,8,0,0,1-11.58,7.15L192,200.94l-28.42,14.21a8,8,0,0,1-7.16,0L128,200.94,99.58,215.15a8,8,0,0,1-7.16,0L64,200.94,35.58,215.15A8,8,0,0,1,24,208V56A16,16,0,0,1,40,40H216A16,16,0,0,1,232,56Zm-16,0H40V195.06l20.42-10.22a8,8,0,0,1,7.16,0L96,199.06l28.42-14.22a8,8,0,0,1,7.16,0L160,199.06l28.42-14.22a8,8,0,0,1,7.16,0L216,195.06Z\"/>","file-text":"<path class=\"f\" d=\"M213.66,82.34l-56-56A8,8,0,0,0,152,24H56A16,16,0,0,0,40,40V216a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V88A8,8,0,0,0,213.66,82.34ZM160,51.31,188.69,80H160ZM200,216H56V40h88V88a8,8,0,0,0,8,8h48V216Zm-32-80a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,136Zm0,32a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,168Z\"/>","package":"<path class=\"f\" d=\"M223.68,66.15,135.68,18a15.88,15.88,0,0,0-15.36,0l-88,48.17a16,16,0,0,0-8.32,14v95.64a16,16,0,0,0,8.32,14l88,48.17a15.88,15.88,0,0,0,15.36,0l88-48.17a16,16,0,0,0,8.32-14V80.18A16,16,0,0,0,223.68,66.15ZM128,32l80.34,44-29.77,16.3-80.35-44ZM128,120,47.66,76l33.9-18.56,80.34,44ZM40,90l80,43.78v85.79L40,175.82Zm176,85.78h0l-80,43.79V133.82l32-17.51V152a8,8,0,0,0,16,0V107.55L216,90v85.77Z\"/>","check":"<path class=\"f\" d=\"M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z\"/>","check-circle":"<path class=\"f\" d=\"M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z\"/>","warning-circle":"<path class=\"f\" d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm-8-80V80a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,172Z\"/>","info":"<path class=\"f\" d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm16-40a8,8,0,0,1-8,8,16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176ZM112,84a12,12,0,1,1,12,12A12,12,0,0,1,112,84Z\"/>","hand-palm":"<path class=\"f\" d=\"M188,88a27.75,27.75,0,0,0-12,2.71V60a28,28,0,0,0-41.36-24.6A28,28,0,0,0,80,44v6.71A27.75,27.75,0,0,0,68,48,28,28,0,0,0,40,76v76a88,88,0,0,0,176,0V116A28,28,0,0,0,188,88Zm12,64a72,72,0,0,1-144,0V76a12,12,0,0,1,24,0v44a8,8,0,0,0,16,0V44a12,12,0,0,1,24,0v68a8,8,0,0,0,16,0V60a12,12,0,0,1,24,0v68.67A48.08,48.08,0,0,0,120,176a8,8,0,0,0,16,0,32,32,0,0,1,32-32,8,8,0,0,0,8-8V116a12,12,0,0,1,24,0Z\"/>","clock":"<path class=\"f\" d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm64-88a8,8,0,0,1-8,8H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48A8,8,0,0,1,192,128Z\"/>","envelope-simple":"<path class=\"f\" d=\"M224,48H32a8,8,0,0,0-8,8V192a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A8,8,0,0,0,224,48ZM203.43,64,128,133.15,52.57,64ZM216,192H40V74.19l82.59,75.71a8,8,0,0,0,10.82,0L216,74.19V192Z\"/>","paperclip":"<path class=\"f\" d=\"M209.66,122.34a8,8,0,0,1,0,11.32l-82.05,82a56,56,0,0,1-79.2-79.21L147.67,35.73a40,40,0,1,1,56.61,56.55L105,193A24,24,0,1,1,71,159L154.3,74.38A8,8,0,1,1,165.7,85.6L82.39,170.31a8,8,0,1,0,11.27,11.36L192.93,81A24,24,0,1,0,159,47L59.76,147.68a40,40,0,1,0,56.53,56.62l82.06-82A8,8,0,0,1,209.66,122.34Z\"/>","calendar-blank":"<path class=\"f\" d=\"M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z\"/>"};
+const Icon = ({ n, cls = 'i' }: { n: string; cls?: string }) => (
+  <svg className={cls} viewBox="0 0 256 256" aria-hidden="true" dangerouslySetInnerHTML={{ __html: I[n] }} />
+);
+
+export type BillLine =
+  | { kind: 'goods'; name: string; ordered: number; received: number; billed: number; poPrice: number; billPrice: number }
+  | { kind: 'fee'; name: string; poAmount: number; billAmount: number };
+export type Bill = {
+  vendor: string;
+  /** first word is used in "Ask Northwind" */
+  number: string;
+  due: string;
+  po: string;
+  receipt: string;
+  vendorEmail: string;
+  lines: BillLine[];
+};
+export type BillMatchProps = {
+  bill: Bill;
+  /** allowed difference as a share of what arrived, e.g. 0.02 for 2% */
+  limit?: number;
+  currency?: string;
+  onApprove?: (amount: number) => void;
+  onHold?: () => void;
+  onRelease?: () => void;
+  onSend?: (message: string) => void;
+  accent?: string;
+  onAccent?: string;
+};
+
+export function BillMatch({ bill, limit = 0.02, currency = 'USD', onApprove, onHold, onRelease, onSend, accent, onAccent }: BillMatchProps) {
+  const [view, setView] = useState<'review' | 'ask' | 'hold' | 'approved'>('review');
+  const [msg, setMsg] = useState('');
+  const [asked, setAsked] = useState(false);
+  const vars = { ...(accent ? { '--accent': accent } : {}), ...(onAccent ? { '--on-accent': onAccent } : {}) } as CSSProperties;
+  const fmt = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency });
+  const who = bill.vendor.split(' ')[0];
+
+  const m = useMemo(() => {
+    let expected = 0, total = 0, shortQty = false;
+    const diffs: string[] = [];
+    for (const l of bill.lines) {
+      if (l.kind === 'goods') {
+        expected += Math.min(l.ordered, l.received) * l.poPrice; total += l.billed * l.billPrice;
+        if (l.billed > l.received) { shortQty = true; diffs.push(`bills ${l.billed} ${l.name.toLowerCase()} but we received ${l.received}`); }
+        if (l.billPrice !== l.poPrice) diffs.push(`the unit price is ${fmt(l.billPrice)} instead of ${fmt(l.poPrice)}`);
+      } else {
+        expected += l.poAmount; total += l.billAmount;
+        if (l.billAmount !== l.poAmount) diffs.push(`${l.name.toLowerCase()} is ${fmt(l.billAmount)} instead of ${fmt(l.poAmount)}`);
+      }
+    }
+    const over = total - expected, pct = expected ? over / expected : 0;
+    return { total, over, pct, diffs, within: diffs.length > 0 && !shortQty && pct <= limit };
+  }, [bill, limit]);
+
+  const n = m.diffs.length;
+  const pill = view === 'hold' ? <span className="pill"><Icon n="hand-palm" />On hold</span>
+    : view === 'approved' ? <span className="pill green"><Icon n="check" />Approved</span>
+    : n === 0 ? <span className="pill green"><Icon n="check" />Matches</span>
+    : m.within ? <span className="pill blue"><Icon n="info" />Within {Math.round(limit * 100)}%</span>
+    : <span className="pill amber"><Icon n="warning-circle" />{n} difference{n > 1 ? 's' : ''}</span>;
+
+  return (
+    <div className="ubill" style={vars}>
+      <section className="card" aria-label="Bill matching">
+        <div className="hd"><h2>{view === 'ask' ? `Ask ${who}` : 'Match bill'}</h2>{pill}</div>
+        <div className="panel">
+          <div className="sec rw"><span className="tl"><Icon n="receipt" /></span><div className="gr"><span className="t">{bill.vendor}</span><span className="s">{bill.number} · due {bill.due}</span></div><b className="num">{fmt(m.total)}</b></div>
+
+          {view === 'review' && (
+            <>
+              <div className="sec docs"><span className="chip"><Icon n="file-text" />{bill.po}</span><span className="chip"><Icon n="package" />{bill.receipt}</span><span className="chip"><Icon n="receipt" />{bill.number}</span></div>
+              <div className="sec">
+                <table className="tbl">
+                  <thead><tr><th scope="col">Item</th><th scope="col">Ordered</th><th scope="col">Received</th><th scope="col">Billed</th></tr></thead>
+                  <tbody>
+                    {bill.lines.map(l => l.kind === 'goods' ? [
+                      <tr key={l.name}><td>{l.name}</td><td>{l.ordered}</td><td className={l.received < l.ordered ? 'warn' : ''}>{l.received}</td><td className={l.billed > l.received ? 'bad' : ''}>{l.billed}</td></tr>,
+                      <tr key={l.name + 'p'}><td>Unit price</td><td>{fmt(l.poPrice)}</td><td className="m">—</td><td className={l.billPrice !== l.poPrice ? 'bad' : ''}>{fmt(l.billPrice)}</td></tr>,
+                    ] : (
+                      <tr key={l.name}><td>{l.name}</td><td>{fmt(l.poAmount)}</td><td className="m">—</td><td className={l.billAmount > l.poAmount ? (m.within ? 'warn' : 'bad') : ''}>{fmt(l.billAmount)}</td></tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {n === 0 ? <div className="sec note"><span className="tl green"><Icon n="check-circle" /></span><div className="nt"><b>Everything lines up</b><span className="s">Quantities and prices match the order and what arrived.</span></div></div>
+                : m.within ? <div className="sec note"><span className="tl blue"><Icon n="info" /></span><div className="nt"><b>Bill is {fmt(m.over)} over</b><span className="s num">That’s {(m.pct * 100).toFixed(1)}%, under your {Math.round(limit * 100)}% limit, so it can be approved.</span></div></div>
+                : <div className="sec"><div className="rows" style={{ gap: 8 }}>
+                    <div className="rowx"><span className="k">Over what arrived</span><b className="r num">+{fmt(m.over)}</b></div>
+                    <div className="rowx"><span className="k m">Your limit</span><span className="m num">{Math.round(limit * 100)}% · this is {(m.pct * 100).toFixed(1)}%</span></div>
+                  </div></div>}
+            </>
+          )}
+
+          {view === 'ask' && (
+            <>
+              <div className="sec"><div className="fx"><label htmlFor="ubill-msg">Message <span>Written from the differences</span></label><textarea className="in" id="ubill-msg" rows={4} autoFocus value={msg} onChange={e => setMsg(e.target.value)} /></div></div>
+              <div className="sec"><ul className="kv" style={{ margin: 0 }}>
+                <li><Icon n="envelope-simple" /><span className="k">To</span><span className="mut">{bill.vendorEmail}</span></li>
+                <li><Icon n="paperclip" /><span className="k">Attached</span><span className="mut">{bill.po}, {bill.receipt}</span></li>
+              </ul></div>
+            </>
+          )}
+
+          {view === 'hold' && (
+            <>
+              <div className="sec note enter"><span className="tl amber"><Icon n="clock" /></span><div className="nt"><b>{asked ? `Waiting for ${who}` : 'Bill is on hold'}</b><span className="s">{asked ? 'Asked just now. Remind them in a few days if nothing comes back.' : 'It won’t be paid until someone releases it.'}</span></div></div>
+              <div className="sec"><ul className="kv" style={{ margin: 0 }}>
+                <li><Icon n="receipt" /><span className="k">Won’t be paid</span><b className="num">{fmt(m.total)}</b></li>
+                <li><Icon n="calendar-blank" /><span className="k">Due</span><b>{bill.due}</b></li>
+                {n > 0 && <li><Icon n="warning-circle" /><span className="k">Differences</span><b className="warn">{n}</b></li>}
+              </ul></div>
+            </>
+          )}
+
+          {view === 'approved' && <div className="sec note enter"><span className="tl green"><Icon n="check-circle" /></span><div className="nt"><b>Approved for payment</b><span className="s num">{fmt(m.total)} goes out in the next run, before it’s due on {bill.due}.</span></div></div>}
+        </div>
+        <div className="ft">
+          {view === 'review' && (n && !m.within
+            ? <><button className="btn secondary" onClick={() => { setView('hold'); onHold?.(); }}>Hold bill</button>
+                <button className="btn primary" onClick={() => { setMsg(`Hi ${who}, ${bill.number} ${m.diffs.join(', and ')} on ${bill.po}. Could you send a corrected invoice?`); setView('ask'); }}>Ask {who}</button></>
+            : <><button className="btn secondary" onClick={() => { setView('hold'); onHold?.(); }}>Hold</button>
+                <button className="btn primary" onClick={() => { setView('approved'); onApprove?.(m.total); }}>{n ? `Approve ${fmt(m.total)}` : 'Approve for payment'}</button></>)}
+          {view === 'ask' && <><button className="btn secondary" onClick={() => setView('review')}>Cancel</button><button className="btn primary" disabled={!msg.trim()} onClick={() => { setAsked(true); setView('hold'); onSend?.(msg.trim()); onHold?.(); }}>Send</button></>}
+          {(view === 'hold' || view === 'approved') && <><button className="btn secondary" onClick={() => { setAsked(false); setView('review'); onRelease?.(); }}>{view === 'hold' ? 'Release hold' : 'Undo'}</button><button className="btn primary">Done</button></>}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+export default BillMatch;

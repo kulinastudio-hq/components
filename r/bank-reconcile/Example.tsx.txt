@@ -1,0 +1,31 @@
+import { BankReconcile, type BankLine } from './BankReconcile';
+
+/* Unmatched bank lines with suggestions, as your matching service returns them. */
+const LINES: BankLine[] = [
+  { id: 'b1', date: 'Dec 17', account: 'HDFC ••4821', counterparty: 'Globex Corp', reference: 'ACH IN GLOBEX CORP 88213', amount: 4250,
+    suggestions: [
+      { id: 'INV-1092', label: 'INV-1092 · Globex', detail: 'Exact amount · due Dec 15', amount: 4250, confidence: 'high' },
+      { id: 'INV-1104', label: 'INV-1104 · Globex', detail: '$250.00 less · due Dec 20', amount: 4000, confidence: 'medium' },
+    ],
+    openItems: [{ id: 'INV-1092', label: 'INV-1092 · Nov services', amount: 2500 }, { id: 'INV-1093', label: 'INV-1093 · Nov usage', amount: 1750 }] },
+  { id: 'b2', date: 'Dec 18', account: 'HDFC ••4821', counterparty: 'HDFC Bank', reference: 'SERVICE CHARGE DEC', amount: -35,
+    suggestions: [], openItems: [], entry: { category: 'Bank fees', account: '6100 · Bank charges', hint: 'Used last 3 times' } },
+];
+
+export default function Example() {
+  return (
+    <div style={{ display: 'grid', justifyItems: 'center', padding: 24 }}>
+      <BankReconcile
+        lines={LINES}
+        period="December"
+        total={214}
+        matched={212}
+        summary={{ auto: 188, manual: 25, entries: 1 }}
+        // accent="#cbbcff"  ← re-theme the primary colour
+        onMatch={(line, items) => console.log('match', line, items)}
+        onCreateEntry={(line, entry) => console.log('entry', line, entry)}
+        onClosePeriod={() => console.log('close December')}
+      />
+    </div>
+  );
+}
