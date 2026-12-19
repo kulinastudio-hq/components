@@ -13,6 +13,9 @@
 body{margin:0;background:var(--page);color:var(--t1);font:14px/20px Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none;overflow-x:clip}
 *{box-sizing:border-box;min-width:0}
 b,strong{font-weight:500}
+h1,h2,h3,h4{text-wrap:balance}
+p{text-wrap:pretty}
+::selection{background:rgb(255 255 255/.2);color:var(--t1)}
 button,input{font:inherit;color:inherit;letter-spacing:inherit}
 button{-webkit-tap-highlight-color:transparent}
 .num{font-variant-numeric:tabular-nums}
@@ -74,17 +77,17 @@ header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-wid
 .btn{position:relative;flex:1;height:44px;padding:0 18px;border:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out,scale .1s ease-out}
 .btn:active{scale:.97}
 .primary{background:var(--accent);color:var(--on-accent)}
-.primary:hover{background:var(--accent-h)}
+@media (hover:hover) and (pointer:fine){.primary:hover{background:var(--accent-h)}}
 .secondary{background:var(--raised);color:var(--t1)}
-.secondary:hover{background:var(--hover)}
+@media (hover:hover) and (pointer:fine){.secondary:hover{background:var(--hover)}}
 .ghost{background:none;color:var(--t2)}
-.ghost:hover{background:var(--raised);color:var(--t1)}
+@media (hover:hover) and (pointer:fine){.ghost:hover{background:var(--raised);color:var(--t1)}}
 .danger{background:var(--redbg);color:var(--red)}
-.danger:hover{background:var(--redbg2)}
+@media (hover:hover) and (pointer:fine){.danger:hover{background:var(--redbg2)}}
 .btn:disabled{background:var(--raised);color:var(--t4);pointer-events:none}
 .chipb{position:relative;height:32px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
 .chipb::before{content:"";position:absolute;inset:-4px 0}
-.chipb:hover,.chipb[aria-pressed=true],.chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}
+.chipb[aria-pressed=true],.chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}@media (hover:hover) and (pointer:fine){.chipb:hover{background:var(--hover);color:var(--t1)}}
 .chipb .i{width:14px;height:14px}
 .spin{animation:w3-spin .9s linear infinite}
 @keyframes w3-spin{to{rotate:360deg}}
@@ -118,7 +121,7 @@ header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-wid
 .chk .bx{position:relative;width:16px;height:16px;border-radius:5px;box-shadow:inset 0 0 0 1.5px var(--t4);display:grid;place-items:center;flex:none;transition:background-color .15s ease-out,box-shadow .15s ease-out}
 .chk .bx::before{content:"";position:absolute;inset:-8px}
 .chk .bx .i{width:12px;height:12px;color:var(--on-accent);opacity:0;scale:.6;transition:opacity .15s ease-out,scale .2s var(--out)}
-.chk:hover .bx{box-shadow:inset 0 0 0 1.5px var(--t2)}
+@media (hover:hover) and (pointer:fine){.chk:hover .bx{box-shadow:inset 0 0 0 1.5px var(--t2)}}
 .chk[aria-checked=true] .bx{background:var(--accent);box-shadow:none}
 .chk[data-tone=green][aria-checked=true] .bx{background:var(--green)}
 .chk[data-tone=red][aria-checked=true] .bx{background:var(--red)}
@@ -132,12 +135,12 @@ textarea.in{height:auto;min-height:76px;padding:11px 14px;resize:none;font-famil
 @media (pointer:coarse){.in{font-size:16px}}
 .seg{display:flex;padding:3px;border-radius:999px;background:var(--canvas)}
 .seg button{position:relative;flex:1;height:30px;padding:0 10px;border:0;border-radius:999px;background:none;color:var(--t2);font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap;transition:background-color .15s ease-out,color .15s ease-out}
-.seg button:hover{color:var(--t1)}
+@media (hover:hover) and (pointer:fine){.seg button:hover{color:var(--t1)}}
 .seg button[aria-checked=true]{background:var(--raised);color:var(--t1)}
 .chip{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);font-size:12px;line-height:16px;font-weight:500;white-space:nowrap}
 .chip .i{width:12px;height:12px}
 button.chip{cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
-button.chip:hover{background:var(--hover);color:var(--t1)}
+@media (hover:hover) and (pointer:fine){button.chip:hover{background:var(--hover);color:var(--t1)}}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .segs{display:flex;gap:3px}
 .segs i{flex:1;height:8px;border-radius:4px;background:var(--raised);transition:background-color .3s ease-out}
@@ -145,7 +148,7 @@ button.chip:hover{background:var(--hover);color:var(--t1)}
 .hdr{display:flex;align-items:center;gap:8px}
 .x{position:relative;width:22px;height:22px;padding:0;border:0;border-radius:50%;background:var(--raised);color:var(--t2);display:grid;place-items:center;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
 .x::before{content:"";position:absolute;inset:-9px}
-.x:hover{background:var(--hover);color:var(--t1)}
+@media (hover:hover) and (pointer:fine){.x:hover{background:var(--hover);color:var(--t1)}}
 .x .i{width:12px;height:12px}
 .enter{animation:ai-in .26s var(--out) both}
 @keyframes ai-in{from{opacity:0;translate:0 4px}}
@@ -157,7 +160,7 @@ button.chip:hover{background:var(--hover);color:var(--t1)}
 .gh{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;line-height:16px;color:var(--t2)}
 .gh b{font-weight:500;color:var(--t1)}
 .perm{display:flex;align-items:flex-start;gap:10px;width:100%;padding:8px 10px;margin:0 -10px;width:calc(100% + 20px);border:0;border-radius:10px;background:none;color:var(--t1);text-align:left;font-size:14px;line-height:18px;cursor:pointer;transition:background-color .15s ease-out}
-.perm:hover{background:rgb(255 255 255/.03)}
+@media (hover:hover) and (pointer:fine){.perm:hover{background:rgb(255 255 255/.03)}}
 .perm .bx{margin-top:1px}
 .perm .tx{flex:1;display:flex;flex-direction:column;gap:2px}
 .perm .tx small{font-size:12px;line-height:16px;color:var(--t2)}
@@ -172,16 +175,19 @@ button.chip:hover{background:var(--hover);color:var(--t1)}
 .fchip .i{width:14px;height:14px;color:var(--t2)}
 .fchip button{display:grid;place-items:center;width:18px;height:18px;padding:0;border:0;border-radius:50%;background:none;color:var(--t2);cursor:pointer;position:relative}
 .fchip button::before{content:"";position:absolute;inset:-6px}
-.fchip button:hover{color:var(--t1);background:rgb(255 255 255/.06)}
+@media (hover:hover) and (pointer:fine){.fchip button:hover{color:var(--t1);background:rgb(255 255 255/.06)}}
 .fchip button .i{width:12px;height:12px;color:inherit}
 .addf{border:0;background:none;padding:0 10px;height:28px;border-radius:999px;color:var(--t2);font-size:12px;font-weight:500;box-shadow:inset 0 0 0 1px var(--line);cursor:pointer}
-.addf:hover{color:var(--t1)}
+@media (hover:hover) and (pointer:fine){.addf:hover{color:var(--t1)}}
 .users{display:flex;flex-direction:column;gap:10px}
 .users .rw{align-items:center}
 .users time{font:12px/16px var(--mono);color:var(--t2);white-space:nowrap}
 .hd h2{flex:1}
 .perm[aria-disabled=true]{cursor:default}
 .perm[aria-disabled=true] .bx{opacity:.6}
+
+/* touch: small controls keep their look but get a 44px tall hit area */
+@media (pointer:coarse){.seg button::before{content:"";position:absolute;inset:-7px -4px}.addf{position:relative}.addf::before{content:"";position:absolute;inset:-8px -4px}}
 </style>
 <main>
 <header>

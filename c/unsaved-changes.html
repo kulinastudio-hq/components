@@ -13,6 +13,9 @@
 body{margin:0;background:var(--page);color:var(--t1);font:14px/20px Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none;overflow-x:clip}
 *{box-sizing:border-box;min-width:0}
 b,strong{font-weight:500}
+h1,h2,h3,h4{text-wrap:balance}
+p{text-wrap:pretty}
+::selection{background:rgb(255 255 255/.2);color:var(--t1)}
 button,input{font:inherit;color:inherit;letter-spacing:inherit}
 button{-webkit-tap-highlight-color:transparent}
 .num{font-variant-numeric:tabular-nums}
@@ -73,17 +76,17 @@ header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-wid
 .btn{position:relative;flex:1;height:44px;padding:0 18px;border:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out,scale .1s ease-out}
 .btn:active{scale:.97}
 .primary{background:var(--accent);color:var(--on-accent)}
-.primary:hover{background:var(--accent-h)}
+@media (hover:hover) and (pointer:fine){.primary:hover{background:var(--accent-h)}}
 .secondary{background:var(--raised);color:var(--t1)}
-.secondary:hover{background:var(--hover)}
+@media (hover:hover) and (pointer:fine){.secondary:hover{background:var(--hover)}}
 .ghost{background:none;color:var(--t2)}
-.ghost:hover{background:var(--raised);color:var(--t1)}
+@media (hover:hover) and (pointer:fine){.ghost:hover{background:var(--raised);color:var(--t1)}}
 .danger{background:var(--redbg);color:var(--red)}
-.danger:hover{background:var(--redbg2)}
+@media (hover:hover) and (pointer:fine){.danger:hover{background:var(--redbg2)}}
 .btn:disabled{background:var(--raised);color:var(--t4);pointer-events:none}
 .chipb{position:relative;height:32px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
 .chipb::before{content:"";position:absolute;inset:-4px 0}
-.chipb:hover,.chipb[aria-pressed=true],.chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}
+.chipb[aria-pressed=true],.chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}@media (hover:hover) and (pointer:fine){.chipb:hover{background:var(--hover);color:var(--t1)}}
 .chipb .i{width:14px;height:14px}
 .spin{animation:w3-spin .9s linear infinite}
 @keyframes w3-spin{to{rotate:360deg}}
@@ -103,7 +106,7 @@ header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-wid
 .fr time,.fr .mono{font:12px var(--mono);color:var(--t2);white-space:nowrap}
 .fr.mu,.fr.mu>b{color:var(--t2)}
 .fr .i{color:var(--t2)}
-.fr .ok{color:var(--green)}.fr .go{color:var(--blue)}.fr .wr{color:var(--amber)}.fr .er{color:var(--red)}.fr .no{color:var(--t4)}
+.fr .ok{color:var(--green)}.fr .go{color:var(--blue)}.fr .wr{color:var(--amber)}.fr .er{color:var(--red)}.fr .no{color:var(--t3)}
 .fr.now{font-weight:500}
 .stack{display:flex;flex-direction:column;gap:10px}
 .track{height:8px;border-radius:4px;background:var(--raised);overflow:hidden}
@@ -114,7 +117,7 @@ header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-wid
 .av{width:34px;height:34px;border-radius:50%;flex:none;object-fit:cover;box-shadow:0 0 0 var(--hair) var(--ring)}
 .ib{position:relative;width:28px;height:28px;margin:-5px -6px -5px 0;border:0;border-radius:999px;background:none;color:var(--t2);display:grid;place-items:center;flex:none;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out,scale .1s ease-out}
 .ib::before{content:"";position:absolute;inset:-6px}
-.ib:hover{background:var(--raised);color:var(--t1)}
+@media (hover:hover) and (pointer:fine){.ib:hover{background:var(--raised);color:var(--t1)}}
 .ib:active{scale:.94}
 .chipb[aria-pressed=true]{background:var(--active);color:var(--t1)}
 .btn.busy{pointer-events:none}
@@ -130,7 +133,7 @@ header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-wid
 @media (pointer:coarse){.field input{font-size:16px}}
 .sg{position:relative;display:flex;gap:2px;padding:3px;border-radius:999px;background:var(--canvas)}
 .sg button{position:relative;z-index:1;flex:1;height:36px;border:0;border-radius:999px;background:none;color:var(--t2);font-size:14px;font-weight:500;cursor:pointer;transition:color .2s ease-out}
-.sg button:hover{color:var(--t1)}
+@media (hover:hover) and (pointer:fine){.sg button:hover{color:var(--t1)}}
 .sg button[aria-checked=true]{color:var(--on-accent)}
 .sg .knob{position:absolute;z-index:0;top:3px;bottom:3px;left:0;border-radius:999px;background:var(--accent);transition:translate .26s var(--out),width .26s var(--out)}
 .card[aria-busy=true] .field{opacity:.5;pointer-events:none}
@@ -143,10 +146,10 @@ header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-wid
 .vals b{flex:1;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vals b.bad,.chg .err{color:var(--red)}
 .chg .err{font-size:12px;line-height:16px}
-.vals .ok{color:var(--green)}.vals .go{color:var(--blue)}.vals .no{color:var(--t4)}
+.vals .ok{color:var(--green)}.vals .go{color:var(--blue)}.vals .no{color:var(--t3)}
 .opts{display:flex;flex-direction:column;gap:8px}
 .opt{display:flex;align-items:center;gap:10px;width:100%;height:44px;padding:0 12px 0 10px;border:0;border-radius:14px;background:var(--raised);box-shadow:inset 0 0 0 var(--hair) var(--div);text-align:left;font-size:14px;cursor:pointer;transition:box-shadow .15s ease-out,background-color .15s ease-out}
-.opt:hover{background:var(--hover)}
+@media (hover:hover) and (pointer:fine){.opt:hover{background:var(--hover)}}
 .opt[aria-checked=true]{box-shadow:inset 0 0 0 1.5px var(--t1)}
 .opt img{width:24px;height:24px;border-radius:50%;object-fit:cover}
 .opt span{flex:1}
@@ -155,6 +158,9 @@ header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-wid
 .opt[aria-checked=true] i{box-shadow:inset 0 0 0 5px var(--t1)}
 .empty{display:flex;flex-direction:column;align-items:center;gap:12px;padding:56px 0;text-align:center}
 .empty b{display:block;font-size:14px;line-height:18px;font-weight:500}
+
+/* touch: small controls keep their look but get a 44px tall hit area */
+@media (pointer:coarse){.sg button::before{content:"";position:absolute;inset:-4px -4px}}
 </style>
 <main>
 <header>

@@ -13,6 +13,9 @@
 body{margin:0;background:var(--page);color:var(--t1);font:14px/20px Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none;overflow-x:clip}
 *{box-sizing:border-box;min-width:0}
 b,strong{font-weight:500}
+h1,h2,h3,h4{text-wrap:balance}
+p{text-wrap:pretty}
+::selection{background:rgb(255 255 255/.2);color:var(--t1)}
 button,input{font:inherit;color:inherit;letter-spacing:inherit}
 button{-webkit-tap-highlight-color:transparent}
 .num{font-variant-numeric:tabular-nums}
@@ -73,17 +76,17 @@ header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-wid
 .btn{position:relative;flex:1;height:44px;padding:0 18px;border:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out,scale .1s ease-out}
 .btn:active{scale:.97}
 .primary{background:var(--accent);color:var(--on-accent)}
-.primary:hover{background:var(--accent-h)}
+@media (hover:hover) and (pointer:fine){.primary:hover{background:var(--accent-h)}}
 .secondary{background:var(--raised);color:var(--t1)}
-.secondary:hover{background:var(--hover)}
+@media (hover:hover) and (pointer:fine){.secondary:hover{background:var(--hover)}}
 .ghost{background:none;color:var(--t2)}
-.ghost:hover{background:var(--raised);color:var(--t1)}
+@media (hover:hover) and (pointer:fine){.ghost:hover{background:var(--raised);color:var(--t1)}}
 .danger{background:var(--redbg);color:var(--red)}
-.danger:hover{background:var(--redbg2)}
+@media (hover:hover) and (pointer:fine){.danger:hover{background:var(--redbg2)}}
 .btn:disabled{background:var(--raised);color:var(--t4);pointer-events:none}
 .chipb{position:relative;height:32px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
 .chipb::before{content:"";position:absolute;inset:-4px 0}
-.chipb:hover,.chipb[aria-pressed=true],.chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}
+.chipb[aria-pressed=true],.chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}@media (hover:hover) and (pointer:fine){.chipb:hover{background:var(--hover);color:var(--t1)}}
 .chipb .i{width:14px;height:14px}
 .spin{animation:w3-spin .9s linear infinite}
 @keyframes w3-spin{to{rotate:360deg}}
@@ -115,13 +118,13 @@ header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-wid
 .sec.pick{padding:8px 0}
 .opts{display:flex;flex-direction:column;margin:0;padding:0;border:0}
 .opt{position:relative;display:flex;align-items:center;gap:10px;min-height:32px;margin:0 -8px;padding:0 8px;border-radius:8px;font-size:14px;line-height:18px;cursor:pointer;transition:background-color .15s ease-out}
-.opt:hover{background:var(--raised)}
+@media (hover:hover) and (pointer:fine){.opt:hover{background:var(--raised)}}
 .opt .x{flex:1}
 .opt time{font:12px var(--mono);color:var(--t2)}
 .rd{width:16px;height:16px;border-radius:50%;flex:none;display:grid;place-items:center;box-shadow:inset 0 0 0 1.5px var(--t2);transition:box-shadow .15s ease-out}
-.rd::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--t1);scale:0;transition:scale .22s var(--pop)}
+.rd::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--t1);scale:.5;opacity:0;transition:scale .22s var(--pop),opacity .15s ease-out}
 .opt input:checked+.rd{box-shadow:inset 0 0 0 1.5px var(--t1)}
-.opt input:checked+.rd::after{scale:1}
+.opt input:checked+.rd::after{scale:1;opacity:1}
 .opt input:checked~.x{font-weight:500}
 .opt input:focus-visible+.rd{outline:2px solid rgb(255 255 255/.55);outline-offset:2px}
 .strike{text-decoration:line-through}

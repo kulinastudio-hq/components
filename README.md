@@ -8,6 +8,10 @@ A library of interface components in plain HTML, CSS and JS, with React versions
 
 It is a static site with no build step. Open `index.html` through any static server, or deploy the folder as it is.
 
+## Design rules
+
+DESIGN.md holds the rules every component follows. `python3 tools/check-ui.py` checks them (`--fix` applies the safe automatic fixes).
+
 ## Keeping it organised
 
 The site shows one flat list. For our own bookkeeping, every entry in the `C` list in `index.html` carries a `cat` field: `general`, `web3`, `fintech`, `b2c` or `ai`. It is never shown to visitors. Keep entries of the same category next to each other.

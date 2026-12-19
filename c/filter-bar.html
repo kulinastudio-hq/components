@@ -12,6 +12,10 @@
 @media (min-resolution:2dppx){:root{--hair:.5px}}
 *{box-sizing:border-box;min-width:0}
 b,strong{font-weight:500}
+button{-webkit-tap-highlight-color:transparent}
+h1,h2,h3,h4{text-wrap:balance}
+p{text-wrap:pretty}
+::selection{background:rgb(255 255 255/.2);color:var(--t1)}
 body{margin:0;background:var(--page);color:var(--t1);font:14px/20px Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none;overflow-x:clip}
 button,input{font:inherit;color:inherit;letter-spacing:inherit}
 .num{font-variant-numeric:tabular-nums}
@@ -48,7 +52,7 @@ header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-wid
 .left{flex:1;display:flex;align-items:center;gap:6px}
 .right{display:flex;align-items:center;gap:8px;flex:none}
 .search{width:220px;flex:none;height:32px;display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--raised);border-radius:999px;color:var(--t2);transition:box-shadow .15s ease}
-.search:hover{box-shadow:inset 0 0 0 1px var(--ring2)}
+@media (hover:hover) and (pointer:fine){.search:hover{box-shadow:inset 0 0 0 1px var(--ring2)}}
 .search:focus-within{box-shadow:inset 0 0 0 1px var(--t2),0 0 0 3px rgb(255 255 255/.08);color:var(--t1)}
 .search input{flex:1;border:0;outline:0;background:none;height:100%;padding:0;color:var(--t1)}
 .search input::placeholder{color:var(--t2)}
@@ -56,17 +60,17 @@ header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-wid
 .btn{height:32px;padding:0 14px;border:0;border-radius:999px;display:inline-flex;align-items:center;gap:6px;font-weight:500;cursor:pointer;white-space:nowrap;flex:none;transition:background-color .15s ease,color .15s ease,box-shadow .15s ease,scale .15s var(--out)}
 .btn:active{scale:.97}
 .btn.lead{padding-left:12px}
-.primary{background:var(--accent);color:var(--on-accent)}.primary:hover{background:var(--accent-h)}
-.secondary{background:var(--raised)}.secondary:hover{background:var(--hover)}
-.ghost{background:none;color:var(--t2)}.ghost:hover{background:var(--hover);color:var(--t1)}
+.primary{background:var(--accent);color:var(--on-accent)}@media (hover:hover) and (pointer:fine){.primary:hover{background:var(--accent-h)}}
+.secondary{background:var(--raised)}@media (hover:hover) and (pointer:fine){.secondary:hover{background:var(--hover)}}
+.ghost{background:none;color:var(--t2)}@media (hover:hover) and (pointer:fine){.ghost:hover{background:var(--hover);color:var(--t1)}}
 .btn:disabled{opacity:.4;pointer-events:none}
 .iconbtn{width:32px;padding:0;justify-content:center;color:var(--t2)}
-.iconbtn:not(.secondary){background:none}.iconbtn:not(.secondary):hover{background:var(--hover)}
+.iconbtn:not(.secondary){background:none}@media (hover:hover) and (pointer:fine){.iconbtn:not(.secondary):hover{background:var(--hover)}}
 .ph .back{width:28px;height:28px;border-radius:50%}
-.iconbtn:hover{color:var(--t1)}
+@media (hover:hover) and (pointer:fine){.iconbtn:hover{color:var(--t1)}}
 .badge{height:20px;padding:0 6px;border-radius:999px;background:var(--active);color:var(--t2);font-size:12px;font-weight:500;line-height:20px;flex:none}
 .chip{display:inline-flex;align-items:center;height:28px;border:1px solid transparent;border-radius:999px;background:var(--raised);font-size:12px;font-weight:500;line-height:16px;flex:none;transition:background-color .15s ease,box-shadow .15s ease,opacity .18s var(--out),scale .18s var(--out)}
-.chip:hover,.chip.open{background:var(--hover)}
+.chip.open{background:var(--hover)}@media (hover:hover) and (pointer:fine){.chip:hover{background:var(--hover)}}
 .chip.inc{background:none;box-shadow:none;border:1px dashed rgb(255 255 255/.24);border-radius:999px}
 .chip.enter{opacity:0;scale:.96}
 .seg{height:26px;border:0;background:none;padding:0 3px;cursor:pointer;border-radius:999px;white-space:nowrap;transition:color .15s ease}
@@ -74,10 +78,10 @@ header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-wid
 .seg.o{color:var(--t2)}
 .seg.v{color:var(--t1);max-width:180px;overflow:hidden;text-overflow:ellipsis}
 .chip.inc .seg.v{color:var(--t3)}
-.seg:hover{color:var(--t1)}
+@media (hover:hover) and (pointer:fine){.seg:hover{color:var(--t1)}}
 .x{position:relative;width:20px;height:20px;margin:0 4px 0 2px;border:0;border-radius:50%;display:grid;place-items:center;background:none;color:var(--t2);cursor:pointer;transition:background-color .15s ease,color .15s ease}
 .x::before{content:"";position:absolute;inset:-6px}
-.x:hover{background:var(--active);color:var(--t1)}
+@media (hover:hover) and (pointer:fine){.x:hover{background:var(--active);color:var(--t1)}}
 .x svg{width:12px;height:12px}
 .count{width:128px;flex:none;display:flex;align-items:center;justify-content:flex-end;gap:5px;color:var(--t2);font-size:12px}
 .count b{font-weight:500;color:var(--t1);font-size:14px}
@@ -155,7 +159,7 @@ td.amt{color:var(--t1);text-align:right}th.amt{text-align:right}
 .ph .t{font-weight:500;padding-left:4px}
 .ph .back{width:28px;height:28px;border-radius:50%}
 .opt{height:24px;padding:0 9px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);cursor:pointer;font-weight:500;margin-left:4px}
-.opt:hover{background:var(--hover);color:var(--t1)}
+@media (hover:hover) and (pointer:fine){.opt:hover{background:var(--hover);color:var(--t1)}}
 .fl{padding:6px 14px 2px;font-size:12px;color:var(--t2);font-weight:500}
 .vals{display:flex;align-items:center;gap:6px;padding:4px 8px 0}
 .vals .search{flex:1;width:auto}
@@ -172,6 +176,9 @@ td.amt{color:var(--t1);text-align:right}th.amt{text-align:right}
 .tip{position:fixed;z-index:130;top:0;left:0;display:flex;align-items:center;gap:8px;height:28px;padding:0 10px;background:var(--active);border-radius:10px;box-shadow:inset 0 0 0 1px var(--ring),0 6px 16px rgb(0 0 0/.4);font-size:12px;white-space:nowrap;opacity:0;translate:0 -4px;pointer-events:none;transition:opacity .12s ease,translate .12s var(--out)}
 .tip[data-show]{opacity:1;translate:0 0}
 .tip[data-instant]{transition:none}
+
+/* touch: small controls keep their look but get a 44px tall hit area */
+@media (pointer:coarse){.btn{position:relative}.btn::before{content:"";position:absolute;inset:-6px -4px}.seg{position:relative}.seg::before{content:"";position:absolute;inset:-9px -4px}.opt{position:relative}.opt::before{content:"";position:absolute;inset:-10px -4px}}
 </style>
 <div class="pop" id="pop" role="dialog" aria-label="Filter"><div class="stage" id="stage"></div></div>
 <div class="toast" id="toast" role="status"><span class="msg" id="tmsg"></span><button class="btn secondary lead" id="tundo"><svg class="i" viewBox="0 0 256 256" aria-hidden="true"><path d="M224,128a96,96,0,0,1-94.71,96H128A95.38,95.38,0,0,1,62.1,197.8a8,8,0,0,1,11-11.63A80,80,0,1,0,71.43,71.39a3.07,3.07,0,0,1-.26.25L44.59,96H72a8,8,0,0,1,0,16H24a8,8,0,0,1-8-8V56a8,8,0,0,1,16,0V85.8L60.25,60A96,96,0,0,1,224,128Z"/></svg>Undo</button><kbd class="kbd">⌘Z</kbd></div>

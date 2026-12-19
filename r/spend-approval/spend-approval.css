@@ -43,17 +43,17 @@
 .usa .btn{position:relative;flex:1;height:44px;padding:0 18px;border:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out,scale .1s ease-out}
 .usa .btn:active{scale:.97}
 .usa .primary{background:var(--accent);color:var(--on-accent)}
-.usa .primary:hover{background:var(--accent-h)}
+@media (hover:hover) and (pointer:fine){.usa .primary:hover{background:var(--accent-h)}}
 .usa .secondary{background:var(--raised);color:var(--t1)}
-.usa .secondary:hover{background:var(--hover)}
+@media (hover:hover) and (pointer:fine){.usa .secondary:hover{background:var(--hover)}}
 .usa .ghost{background:none;color:var(--t2)}
-.usa .ghost:hover{background:var(--raised);color:var(--t1)}
+@media (hover:hover) and (pointer:fine){.usa .ghost:hover{background:var(--raised);color:var(--t1)}}
 .usa .danger{background:var(--redbg);color:var(--red)}
-.usa .danger:hover{background:var(--redbg2)}
+@media (hover:hover) and (pointer:fine){.usa .danger:hover{background:var(--redbg2)}}
 .usa .btn:disabled{background:var(--raised);color:var(--t4);pointer-events:none}
 .usa .chipb{position:relative;height:32px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
 .usa .chipb::before{content:"";position:absolute;inset:-4px 0}
-.usa .chipb:hover,.usa .chipb[aria-pressed=true],.usa .chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}
+.usa .chipb[aria-pressed=true],.usa .chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}@media (hover:hover) and (pointer:fine){.usa .chipb:hover{background:var(--hover);color:var(--t1)}}
 .usa .chipb .i{width:14px;height:14px}
 .usa .spin{animation:w3-spin .9s linear infinite}
 @keyframes w3-spin{to{rotate:360deg}}
@@ -89,3 +89,10 @@
 .usa .facts b{font-weight:500;text-align:right}
 .usa .facts b.bad{color:var(--red)}
 .usa .facts b.m{color:var(--t2);font-weight:400}
+
+.usa :is(h1,h2,h3,h4){text-wrap:balance}
+.usa p{text-wrap:pretty}
+
+/* touch: small controls keep their look but get a 44px tall hit area */
+@media (pointer:coarse){.usa .seg button::before{content:"";position:absolute;inset:-7px -4px}}
+.usa ::selection{background:rgb(255 255 255/.2);color:var(--t1)}

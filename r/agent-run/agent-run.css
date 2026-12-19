@@ -43,17 +43,17 @@
 .urn .btn{position:relative;flex:1;height:44px;padding:0 18px;border:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out,scale .1s ease-out}
 .urn .btn:active{scale:.97}
 .urn .primary{background:var(--accent);color:var(--on-accent)}
-.urn .primary:hover{background:var(--accent-h)}
+@media (hover:hover) and (pointer:fine){.urn .primary:hover{background:var(--accent-h)}}
 .urn .secondary{background:var(--raised);color:var(--t1)}
-.urn .secondary:hover{background:var(--hover)}
+@media (hover:hover) and (pointer:fine){.urn .secondary:hover{background:var(--hover)}}
 .urn .ghost{background:none;color:var(--t2)}
-.urn .ghost:hover{background:var(--raised);color:var(--t1)}
+@media (hover:hover) and (pointer:fine){.urn .ghost:hover{background:var(--raised);color:var(--t1)}}
 .urn .danger{background:var(--redbg);color:var(--red)}
-.urn .danger:hover{background:var(--redbg2)}
+@media (hover:hover) and (pointer:fine){.urn .danger:hover{background:var(--redbg2)}}
 .urn .btn:disabled{background:var(--raised);color:var(--t4);pointer-events:none}
 .urn .chipb{position:relative;height:32px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
 .urn .chipb::before{content:"";position:absolute;inset:-4px 0}
-.urn .chipb:hover,.urn .chipb[aria-pressed=true],.urn .chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}
+.urn .chipb[aria-pressed=true],.urn .chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}@media (hover:hover) and (pointer:fine){.urn .chipb:hover{background:var(--hover);color:var(--t1)}}
 .urn .chipb .i{width:14px;height:14px}
 .urn .spin{animation:w3-spin .9s linear infinite}
 @keyframes w3-spin{to{rotate:360deg}}
@@ -87,7 +87,7 @@
 .urn .chk .bx{position:relative;width:16px;height:16px;border-radius:5px;box-shadow:inset 0 0 0 1.5px var(--t4);display:grid;place-items:center;flex:none;transition:background-color .15s ease-out,box-shadow .15s ease-out}
 .urn .chk .bx::before{content:"";position:absolute;inset:-8px}
 .urn .chk .bx .i{width:12px;height:12px;color:var(--on-accent);opacity:0;scale:.6;transition:opacity .15s ease-out,scale .2s var(--out)}
-.urn .chk:hover .bx{box-shadow:inset 0 0 0 1.5px var(--t2)}
+@media (hover:hover) and (pointer:fine){.urn .chk:hover .bx{box-shadow:inset 0 0 0 1.5px var(--t2)}}
 .urn .chk[aria-checked=true] .bx{background:var(--accent);box-shadow:none}
 .urn .chk[data-tone=green][aria-checked=true] .bx{background:var(--green)}
 .urn .chk[data-tone=red][aria-checked=true] .bx{background:var(--red)}
@@ -101,12 +101,12 @@
 @media (pointer:coarse){.urn .in{font-size:16px}}
 .urn .seg{display:flex;padding:3px;border-radius:999px;background:var(--canvas)}
 .urn .seg button{position:relative;flex:1;height:30px;padding:0 10px;border:0;border-radius:999px;background:none;color:var(--t2);font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap;transition:background-color .15s ease-out,color .15s ease-out}
-.urn .seg button:hover{color:var(--t1)}
+@media (hover:hover) and (pointer:fine){.urn .seg button:hover{color:var(--t1)}}
 .urn .seg button[aria-checked=true]{background:var(--raised);color:var(--t1)}
 .urn .chip{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);font-size:12px;line-height:16px;font-weight:500;white-space:nowrap}
 .urn .chip .i{width:12px;height:12px}
 .urn button.chip{cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
-.urn button.chip:hover{background:var(--hover);color:var(--t1)}
+@media (hover:hover) and (pointer:fine){.urn button.chip:hover{background:var(--hover);color:var(--t1)}}
 .urn .chips{display:flex;flex-wrap:wrap;gap:6px}
 .urn .segs{display:flex;gap:3px}
 .urn .segs i{flex:1;height:8px;border-radius:4px;background:var(--raised);transition:background-color .3s ease-out}
@@ -114,7 +114,7 @@
 .urn .hdr{display:flex;align-items:center;gap:8px}
 .urn .x{position:relative;width:22px;height:22px;padding:0;border:0;border-radius:50%;background:var(--raised);color:var(--t2);display:grid;place-items:center;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
 .urn .x::before{content:"";position:absolute;inset:-9px}
-.urn .x:hover{background:var(--hover);color:var(--t1)}
+@media (hover:hover) and (pointer:fine){.urn .x:hover{background:var(--hover);color:var(--t1)}}
 .urn .x .i{width:12px;height:12px}
 .urn .enter{animation:ai-in .26s var(--out) both}
 @keyframes ai-in{from{opacity:0;translate:0 4px}}
@@ -123,7 +123,7 @@
 .urn .steps{display:flex;flex-direction:column;gap:2px;margin:0 -8px;padding:0;list-style:none}
 .urn .stp{display:flex;align-items:center;gap:8px;width:100%;min-height:32px;padding:6px 8px;border:0;border-radius:10px;background:none;color:var(--t1);font-size:14px;line-height:18px;text-align:left;cursor:default;transition:background-color .15s ease-out}
 .urn .stp[aria-expanded]{cursor:pointer}
-.urn .stp[aria-expanded]:hover{background:var(--raised)}
+@media (hover:hover) and (pointer:fine){.urn .stp[aria-expanded]:hover{background:var(--raised)}}
 .urn .stp .k{flex:1}
 .urn .stp time{font:12px/16px var(--mono);color:var(--t2);white-space:nowrap}
 .urn .stp.done>.i{color:var(--green)}
@@ -139,6 +139,13 @@
 .urn .det.open{grid-template-rows:1fr}
 .urn .det>div{overflow:hidden}
 .urn .det p{margin:2px 8px 8px 32px;color:var(--t2);font-size:12px;line-height:16px}
-.urn .det code{font:12px/16px var(--mono);color:var(--t4)}
+.urn .det code{font:12px/16px var(--mono);color:var(--t3)}
 .urn .flip{animation:rn-flip .35s var(--out)}
 @keyframes rn-flip{from{scale:.6;opacity:.3}}
+
+.urn :is(h1,h2,h3,h4){text-wrap:balance}
+.urn p{text-wrap:pretty}
+
+/* touch: small controls keep their look but get a 44px tall hit area */
+@media (pointer:coarse){.urn .seg button::before{content:"";position:absolute;inset:-7px -4px}}
+.urn ::selection{background:rgb(255 255 255/.2);color:var(--t1)}

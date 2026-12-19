@@ -293,24 +293,31 @@ export function DateRangePicker({ value, defaultValue, onChange, today, min, sho
   };
   useEffect(() => { const h = (e: KeyboardEvent) => keyRef.current(e); document.addEventListener('keydown', h); return () => document.removeEventListener('keydown', h); }, []);
 
-  /* ---------- drag the sheet down to close (phones) ---------- */
-  const drag = useRef({ on: false, y0: 0, dy: 0, lastY: 0, lastT: 0, v: 0 });
+  /* ---------- drag the sheet down to close (phones) ----------
+     Closes past 25% of its height or on a flick faster than 0.4px/ms (gesture average).
+     Held still for 90ms before release means it was placed, so only distance counts.
+     Upward it gives with capped tension, never more than ~20px. */
+  const drag = useRef({ on: false, y0: 0, dy: 0, t0: 0, moved: 0 });
+  const cap = (d: number) => d / (1.5 + Math.abs(d) / 20);
   const onGrabDown = (e: React.PointerEvent) => {
-    if (!mobile) return; const g = drag.current;
-    Object.assign(g, { on: true, y0: e.clientY, dy: 0, lastY: e.clientY, lastT: performance.now(), v: 0 });
+    if (!mobile) return; const now = performance.now();
+    Object.assign(drag.current, { on: true, y0: e.clientY, dy: 0, t0: now, moved: now });
     dpRef.current?.classList.add('drag'); (e.target as Element).setPointerCapture(e.pointerId);
   };
   const onGrabMove = (e: React.PointerEvent) => {
     const g = drag.current, dp = dpRef.current; if (!g.on || !dp) return;
-    const now = performance.now(); g.dy = e.clientY - g.y0; g.v = (e.clientY - g.lastY) / Math.max(1, now - g.lastT); g.lastY = e.clientY; g.lastT = now;
-    const y = g.dy < 0 ? -Math.sqrt(-g.dy) * 2 : g.dy;
-    dp.style.translate = `0 ${y}px`; if (scrimRef.current) scrimRef.current.style.opacity = String(Math.max(0, 1 - g.dy / dp.offsetHeight));
+    const d = e.clientY - g.y0; if (d !== g.dy) g.moved = performance.now(); g.dy = d;
+    dp.style.translate = `0 ${g.dy < 0 ? cap(g.dy) : g.dy}px`;
+    if (scrimRef.current) scrimRef.current.style.opacity = String(Math.max(0, 1 - Math.max(0, g.dy) / dp.offsetHeight));
   };
-  const onGrabUp = () => {
+  const onGrabEnd = (cancel: boolean) => {
     const g = drag.current, dp = dpRef.current; if (!g.on || !dp) return; g.on = false;
-    dp.classList.remove('drag'); if (scrimRef.current) scrimRef.current.style.opacity = '';
-    if (g.dy > dp.offsetHeight * 0.3 || g.v > 0.5) doClose(false); else dp.style.translate = '';
+    const now = performance.now(), v = g.dy / Math.max(1, now - g.t0), still = now - g.moved > 90;
+    dp.classList.remove('drag'); dp.style.translate = ''; if (scrimRef.current) scrimRef.current.style.opacity = '';
+    if (!cancel && (g.dy > dp.offsetHeight * 0.25 || (!still && g.dy > 10 && v > 0.4))) doClose(false);
   };
+  const onGrabUp = () => onGrabEnd(false);
+  const onGrabCancel = () => onGrabEnd(true);
 
   /* ---------- calendar ---------- */
   const lo0 = draft.a, hi0 = draft.b ?? (picking && hoverK ? fromKey(hoverK) : null);
@@ -394,7 +401,7 @@ export function DateRangePicker({ value, defaultValue, onChange, today, min, sho
       <div className="udr" style={vars}>
         <div ref={scrimRef} className="scrim" data-open={open ? '' : undefined} onClick={() => doClose(false)} />
         <div ref={dpRef} className="dp" role="dialog" aria-modal="false" aria-label="Choose a date range" data-open={open ? '' : undefined}>
-          <div className="grab" aria-hidden="true" onPointerDown={onGrabDown} onPointerMove={onGrabMove} onPointerUp={onGrabUp} onPointerCancel={onGrabUp} />
+          <div className="grab" aria-hidden="true" onPointerDown={onGrabDown} onPointerMove={onGrabMove} onPointerUp={onGrabUp} onPointerCancel={onGrabCancel} />
           {(open || draft.a) && <div className="dpin">
             <div className="side">
               <label className="nl"><Svg d={CAL} />

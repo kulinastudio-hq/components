@@ -42,17 +42,17 @@
 .usr .btn{position:relative;flex:1;height:44px;padding:0 18px;border:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out,scale .1s ease-out}
 .usr .btn:active{scale:.97}
 .usr .primary{background:var(--accent);color:var(--on-accent)}
-.usr .primary:hover{background:var(--accent-h)}
+@media (hover:hover) and (pointer:fine){.usr .primary:hover{background:var(--accent-h)}}
 .usr .secondary{background:var(--raised);color:var(--t1)}
-.usr .secondary:hover{background:var(--hover)}
+@media (hover:hover) and (pointer:fine){.usr .secondary:hover{background:var(--hover)}}
 .usr .ghost{background:none;color:var(--t2)}
-.usr .ghost:hover{background:var(--raised);color:var(--t1)}
+@media (hover:hover) and (pointer:fine){.usr .ghost:hover{background:var(--raised);color:var(--t1)}}
 .usr .danger{background:var(--redbg);color:var(--red)}
-.usr .danger:hover{background:var(--redbg2)}
+@media (hover:hover) and (pointer:fine){.usr .danger:hover{background:var(--redbg2)}}
 .usr .btn:disabled{background:var(--raised);color:var(--t4);pointer-events:none}
 .usr .chipb{position:relative;height:32px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
 .usr .chipb::before{content:"";position:absolute;inset:-4px 0}
-.usr .chipb:hover,.usr .chipb[aria-pressed=true],.usr .chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}
+.usr .chipb[aria-pressed=true],.usr .chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}@media (hover:hover) and (pointer:fine){.usr .chipb:hover{background:var(--hover);color:var(--t1)}}
 .usr .chipb .i{width:14px;height:14px}
 .usr .spin{animation:w3-spin .9s linear infinite}
 @keyframes w3-spin{to{rotate:360deg}}
@@ -81,13 +81,17 @@
 .usr .amt{font-size:28px;line-height:34px;font-weight:500;letter-spacing:-.02em}
 .usr .amt span{color:var(--t2)}
 .usr .bar{display:flex;gap:3px;height:8px}
-.usr .bar i{height:8px;border-radius:4px;flex:var(--v) 1 0;background:var(--c);transition:flex-grow .5s var(--out),margin .5s var(--out),opacity .2s ease-out}
+.usr .bar i{height:8px;border-radius:4px;flex:var(--v) 1 0;background:var(--c);transition:flex-grow .35s var(--out),margin .35s var(--out),opacity .2s ease-out}
 .usr .bar i.z{margin-right:-3px;opacity:0}
 .usr .bar.dim i:not(.hot){opacity:.3}
 .usr .leg{display:flex;flex-direction:column;margin:-5px -8px;padding:0;list-style:none}
 .usr .leg li{display:flex;align-items:center;gap:8px;height:28px;padding:0 8px;border-radius:8px;font-size:14px;line-height:18px;cursor:default;transition:background-color .15s ease-out}
-.usr .leg li:hover,.usr .leg li:focus-visible{background:var(--raised)}
+.usr .leg li:focus-visible{background:var(--raised)}@media (hover:hover) and (pointer:fine){.usr .leg li:hover{background:var(--raised)}}
 .usr .leg .d{width:8px;height:8px;border-radius:50%;flex:none;background:var(--c)}
 .usr .leg .n{flex:1}
 .usr .leg .u{color:var(--t2);font-size:12px;line-height:16px}
 .usr .leg b{min-width:40px;text-align:right}
+
+.usr :is(h1,h2,h3,h4){text-wrap:balance}
+.usr p{text-wrap:pretty}
+.usr ::selection{background:rgb(255 255 255/.2);color:var(--t1)}

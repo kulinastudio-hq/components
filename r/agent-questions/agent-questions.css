@@ -43,17 +43,17 @@
 .uqs .btn{position:relative;flex:1;height:44px;padding:0 18px;border:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out,scale .1s ease-out}
 .uqs .btn:active{scale:.97}
 .uqs .primary{background:var(--accent);color:var(--on-accent)}
-.uqs .primary:hover{background:var(--accent-h)}
+@media (hover:hover) and (pointer:fine){.uqs .primary:hover{background:var(--accent-h)}}
 .uqs .secondary{background:var(--raised);color:var(--t1)}
-.uqs .secondary:hover{background:var(--hover)}
+@media (hover:hover) and (pointer:fine){.uqs .secondary:hover{background:var(--hover)}}
 .uqs .ghost{background:none;color:var(--t2)}
-.uqs .ghost:hover{background:var(--raised);color:var(--t1)}
+@media (hover:hover) and (pointer:fine){.uqs .ghost:hover{background:var(--raised);color:var(--t1)}}
 .uqs .danger{background:var(--redbg);color:var(--red)}
-.uqs .danger:hover{background:var(--redbg2)}
+@media (hover:hover) and (pointer:fine){.uqs .danger:hover{background:var(--redbg2)}}
 .uqs .btn:disabled{background:var(--raised);color:var(--t4);pointer-events:none}
 .uqs .chipb{position:relative;height:32px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
 .uqs .chipb::before{content:"";position:absolute;inset:-4px 0}
-.uqs .chipb:hover,.uqs .chipb[aria-pressed=true],.uqs .chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}
+.uqs .chipb[aria-pressed=true],.uqs .chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}@media (hover:hover) and (pointer:fine){.uqs .chipb:hover{background:var(--hover);color:var(--t1)}}
 .uqs .chipb .i{width:14px;height:14px}
 .uqs .spin{animation:w3-spin .9s linear infinite}
 @keyframes w3-spin{to{rotate:360deg}}
@@ -87,7 +87,7 @@
 .uqs .chk .bx{position:relative;width:16px;height:16px;border-radius:5px;box-shadow:inset 0 0 0 1.5px var(--t4);display:grid;place-items:center;flex:none;transition:background-color .15s ease-out,box-shadow .15s ease-out}
 .uqs .chk .bx::before{content:"";position:absolute;inset:-8px}
 .uqs .chk .bx .i{width:12px;height:12px;color:var(--on-accent);opacity:0;scale:.6;transition:opacity .15s ease-out,scale .2s var(--out)}
-.uqs .chk:hover .bx{box-shadow:inset 0 0 0 1.5px var(--t2)}
+@media (hover:hover) and (pointer:fine){.uqs .chk:hover .bx{box-shadow:inset 0 0 0 1.5px var(--t2)}}
 .uqs .chk[aria-checked=true] .bx{background:var(--accent);box-shadow:none}
 .uqs .chk[data-tone=green][aria-checked=true] .bx{background:var(--green)}
 .uqs .chk[data-tone=red][aria-checked=true] .bx{background:var(--red)}
@@ -101,12 +101,12 @@
 @media (pointer:coarse){.uqs .in{font-size:16px}}
 .uqs .seg{display:flex;padding:3px;border-radius:999px;background:var(--canvas)}
 .uqs .seg button{position:relative;flex:1;height:30px;padding:0 10px;border:0;border-radius:999px;background:none;color:var(--t2);font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap;transition:background-color .15s ease-out,color .15s ease-out}
-.uqs .seg button:hover{color:var(--t1)}
+@media (hover:hover) and (pointer:fine){.uqs .seg button:hover{color:var(--t1)}}
 .uqs .seg button[aria-checked=true]{background:var(--raised);color:var(--t1)}
 .uqs .chip{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);font-size:12px;line-height:16px;font-weight:500;white-space:nowrap}
 .uqs .chip .i{width:12px;height:12px}
 .uqs button.chip{cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
-.uqs button.chip:hover{background:var(--hover);color:var(--t1)}
+@media (hover:hover) and (pointer:fine){.uqs button.chip:hover{background:var(--hover);color:var(--t1)}}
 .uqs .chips{display:flex;flex-wrap:wrap;gap:6px}
 .uqs .segs{display:flex;gap:3px}
 .uqs .segs i{flex:1;height:8px;border-radius:4px;background:var(--raised);transition:background-color .3s ease-out}
@@ -114,7 +114,7 @@
 .uqs .hdr{display:flex;align-items:center;gap:8px}
 .uqs .x{position:relative;width:22px;height:22px;padding:0;border:0;border-radius:50%;background:var(--raised);color:var(--t2);display:grid;place-items:center;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
 .uqs .x::before{content:"";position:absolute;inset:-9px}
-.uqs .x:hover{background:var(--hover);color:var(--t1)}
+@media (hover:hover) and (pointer:fine){.uqs .x:hover{background:var(--hover);color:var(--t1)}}
 .uqs .x .i{width:12px;height:12px}
 .uqs .enter{animation:ai-in .26s var(--out) both}
 @keyframes ai-in{from{opacity:0;translate:0 4px}}
@@ -122,11 +122,11 @@
 .uqs .ask h3{margin:0;font-size:16px;line-height:20px;font-weight:500;letter-spacing:-.011em;text-wrap:balance}
 .uqs .opts{display:flex;flex-direction:column;gap:2px;margin:0 -12px}
 .uqs .opt{display:flex;align-items:flex-start;gap:10px;width:100%;padding:10px 12px;border:0;border-radius:12px;background:none;color:var(--t1);font-size:14px;line-height:18px;text-align:left;cursor:pointer;transition:background-color .15s ease-out}
-.uqs .opt:hover{background:rgb(255 255 255/.03)}
+@media (hover:hover) and (pointer:fine){.uqs .opt:hover{background:rgb(255 255 255/.03)}}
 .uqs .opt[aria-checked=true]{background:var(--raised)}
 .uqs .opt .tx{flex:1;display:flex;flex-direction:column;gap:2px}
 .uqs .opt .tx small{color:var(--t2);font-size:12px;line-height:16px}
-.uqs .opt .key{font:12px/18px var(--mono);color:var(--t4)}
+.uqs .opt .key{font:12px/18px var(--mono);color:var(--t3)}
 .uqs .rd{position:relative;width:16px;height:16px;margin-top:1px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1.5px var(--t4);transition:background-color .15s ease-out,box-shadow .15s ease-out}
 .uqs .rd::after{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--on-accent);opacity:0;scale:.3;transition:opacity .15s ease-out,scale .2s var(--out)}
 .uqs .opt[aria-checked=true] .rd{background:var(--accent);box-shadow:none}
@@ -136,13 +136,20 @@
 .uqs .opt[aria-checked=true] .bx{background:var(--accent);box-shadow:none}
 .uqs .opt[aria-checked=true] .bx .i{opacity:1;scale:1}
 .uqs .other{margin:2px 0 6px 38px;width:calc(100% - 50px)}
-.uqs .count{display:block;margin-top:8px;font:12px/16px var(--mono);color:var(--t4);text-align:right}
+.uqs .count{display:block;margin-top:8px;font:12px/16px var(--mono);color:var(--t3);text-align:right}
 .uqs .ans{display:flex;align-items:flex-start;gap:12px}
 .uqs .ans .tx{flex:1;display:flex;flex-direction:column;gap:2px}
 .uqs .ans .tx b{font-size:14px;line-height:18px;font-weight:500}
 .uqs .ans .tx span{color:var(--t2);font-size:12px;line-height:16px}
 .uqs .edit{padding:0;border:0;background:none;color:var(--t2);font-size:12px;line-height:16px;font-weight:500;cursor:pointer;transition:color .15s ease-out}
-.uqs .edit:hover{color:var(--t1)}
+@media (hover:hover) and (pointer:fine){.uqs .edit:hover{color:var(--t1)}}
 .uqs .answers{display:flex;flex-direction:column;gap:12px}
 .uqs .answers .pill{cursor:pointer}
 .uqs .segs i.on{background:var(--accent)}
+
+.uqs :is(h1,h2,h3,h4){text-wrap:balance}
+.uqs p{text-wrap:pretty}
+
+/* touch: small controls keep their look but get a 44px tall hit area */
+@media (pointer:coarse){.uqs .seg button::before{content:"";position:absolute;inset:-7px -4px}}
+.uqs ::selection{background:rgb(255 255 255/.2);color:var(--t1)}

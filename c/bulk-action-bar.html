@@ -12,6 +12,9 @@
 @media (min-resolution:2dppx){:root{--hair:.5px}}
 *{box-sizing:border-box;min-width:0}
 b,strong{font-weight:500}
+h1,h2,h3,h4{text-wrap:balance}
+p{text-wrap:pretty}
+::selection{background:rgb(255 255 255/.2);color:var(--t1)}
 body{margin:0;background:var(--page);color:var(--t1);font:14px/20px Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none;overflow-x:clip}
 button,input{font:inherit;color:inherit;letter-spacing:inherit}
 button{-webkit-tap-highlight-color:transparent}
@@ -47,9 +50,9 @@ header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-wid
 .tr .amt{text-align:right;padding-right:16px;color:var(--t1)}
 .th .amt{color:var(--t2)}
 .tr .id{color:var(--t1);font-weight:400;font-family:var(--mono);font-size:12px}
-.body .tr:hover{background:rgb(255 255 255/.03)}
+@media (hover:hover) and (pointer:fine){.body .tr:hover{background:rgb(255 255 255/.03)}}
 .body .tr[aria-selected=true]{background:rgb(255 255 255/.045)}
-.body .tr[aria-selected=true]:hover{background:rgb(255 255 255/.06)}
+@media (hover:hover) and (pointer:fine){.body .tr[aria-selected=true]:hover{background:rgb(255 255 255/.06)}}
 .body .tr:focus-visible{outline:none;box-shadow:inset 2px 0 0 var(--accent)}
 .tr.busy{opacity:.45}
 .tr.leaving{opacity:0;translate:-8px 0;pointer-events:none}
@@ -109,15 +112,15 @@ header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-wid
 .ba{position:relative;height:32px;padding:0 12px;border:0;border-radius:999px;background:none;color:var(--strong);display:inline-flex;align-items:center;gap:6px;cursor:pointer;flex:none;font-weight:500;transition:background-color .15s ease,color .15s ease,scale .15s var(--out)}
 .ba::before{content:"";position:absolute;inset:-8px 0}
 .ba .i{color:var(--t2);transition:color .15s ease}
-.ba:hover,.ba[aria-expanded=true]{background:var(--hover);color:var(--t1)}
-.ba:hover .i,.ba[aria-expanded=true] .i{color:var(--t1)}
+.ba[aria-expanded=true]{background:var(--hover);color:var(--t1)}@media (hover:hover) and (pointer:fine){.ba:hover{background:var(--hover);color:var(--t1)}}
+.ba[aria-expanded=true] .i{color:var(--t1)}@media (hover:hover) and (pointer:fine){.ba:hover .i{color:var(--t1)}}
 .ba:active{scale:.97}
 .ba.link{color:var(--t2)}
 .ba.icon{width:32px;padding:0;justify-content:center}
 .ba.danger{background:var(--redbg);color:var(--red);margin-left:2px}.ba.danger .i{color:var(--red)}
-.ba.danger:hover{background:var(--redbg2)}
+@media (hover:hover) and (pointer:fine){.ba.danger:hover{background:var(--redbg2)}}
 .ba.sec{background:var(--raised);color:var(--t1);margin-left:4px}.ba.sec .i{color:var(--t1)}
-.ba.sec:hover{background:var(--hover)}
+@media (hover:hover) and (pointer:fine){.ba.sec:hover{background:var(--hover)}}
 .sep{width:1px;height:20px;background:var(--line);margin:0 4px;flex:none}
 .row .kbd{margin:0 4px}
 .short{display:none}
@@ -128,7 +131,7 @@ header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-wid
 .ok{color:var(--green)}.warn{color:var(--amber)}
 .odo{display:inline-flex;height:20px;overflow:hidden;vertical-align:top}
 .odo .col{display:inline-block;height:20px;overflow:hidden}
-.odo .reel{display:flex;flex-direction:column;transition:translate .45s var(--out)}
+.odo .reel{display:flex;flex-direction:column;transition:translate .35s var(--out)}
 .odo .reel span,.odo .sep2{display:block;height:20px;line-height:20px}
 @media (max-width:760px){
   .ba.lab .lbl{display:none}.ba.lab{width:36px;padding:0;justify-content:center}
@@ -158,7 +161,7 @@ header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-wid
 .only-sep{display:none}@media (max-width:520px){.only-sep{display:block}}
 .pf{display:flex;justify-content:flex-end;gap:6px;padding:6px 2px 2px;border-top:var(--hair) solid var(--div);margin:6px -6px 0;padding:8px 8px 2px}
 .pf .ba{height:32px}
-.pf .pri{background:var(--accent);color:var(--on-accent)}.pf .pri:hover{background:var(--accent-h)}
+.pf .pri{background:var(--accent);color:var(--on-accent)}@media (hover:hover) and (pointer:fine){.pf .pri:hover{background:var(--accent-h)}}
 .pf .pri:disabled{opacity:.4;pointer-events:none}
 .tip{position:fixed;z-index:130;top:0;left:0;display:flex;align-items:center;gap:8px;height:28px;padding:0 10px;background:var(--active);border-radius:10px;box-shadow:inset 0 0 0 1px var(--ring),0 6px 16px rgb(0 0 0/.4);font-size:12px;white-space:nowrap;opacity:0;translate:0 4px;pointer-events:none;transition:opacity .12s ease,translate .12s var(--out)}
 .tip[data-show]{opacity:1;translate:0 0}

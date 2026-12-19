@@ -43,17 +43,17 @@
 .ubr .btn{position:relative;flex:1;height:44px;padding:0 18px;border:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out,scale .1s ease-out}
 .ubr .btn:active{scale:.97}
 .ubr .primary{background:var(--accent);color:var(--on-accent)}
-.ubr .primary:hover{background:var(--accent-h)}
+@media (hover:hover) and (pointer:fine){.ubr .primary:hover{background:var(--accent-h)}}
 .ubr .secondary{background:var(--raised);color:var(--t1)}
-.ubr .secondary:hover{background:var(--hover)}
+@media (hover:hover) and (pointer:fine){.ubr .secondary:hover{background:var(--hover)}}
 .ubr .ghost{background:none;color:var(--t2)}
-.ubr .ghost:hover{background:var(--raised);color:var(--t1)}
+@media (hover:hover) and (pointer:fine){.ubr .ghost:hover{background:var(--raised);color:var(--t1)}}
 .ubr .danger{background:var(--redbg);color:var(--red)}
-.ubr .danger:hover{background:var(--redbg2)}
+@media (hover:hover) and (pointer:fine){.ubr .danger:hover{background:var(--redbg2)}}
 .ubr .btn:disabled{background:var(--raised);color:var(--t4);pointer-events:none}
 .ubr .chipb{position:relative;height:32px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
 .ubr .chipb::before{content:"";position:absolute;inset:-4px 0}
-.ubr .chipb:hover,.ubr .chipb[aria-pressed=true],.ubr .chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}
+.ubr .chipb[aria-pressed=true],.ubr .chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}@media (hover:hover) and (pointer:fine){.ubr .chipb:hover{background:var(--hover);color:var(--t1)}}
 .ubr .chipb .i{width:14px;height:14px}
 .ubr .spin{animation:w3-spin .9s linear infinite}
 @keyframes w3-spin{to{rotate:360deg}}
@@ -73,7 +73,7 @@
 @keyframes br-pulse{50%{opacity:.5}}
 .ubr .routes{display:flex;flex-direction:column;gap:6px;margin-top:10px}
 .ubr .route{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px 10px 10px;border:0;border-radius:16px;background:none;color:inherit;text-align:left;cursor:pointer;box-shadow:inset 0 0 0 1px transparent;transition:background-color .15s ease-out,box-shadow .15s ease-out}
-.ubr .route:hover{background:var(--raised)}
+@media (hover:hover) and (pointer:fine){.ubr .route:hover{background:var(--raised)}}
 .ubr .route[aria-checked=true]{background:var(--raised);box-shadow:inset 0 0 0 1px var(--ring2)}
 .ubr .route .coin{width:32px;height:32px}
 .ubr .route .top{display:flex;align-items:center;gap:6px}
@@ -104,3 +104,7 @@
 .ubr .enter{animation:br-in .26s var(--out) both}
 @keyframes br-in{from{opacity:0;translate:0 4px}}
 @media (prefers-reduced-motion:reduce){.ubr .sk,.ubr .route .dot32{animation:none}}
+
+.ubr :is(h1,h2,h3,h4){text-wrap:balance}
+.ubr p{text-wrap:pretty}
+.ubr ::selection{background:rgb(255 255 255/.2);color:var(--t1)}

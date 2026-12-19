@@ -310,15 +310,26 @@ export function NotificationInbox({
     else { it.style.translate = ''; swEl.style.translate = ''; swEl.style.opacity = ''; }
   };
 
-  /* ---------- drag the sheet down to close (phones) ---------- */
-  const drag = useRef({ on: false, y0: 0, dy: 0, lastY: 0, lastT: 0, v: 0 });
-  const gDown = (e: React.PointerEvent) => { if (!mobile) return; Object.assign(drag.current, { on: true, y0: e.clientY, lastY: e.clientY, dy: 0, lastT: performance.now(), v: 0 }); inboxRef.current?.classList.add('drag'); (e.target as Element).setPointerCapture(e.pointerId); };
+  /* ---------- drag the sheet down to close (phones) ----------
+     Closes past 25% of its height or on a flick faster than 0.4px/ms (gesture average).
+     Held still for 90ms before release means it was placed, so only distance counts.
+     Upward it gives with capped tension, never more than ~20px. */
+  const drag = useRef({ on: false, y0: 0, dy: 0, t0: 0, moved: 0 });
+  const cap = (d: number) => d / (1.5 + Math.abs(d) / 20);
+  const gDown = (e: React.PointerEvent) => { if (!mobile) return; const now = performance.now(); Object.assign(drag.current, { on: true, y0: e.clientY, dy: 0, t0: now, moved: now }); inboxRef.current?.classList.add('drag'); (e.target as Element).setPointerCapture(e.pointerId); };
   const gMove = (e: React.PointerEvent) => {
     const g = drag.current, ib = inboxRef.current; if (!g.on || !ib) return;
-    const now = performance.now(); g.dy = e.clientY - g.y0; g.v = (e.clientY - g.lastY) / Math.max(1, now - g.lastT); g.lastY = e.clientY; g.lastT = now;
-    ib.style.translate = `0 ${g.dy < 0 ? -Math.sqrt(-g.dy) * 2 : g.dy}px`; if (scrimRef.current) scrimRef.current.style.opacity = String(Math.max(0, 1 - g.dy / ib.offsetHeight));
+    const d = e.clientY - g.y0; if (d !== g.dy) g.moved = performance.now(); g.dy = d;
+    ib.style.translate = `0 ${g.dy < 0 ? cap(g.dy) : g.dy}px`; if (scrimRef.current) scrimRef.current.style.opacity = String(Math.max(0, 1 - Math.max(0, g.dy) / ib.offsetHeight));
   };
-  const gUp = () => { const g = drag.current, ib = inboxRef.current; if (!g.on || !ib) return; g.on = false; ib.classList.remove('drag'); if (scrimRef.current) scrimRef.current.style.opacity = ''; if (g.dy > ib.offsetHeight * 0.3 || g.v > 0.5) doClose(); else ib.style.translate = ''; };
+  const gEnd = (cancel: boolean) => {
+    const g = drag.current, ib = inboxRef.current; if (!g.on || !ib) return; g.on = false;
+    const now = performance.now(), v = g.dy / Math.max(1, now - g.t0), still = now - g.moved > 90;
+    ib.classList.remove('drag'); ib.style.translate = ''; if (scrimRef.current) scrimRef.current.style.opacity = '';
+    if (!cancel && (g.dy > ib.offsetHeight * 0.25 || (!still && g.dy > 10 && v > 0.4))) doClose();
+  };
+  const gUp = () => gEnd(false);
+  const gCancel = () => gEnd(true);
 
   /* ---------- rows ---------- */
   const row = (x: Notification) => {
@@ -397,7 +408,7 @@ export function NotificationInbox({
       <div className="uni layer" style={vars}>
         <div ref={scrimRef} className="scrim" data-open={open ? '' : undefined} onClick={doClose} />
         <div ref={inboxRef} className="inbox" role="dialog" aria-label="Notifications" tabIndex={-1} data-open={open ? '' : undefined}>
-          <div className="grab" aria-hidden="true" onPointerDown={gDown} onPointerMove={gMove} onPointerUp={gUp} onPointerCancel={gUp} />
+          <div className="grab" aria-hidden="true" onPointerDown={gDown} onPointerMove={gMove} onPointerUp={gUp} onPointerCancel={gCancel} />
           <div className="ih">
             <h2>Inbox</h2>
             <div ref={tabsRef} className="tabs" role="tablist"

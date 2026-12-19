@@ -12,6 +12,9 @@
 @media (min-resolution:2dppx){:root{--hair:.5px}}
 *{box-sizing:border-box;min-width:0}
 b,strong{font-weight:500}
+h1,h2,h3,h4{text-wrap:balance}
+p{text-wrap:pretty}
+::selection{background:rgb(255 255 255/.2);color:var(--t1)}
 body{margin:0;background:var(--page);color:var(--t1);font:14px/20px Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none;overflow-x:clip}
 button,input{font:inherit;color:inherit;letter-spacing:inherit}
 button{-webkit-tap-highlight-color:transparent}
@@ -21,6 +24,9 @@ svg.i{width:16px;height:16px;fill:currentColor;flex:none;display:block}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .kbd{display:inline-block;min-width:20px;height:18px;padding:0 5px;border-radius:6px;background:var(--active);font-size:12px;line-height:18px;color:var(--t2);text-align:center;font-weight:500;flex:none;font-family:var(--mono)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-property:opacity,background-color,color,box-shadow!important;transition-delay:0s!important}}
+
+/* opened from a keyboard shortcut: no animation, the hands are already ahead of it */
+.instant *,.instant *::before,.instant *::after{transition-duration:0s!important;animation-duration:0s!important}
 </style>
 <!--lib-embed--><script>{const h=location.hash,r=document.documentElement,set=(a,o)=>{r.style.setProperty('--accent',a);r.style.setProperty('--on-accent',o)};if(h.startsWith('#embed')){r.classList.add('embed');const m=h.match(/#embed-([0-9a-f]{6})-([0-9a-f]{6})/i);if(m)set('#'+m[1],'#'+m[2]);addEventListener('message',e=>{if(e.source===parent&&e.data&&e.data.libAccent)set(...e.data.libAccent)})}}</script><style>.embed main>header{display:none}.embed main{padding:24px 20px 40px!important}</style><!--/lib-embed-->
 </head>
@@ -36,7 +42,7 @@ header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-wid
 .toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
 .toolbar h2{margin:0;font-size:16px;font-weight:500;line-height:20px;letter-spacing:-.011em}
 .trig{position:relative;height:32px;display:inline-flex;align-items:center;gap:8px;padding:0 12px;border:0;border-radius:999px;background:var(--raised);cursor:pointer;white-space:nowrap;max-width:100%;transition:background-color .15s ease,box-shadow .15s ease,scale .15s var(--out)}
-.trig:hover{background:var(--hover)}
+@media (hover:hover) and (pointer:fine){.trig:hover{background:var(--hover)}}
 .trig:active{scale:.97}
 .trig[aria-expanded=true]{background:var(--hover);box-shadow:inset 0 0 0 1px rgb(255 255 255/.32)}
 .trig .i{color:var(--t2)}
@@ -61,13 +67,13 @@ header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-wid
 .chart .leg i{width:8px;height:8px;border-radius:50%;background:var(--accent)}.chart .leg i.g{background:none;box-shadow:inset 0 0 0 1px var(--t4)}
 .bars{position:relative;height:180px;margin-top:14px;display:flex;align-items:flex-end;gap:3px}
 .bar{position:relative;flex:1;height:100%;display:flex;align-items:flex-end}
-.bar .f,.bar .g{position:absolute;left:0;right:0;bottom:0;top:0;border-radius:4px 4px 2px 2px;transform-origin:bottom;transition:scale .45s var(--out)}
+.bar .f,.bar .g{position:absolute;left:0;right:0;bottom:0;top:0;border-radius:4px 4px 2px 2px;transform-origin:bottom;transition:scale .3s var(--out)}
 .bar .f{background:var(--accent-h);right:22%}
-.bar .g{box-shadow:inset 0 0 0 1px var(--t4);left:22%;opacity:0;transition:scale .45s var(--out),opacity .2s ease}
+.bar .g{box-shadow:inset 0 0 0 1px var(--t4);left:22%;opacity:0;transition:scale .3s var(--out),opacity .2s ease}
 .bars[data-cmp] .g{opacity:1}
 .bars[data-cmp] .f{right:22%}
 .bars:not([data-cmp]) .f{right:0}
-.bar:hover .f{background:var(--accent)}
+@media (hover:hover) and (pointer:fine){.bar:hover .f{background:var(--accent)}}
 .axis{display:flex;justify-content:space-between;color:var(--t3);font-size:12px;margin-top:8px}
 .odo{display:inline-flex;height:32px;overflow:hidden;vertical-align:top}
 .odo .col{display:inline-block;height:32px;overflow:hidden}
@@ -119,7 +125,7 @@ header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-wid
 .presets{display:flex;flex-direction:column;margin-top:8px;flex:1}
 .pr{display:flex;align-items:center;justify-content:space-between;gap:8px;height:34px;padding:0 10px;border:0;border-radius:14px;background:none;color:var(--t1);text-align:left;cursor:pointer;white-space:nowrap}
 .pr span{color:var(--t3);font-size:12px}
-.pr:hover{background:var(--surface)}
+@media (hover:hover) and (pointer:fine){.pr:hover{background:var(--surface)}}
 .pr[aria-checked=true]{background:var(--hover)}
 .pr.parsed{background:var(--surface);box-shadow:inset 0 0 0 1px var(--ring2)}
 .pr.parsed span{color:var(--t2)}
@@ -133,7 +139,7 @@ header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-wid
 .main{display:flex;flex-direction:column;gap:4px}
 .cal{background:var(--surface);border-radius:24px;padding:12px 14px 14px;position:relative;overflow:hidden}
 .nav{position:absolute;top:10px;width:32px;height:32px;border:0;border-radius:50%;background:none;color:var(--t2);display:grid;place-items:center;cursor:pointer;z-index:2;transition:background-color .15s ease,color .15s ease}
-.nav:hover{background:var(--hover);color:var(--t1)}.nav:disabled{opacity:.3;pointer-events:none}
+@media (hover:hover) and (pointer:fine){.nav:hover{background:var(--hover);color:var(--t1)}}.nav:disabled{opacity:.3;pointer-events:none}
 .nav.p{left:12px}.nav.n{right:12px}
 .months{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:20px}
 .months.leave{position:absolute;inset:12px 14px auto;pointer-events:none}
@@ -153,12 +159,12 @@ header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-wid
 .d.s .b{left:50%}.d.e .b{right:50%}
 .d.s.e .b{opacity:0}
 .d .c{position:relative;width:32px;height:28px;border-radius:999px;display:grid;place-items:center;font-variant-numeric:tabular-nums;transition:background-color .12s ease,color .12s ease,scale .24s var(--pop)}
-.d:hover .c{background:var(--hover)}
+@media (hover:hover) and (pointer:fine){.d:hover .c{background:var(--hover)}}
 .d.s .c,.d.e .c{background:var(--accent);color:var(--on-accent)}
 .d.pe .c{box-shadow:inset 0 0 0 1px rgb(255 255 255/.5)}
 .d.today .c::after{content:"";position:absolute;bottom:2px;left:50%;width:3px;height:3px;margin-left:-1.5px;border-radius:50%;background:currentColor}
 .d.cm .c::before{content:"";position:absolute;inset:0;border-radius:999px;border:1px dashed rgb(255 255 255/.32);opacity:1;transition:opacity .2s ease}
-.d.dis{cursor:default;color:var(--t4)}.d.dis:hover .c{background:none}
+.d.dis{cursor:default;color:var(--t4)}@media (hover:hover) and (pointer:fine){.d.dis:hover .c{background:none}}
 .d.out{color:var(--t4);cursor:default;pointer-events:none}
 .foot{display:flex;align-items:center;gap:8px;padding:4px 6px 4px 6px}
 .fi{width:124px;height:32px;padding:0 12px;border:0;border-radius:999px;background:var(--raised);outline:0;transition:box-shadow .15s ease}
@@ -170,8 +176,8 @@ header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-wid
 .info{flex:1;text-align:right;color:var(--t3);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .btn{height:32px;padding:0 14px;border:0;border-radius:999px;font-weight:500;cursor:pointer;white-space:nowrap;flex:none;transition:background-color .15s ease,color .15s ease,scale .15s var(--out),opacity .15s ease}
 .btn:active{scale:.97}
-.ghost{background:none;color:var(--t2)}.ghost:hover{background:var(--hover);color:var(--t1)}
-.primary{background:var(--accent);color:var(--on-accent)}.primary:hover{background:var(--accent-h)}
+.ghost{background:none;color:var(--t2)}@media (hover:hover) and (pointer:fine){.ghost:hover{background:var(--hover);color:var(--t1)}}
+.primary{background:var(--accent);color:var(--on-accent)}@media (hover:hover) and (pointer:fine){.primary:hover{background:var(--accent-h)}}
 .btn:disabled{opacity:.4;pointer-events:none}
 .months .m:first-child .nav{display:none}
 @media (max-width:760px){
@@ -180,6 +186,7 @@ header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-wid
   .dp[data-open]{translate:0 0;transition:translate .5s var(--sheet)}
   .dp.drag{transition:none}
   .grab{display:block;height:24px;cursor:grab;touch-action:none;position:relative}
+  .grab::before{content:"";position:absolute;left:0;right:0;top:50%;height:44px;margin-top:-22px}
   .grab::after{content:"";position:absolute;left:50%;top:9px;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:var(--line)}
   .dpin{grid-template-columns:1fr}
   .side{padding:0 4px 4px}
@@ -199,6 +206,9 @@ header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-wid
   .foot .btn{order:4;flex:1;height:40px}
   .nl input{font-size:16px}
 }
+
+/* touch: small controls keep their look but get a 44px tall hit area */
+@media (pointer:coarse){.trig::before{content:"";position:absolute;inset:-6px -4px}.pr{position:relative}.pr::before{content:"";position:absolute;inset:-5px -4px}.nav::before{content:"";position:absolute;inset:-6px -4px}.d::before{content:"";position:absolute;inset:-5px -4px}.btn{position:relative}.btn::before{content:"";position:absolute;inset:-6px -4px}}
 </style>
 <div class="scrim" id="scrim"></div>
 <div class="dp" id="dp" role="dialog" aria-modal="false" aria-label="Choose a date range">
@@ -228,6 +238,8 @@ header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-wid
 </div>
 
 <script>
+const instant=fn=>{const r=document.documentElement;r.classList.add('instant');fn();requestAnimationFrame(()=>requestAnimationFrame(()=>r.classList.remove('instant')));};
+
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -510,19 +522,22 @@ document.addEventListener('keydown',e=>{
     return;
   }
   const t=e.target;if(t&&(t.tagName==='INPUT'||t.isContentEditable))return;
-  if(!e.metaKey&&!e.ctrlKey&&!e.altKey&&(e.key==='d'||e.key==='D')){e.preventDefault();open();}
+  if(!e.metaKey&&!e.ctrlKey&&!e.altKey&&(e.key==='d'||e.key==='D')){e.preventDefault();instant(open);}
 });
 
-/* ---------- drag the sheet down to close (phones) ---------- */
+/* ---------- drag the sheet down to close (phones) ----------
+   Closes past 25% of its height or on a flick faster than 0.4px/ms (gesture average, like Vaul).
+   A pointer held still for 90ms before release placed the sheet, so only distance counts then.
+   Upward it gives with capped tension and never moves more than ~20px. */
 {
-  const grab=$('#grab');let y0=0,dy=0,t0=0,lastY=0,lastT=0,v=0,on=false;
-  const start=e=>{if(!mobile.matches)return;on=true;y0=e.clientY;dy=0;t0=lastT=performance.now();lastY=y0;v=0;dp.classList.add('drag');grab.setPointerCapture(e.pointerId);};
-  grab.addEventListener('pointerdown',start);
-  grab.addEventListener('pointermove',e=>{if(!on)return;const now=performance.now();dy=e.clientY-y0;v=(e.clientY-lastY)/Math.max(1,now-lastT);lastY=e.clientY;lastT=now;
-    const y=dy<0?-Math.sqrt(-dy)*2:dy;dp.style.translate=`0 ${y}px`;scrim.style.opacity=String(Math.max(0,1-dy/dp.offsetHeight));});
-  const end=()=>{if(!on)return;on=false;dp.classList.remove('drag');scrim.style.opacity='';
-    if(dy>dp.offsetHeight*.3||v>.5){close(false);}else{dp.style.translate='';}};
-  grab.addEventListener('pointerup',end);grab.addEventListener('pointercancel',end);
+  const grab=$('#grab'),cap=d=>d/(1.5+Math.abs(d)/20);let y0=0,dy=0,t0=0,moved=0,on=false;
+  grab.addEventListener('pointerdown',e=>{if(!mobile.matches)return;on=true;y0=e.clientY;dy=0;t0=moved=performance.now();dp.classList.add('drag');grab.setPointerCapture(e.pointerId);});
+  grab.addEventListener('pointermove',e=>{if(!on)return;const d=e.clientY-y0;if(d!==dy)moved=performance.now();dy=d;
+    dp.style.translate=`0 ${dy<0?cap(dy):dy}px`;scrim.style.opacity=String(Math.max(0,1-Math.max(0,dy)/dp.offsetHeight));});
+  const end=cancel=>{if(!on)return;on=false;const now=performance.now(),v=dy/Math.max(1,now-t0),still=now-moved>90;
+    dp.classList.remove('drag');scrim.style.opacity='';dp.style.translate='';
+    if(!cancel&&(dy>dp.offsetHeight*.25||(!still&&dy>10&&v>.4)))close(false);};
+  grab.addEventListener('pointerup',()=>end(false));grab.addEventListener('pointercancel',()=>end(true));
 }
 
 /* ---------- the revenue view ---------- */

@@ -13,6 +13,9 @@
 body{margin:0;background:var(--page);color:var(--t1);font:14px/20px Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none;overflow-x:clip}
 *{box-sizing:border-box;min-width:0}
 b,strong{font-weight:500}
+h1,h2,h3,h4{text-wrap:balance}
+p{text-wrap:pretty}
+::selection{background:rgb(255 255 255/.2);color:var(--t1)}
 button,input{font:inherit;color:inherit;letter-spacing:inherit}
 button{-webkit-tap-highlight-color:transparent}
 .num{font-variant-numeric:tabular-nums}
@@ -74,17 +77,17 @@ header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-wid
 .btn{position:relative;flex:1;height:44px;padding:0 18px;border:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out,scale .1s ease-out}
 .btn:active{scale:.97}
 .primary{background:var(--accent);color:var(--on-accent)}
-.primary:hover{background:var(--accent-h)}
+@media (hover:hover) and (pointer:fine){.primary:hover{background:var(--accent-h)}}
 .secondary{background:var(--raised);color:var(--t1)}
-.secondary:hover{background:var(--hover)}
+@media (hover:hover) and (pointer:fine){.secondary:hover{background:var(--hover)}}
 .ghost{background:none;color:var(--t2)}
-.ghost:hover{background:var(--raised);color:var(--t1)}
+@media (hover:hover) and (pointer:fine){.ghost:hover{background:var(--raised);color:var(--t1)}}
 .danger{background:var(--redbg);color:var(--red)}
-.danger:hover{background:var(--redbg2)}
+@media (hover:hover) and (pointer:fine){.danger:hover{background:var(--redbg2)}}
 .btn:disabled{background:var(--raised);color:var(--t4);pointer-events:none}
 .chipb{position:relative;height:32px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
 .chipb::before{content:"";position:absolute;inset:-4px 0}
-.chipb:hover,.chipb[aria-pressed=true],.chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}
+.chipb[aria-pressed=true],.chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}@media (hover:hover) and (pointer:fine){.chipb:hover{background:var(--hover);color:var(--t1)}}
 .chipb .i{width:14px;height:14px}
 .spin{animation:w3-spin .9s linear infinite}
 @keyframes w3-spin{to{rotate:360deg}}

@@ -43,17 +43,17 @@
 .uts .btn{position:relative;flex:1;height:44px;padding:0 18px;border:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out,scale .1s ease-out}
 .uts .btn:active{scale:.97}
 .uts .primary{background:var(--accent);color:var(--on-accent)}
-.uts .primary:hover{background:var(--accent-h)}
+@media (hover:hover) and (pointer:fine){.uts .primary:hover{background:var(--accent-h)}}
 .uts .secondary{background:var(--raised);color:var(--t1)}
-.uts .secondary:hover{background:var(--hover)}
+@media (hover:hover) and (pointer:fine){.uts .secondary:hover{background:var(--hover)}}
 .uts .ghost{background:none;color:var(--t2)}
-.uts .ghost:hover{background:var(--raised);color:var(--t1)}
+@media (hover:hover) and (pointer:fine){.uts .ghost:hover{background:var(--raised);color:var(--t1)}}
 .uts .danger{background:var(--redbg);color:var(--red)}
-.uts .danger:hover{background:var(--redbg2)}
+@media (hover:hover) and (pointer:fine){.uts .danger:hover{background:var(--redbg2)}}
 .uts .btn:disabled{background:var(--raised);color:var(--t4);pointer-events:none}
 .uts .chipb{position:relative;height:32px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
 .uts .chipb::before{content:"";position:absolute;inset:-4px 0}
-.uts .chipb:hover,.uts .chipb[aria-pressed=true],.uts .chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}
+.uts .chipb[aria-pressed=true],.uts .chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}@media (hover:hover) and (pointer:fine){.uts .chipb:hover{background:var(--hover);color:var(--t1)}}
 .uts .chipb .i{width:14px;height:14px}
 .uts .spin{animation:w3-spin .9s linear infinite}
 @keyframes w3-spin{to{rotate:360deg}}
@@ -76,3 +76,7 @@
 .uts .steps .todo{color:var(--t2)}
 .uts .dot{width:14px;height:14px;margin:1px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1.5px var(--line)}
 .uts .mono{font:12px var(--mono)}
+
+.uts :is(h1,h2,h3,h4){text-wrap:balance}
+.uts p{text-wrap:pretty}
+.uts ::selection{background:rgb(255 255 255/.2);color:var(--t1)}

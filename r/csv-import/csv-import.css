@@ -42,17 +42,17 @@
 .usr .btn{position:relative;flex:1;height:44px;padding:0 18px;border:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out,scale .1s ease-out}
 .usr .btn:active{scale:.97}
 .usr .primary{background:var(--accent);color:var(--on-accent)}
-.usr .primary:hover{background:var(--accent-h)}
+@media (hover:hover) and (pointer:fine){.usr .primary:hover{background:var(--accent-h)}}
 .usr .secondary{background:var(--raised);color:var(--t1)}
-.usr .secondary:hover{background:var(--hover)}
+@media (hover:hover) and (pointer:fine){.usr .secondary:hover{background:var(--hover)}}
 .usr .ghost{background:none;color:var(--t2)}
-.usr .ghost:hover{background:var(--raised);color:var(--t1)}
+@media (hover:hover) and (pointer:fine){.usr .ghost:hover{background:var(--raised);color:var(--t1)}}
 .usr .danger{background:var(--redbg);color:var(--red)}
-.usr .danger:hover{background:var(--redbg2)}
+@media (hover:hover) and (pointer:fine){.usr .danger:hover{background:var(--redbg2)}}
 .usr .btn:disabled{background:var(--raised);color:var(--t4);pointer-events:none}
 .usr .chipb{position:relative;height:32px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
 .usr .chipb::before{content:"";position:absolute;inset:-4px 0}
-.usr .chipb:hover,.usr .chipb[aria-pressed=true],.usr .chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}
+.usr .chipb[aria-pressed=true],.usr .chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}@media (hover:hover) and (pointer:fine){.usr .chipb:hover{background:var(--hover);color:var(--t1)}}
 .usr .chipb .i{width:14px;height:14px}
 .usr .spin{animation:w3-spin .9s linear infinite}
 @keyframes w3-spin{to{rotate:360deg}}
@@ -72,7 +72,7 @@
 .usr .fr time,.usr .fr .mono{font:12px var(--mono);color:var(--t2);white-space:nowrap}
 .usr .fr.mu,.usr .fr.mu>b{color:var(--t2)}
 .usr .fr .i{color:var(--t2)}
-.usr .fr .ok{color:var(--green)}.usr .fr .go{color:var(--blue)}.usr .fr .wr{color:var(--amber)}.usr .fr .er{color:var(--red)}.usr .fr .no{color:var(--t4)}
+.usr .fr .ok{color:var(--green)}.usr .fr .go{color:var(--blue)}.usr .fr .wr{color:var(--amber)}.usr .fr .er{color:var(--red)}.usr .fr .no{color:var(--t3)}
 .usr .fr.now{font-weight:500}
 .usr .stack{display:flex;flex-direction:column;gap:10px}
 .usr .track{height:8px;border-radius:4px;background:var(--raised);overflow:hidden}
@@ -83,7 +83,7 @@
 .usr .av{width:34px;height:34px;border-radius:50%;flex:none;object-fit:cover;box-shadow:0 0 0 var(--hair) var(--ring)}
 .usr .ib{position:relative;width:28px;height:28px;margin:-5px -6px -5px 0;border:0;border-radius:999px;background:none;color:var(--t2);display:grid;place-items:center;flex:none;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out,scale .1s ease-out}
 .usr .ib::before{content:"";position:absolute;inset:-6px}
-.usr .ib:hover{background:var(--raised);color:var(--t1)}
+@media (hover:hover) and (pointer:fine){.usr .ib:hover{background:var(--raised);color:var(--t1)}}
 .usr .ib:active{scale:.94}
 .usr .chipb[aria-pressed=true]{background:var(--active);color:var(--t1)}
 .usr .btn.busy{pointer-events:none}
@@ -95,7 +95,7 @@
 .usr .map>.i{width:14px;height:14px;color:var(--t2)}
 .usr .sel{position:relative;width:136px;flex:none}
 .usr .sel select{appearance:none;-webkit-appearance:none;width:100%;height:32px;padding:0 28px 0 12px;border:0;outline:0;border-radius:999px;background:var(--raised);color:var(--t1);font:500 12px/16px Inter,system-ui,sans-serif;cursor:pointer;transition:background-color .15s ease-out,box-shadow .15s ease-out,color .15s ease-out}
-.usr .sel select:hover{background:var(--hover)}
+@media (hover:hover) and (pointer:fine){.usr .sel select:hover{background:var(--hover)}}
 .usr .sel select:focus-visible{box-shadow:0 0 0 2px rgb(255 255 255/.55)}
 .usr .sel .i{position:absolute;right:10px;top:10px;width:12px;height:12px;color:var(--t2);pointer-events:none}
 .usr .sel.miss select{background:none;color:var(--amber);box-shadow:inset 0 0 0 1px var(--amber)}
@@ -104,5 +104,12 @@
 .usr .map.skip>span:first-child{color:var(--t2);text-decoration:line-through}
 @media (pointer:coarse){.usr .sel select{font-size:16px}.usr .sel{width:150px}}
 .usr .more{align-self:flex-start;height:24px;margin:0 0 -4px -8px;padding:0 8px;border:0;border-radius:999px;background:none;color:var(--t2);font-size:12px;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
-.usr .more:hover{background:var(--raised);color:var(--t1)}
+@media (hover:hover) and (pointer:fine){.usr .more:hover{background:var(--raised);color:var(--t1)}}
 .usr .segs i{transition:flex-grow .35s var(--out),background-color .2s ease-out}
+
+.usr :is(h1,h2,h3,h4){text-wrap:balance}
+.usr p{text-wrap:pretty}
+
+/* touch: small controls keep their look but get a 44px tall hit area */
+@media (pointer:coarse){.usr .sel select{position:relative}.usr .sel select::before{content:"";position:absolute;inset:-6px -4px}.usr .more{position:relative}.usr .more::before{content:"";position:absolute;inset:-10px -4px}}
+.usr ::selection{background:rgb(255 255 255/.2);color:var(--t1)}

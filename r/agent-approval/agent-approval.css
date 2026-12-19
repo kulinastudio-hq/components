@@ -43,17 +43,17 @@
 .uap .btn{position:relative;flex:1;height:44px;padding:0 18px;border:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out,scale .1s ease-out}
 .uap .btn:active{scale:.97}
 .uap .primary{background:var(--accent);color:var(--on-accent)}
-.uap .primary:hover{background:var(--accent-h)}
+@media (hover:hover) and (pointer:fine){.uap .primary:hover{background:var(--accent-h)}}
 .uap .secondary{background:var(--raised);color:var(--t1)}
-.uap .secondary:hover{background:var(--hover)}
+@media (hover:hover) and (pointer:fine){.uap .secondary:hover{background:var(--hover)}}
 .uap .ghost{background:none;color:var(--t2)}
-.uap .ghost:hover{background:var(--raised);color:var(--t1)}
+@media (hover:hover) and (pointer:fine){.uap .ghost:hover{background:var(--raised);color:var(--t1)}}
 .uap .danger{background:var(--redbg);color:var(--red)}
-.uap .danger:hover{background:var(--redbg2)}
+@media (hover:hover) and (pointer:fine){.uap .danger:hover{background:var(--redbg2)}}
 .uap .btn:disabled{background:var(--raised);color:var(--t4);pointer-events:none}
 .uap .chipb{position:relative;height:32px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
 .uap .chipb::before{content:"";position:absolute;inset:-4px 0}
-.uap .chipb:hover,.uap .chipb[aria-pressed=true],.uap .chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}
+.uap .chipb[aria-pressed=true],.uap .chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}@media (hover:hover) and (pointer:fine){.uap .chipb:hover{background:var(--hover);color:var(--t1)}}
 .uap .chipb .i{width:14px;height:14px}
 .uap .spin{animation:w3-spin .9s linear infinite}
 @keyframes w3-spin{to{rotate:360deg}}
@@ -87,7 +87,7 @@
 .uap .chk .bx{position:relative;width:16px;height:16px;border-radius:5px;box-shadow:inset 0 0 0 1.5px var(--t4);display:grid;place-items:center;flex:none;transition:background-color .15s ease-out,box-shadow .15s ease-out}
 .uap .chk .bx::before{content:"";position:absolute;inset:-8px}
 .uap .chk .bx .i{width:12px;height:12px;color:var(--on-accent);opacity:0;scale:.6;transition:opacity .15s ease-out,scale .2s var(--out)}
-.uap .chk:hover .bx{box-shadow:inset 0 0 0 1.5px var(--t2)}
+@media (hover:hover) and (pointer:fine){.uap .chk:hover .bx{box-shadow:inset 0 0 0 1.5px var(--t2)}}
 .uap .chk[aria-checked=true] .bx{background:var(--accent);box-shadow:none}
 .uap .chk[data-tone=green][aria-checked=true] .bx{background:var(--green)}
 .uap .chk[data-tone=red][aria-checked=true] .bx{background:var(--red)}
@@ -101,12 +101,12 @@
 @media (pointer:coarse){.uap .in{font-size:16px}}
 .uap .seg{display:flex;padding:3px;border-radius:999px;background:var(--canvas)}
 .uap .seg button{position:relative;flex:1;height:30px;padding:0 10px;border:0;border-radius:999px;background:none;color:var(--t2);font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap;transition:background-color .15s ease-out,color .15s ease-out}
-.uap .seg button:hover{color:var(--t1)}
+@media (hover:hover) and (pointer:fine){.uap .seg button:hover{color:var(--t1)}}
 .uap .seg button[aria-checked=true]{background:var(--raised);color:var(--t1)}
 .uap .chip{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);font-size:12px;line-height:16px;font-weight:500;white-space:nowrap}
 .uap .chip .i{width:12px;height:12px}
 .uap button.chip{cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
-.uap button.chip:hover{background:var(--hover);color:var(--t1)}
+@media (hover:hover) and (pointer:fine){.uap button.chip:hover{background:var(--hover);color:var(--t1)}}
 .uap .chips{display:flex;flex-wrap:wrap;gap:6px}
 .uap .segs{display:flex;gap:3px}
 .uap .segs i{flex:1;height:8px;border-radius:4px;background:var(--raised);transition:background-color .3s ease-out}
@@ -114,7 +114,7 @@
 .uap .hdr{display:flex;align-items:center;gap:8px}
 .uap .x{position:relative;width:22px;height:22px;padding:0;border:0;border-radius:50%;background:var(--raised);color:var(--t2);display:grid;place-items:center;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
 .uap .x::before{content:"";position:absolute;inset:-9px}
-.uap .x:hover{background:var(--hover);color:var(--t1)}
+@media (hover:hover) and (pointer:fine){.uap .x:hover{background:var(--hover);color:var(--t1)}}
 .uap .x .i{width:12px;height:12px}
 .uap .enter{animation:ai-in .26s var(--out) both}
 @keyframes ai-in{from{opacity:0;translate:0 4px}}
@@ -124,7 +124,14 @@
 .uap .more.open{grid-template-rows:1fr}
 .uap .more>div{overflow:hidden;display:flex;flex-direction:column;gap:6px}
 .uap .tog{align-self:flex-start;margin-top:2px;padding:0;border:0;background:none;color:var(--t1);font-size:12px;line-height:16px;font-weight:500;cursor:pointer}
-.uap .tog:hover{text-decoration:underline;text-underline-offset:.2em}
+@media (hover:hover) and (pointer:fine){.uap .tog:hover{text-decoration:underline;text-underline-offset:.2em}}
 .uap .gone{font:400 12px/16px var(--mono);color:var(--t2);text-decoration:line-through;text-decoration-color:var(--red)}
-.uap .box .sm{color:var(--t4)}
+.uap .box .sm{color:var(--t3)}
 .uap .reply{display:flex;flex-direction:column;gap:10px}
+
+.uap :is(h1,h2,h3,h4){text-wrap:balance}
+.uap p{text-wrap:pretty}
+
+/* touch: small controls keep their look but get a 44px tall hit area */
+@media (pointer:coarse){.uap .seg button::before{content:"";position:absolute;inset:-7px -4px}}
+.uap ::selection{background:rgb(255 255 255/.2);color:var(--t1)}

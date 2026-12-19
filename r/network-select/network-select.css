@@ -43,24 +43,24 @@
 .uns .btn{position:relative;flex:1;height:44px;padding:0 18px;border:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out,scale .1s ease-out}
 .uns .btn:active{scale:.97}
 .uns .primary{background:var(--accent);color:var(--on-accent)}
-.uns .primary:hover{background:var(--accent-h)}
+@media (hover:hover) and (pointer:fine){.uns .primary:hover{background:var(--accent-h)}}
 .uns .secondary{background:var(--raised);color:var(--t1)}
-.uns .secondary:hover{background:var(--hover)}
+@media (hover:hover) and (pointer:fine){.uns .secondary:hover{background:var(--hover)}}
 .uns .ghost{background:none;color:var(--t2)}
-.uns .ghost:hover{background:var(--raised);color:var(--t1)}
+@media (hover:hover) and (pointer:fine){.uns .ghost:hover{background:var(--raised);color:var(--t1)}}
 .uns .danger{background:var(--redbg);color:var(--red)}
-.uns .danger:hover{background:var(--redbg2)}
+@media (hover:hover) and (pointer:fine){.uns .danger:hover{background:var(--redbg2)}}
 .uns .btn:disabled{background:var(--raised);color:var(--t4);pointer-events:none}
 .uns .chipb{position:relative;height:32px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
 .uns .chipb::before{content:"";position:absolute;inset:-4px 0}
-.uns .chipb:hover,.uns .chipb[aria-pressed=true],.uns .chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}
+.uns .chipb[aria-pressed=true],.uns .chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}@media (hover:hover) and (pointer:fine){.uns .chipb:hover{background:var(--hover);color:var(--t1)}}
 .uns .chipb .i{width:14px;height:14px}
 .uns .spin{animation:w3-spin .9s linear infinite}
 @keyframes w3-spin{to{rotate:360deg}}
 .uns .nets{padding:4px;display:flex;flex-direction:column}
 .uns .net{position:relative;display:flex;align-items:center;gap:12px;width:100%;padding:12px;border:0;border-radius:20px;background:none;color:inherit;text-align:left;cursor:pointer;transition:background-color .15s ease-out}
 .uns .net+.net::before,.uns .note::before{content:"";position:absolute;left:12px;right:12px;top:0;height:var(--hair);background:var(--div)}
-.uns .net:hover{background:rgb(255 255 255/.03)}
+@media (hover:hover) and (pointer:fine){.uns .net:hover{background:rgb(255 255 255/.03)}}
 .uns .net:focus-visible{outline-offset:-2px}
 .uns .name{display:flex;align-items:center;gap:6px}
 .uns .fee{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
@@ -71,8 +71,12 @@
 .uns .net.off[aria-checked=true] .radio{background:var(--amber)}
 .uns .net.off[aria-checked=true] .gr .s{color:var(--amber)}
 .uns .net[aria-disabled=true]{cursor:default}
-.uns .net[aria-disabled=true]:hover{background:none}
+@media (hover:hover) and (pointer:fine){.uns .net[aria-disabled=true]:hover{background:none}}
 .uns .net[aria-disabled=true] .t,.uns .net[aria-disabled=true] .s{color:var(--t4)}
 .uns .net[aria-disabled=true] .coin{opacity:.35}
 .uns .net[aria-disabled=true] .radio{box-shadow:inset 0 0 0 1.5px var(--div)}
 .uns .note{position:relative;display:flex;align-items:center;gap:12px;padding:14px 12px}
+
+.uns :is(h1,h2,h3,h4){text-wrap:balance}
+.uns p{text-wrap:pretty}
+.uns ::selection{background:rgb(255 255 255/.2);color:var(--t1)}

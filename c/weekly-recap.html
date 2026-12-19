@@ -13,6 +13,9 @@
 body{margin:0;background:var(--page);color:var(--t1);font:14px/20px Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none;overflow-x:clip}
 *{box-sizing:border-box;min-width:0}
 b,strong{font-weight:500}
+h1,h2,h3,h4{text-wrap:balance}
+p{text-wrap:pretty}
+::selection{background:rgb(255 255 255/.2);color:var(--t1)}
 button,input{font:inherit;color:inherit;letter-spacing:inherit}
 button{-webkit-tap-highlight-color:transparent}
 .num{font-variant-numeric:tabular-nums}
@@ -74,17 +77,17 @@ header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-wid
 .btn{position:relative;flex:1;height:44px;padding:0 18px;border:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out,scale .1s ease-out}
 .btn:active{scale:.97}
 .primary{background:var(--accent);color:var(--on-accent)}
-.primary:hover{background:var(--accent-h)}
+@media (hover:hover) and (pointer:fine){.primary:hover{background:var(--accent-h)}}
 .secondary{background:var(--raised);color:var(--t1)}
-.secondary:hover{background:var(--hover)}
+@media (hover:hover) and (pointer:fine){.secondary:hover{background:var(--hover)}}
 .ghost{background:none;color:var(--t2)}
-.ghost:hover{background:var(--raised);color:var(--t1)}
+@media (hover:hover) and (pointer:fine){.ghost:hover{background:var(--raised);color:var(--t1)}}
 .danger{background:var(--redbg);color:var(--red)}
-.danger:hover{background:var(--redbg2)}
+@media (hover:hover) and (pointer:fine){.danger:hover{background:var(--redbg2)}}
 .btn:disabled{background:var(--raised);color:var(--t4);pointer-events:none}
 .chipb{position:relative;height:32px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
 .chipb::before{content:"";position:absolute;inset:-4px 0}
-.chipb:hover,.chipb[aria-pressed=true],.chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}
+.chipb[aria-pressed=true],.chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}@media (hover:hover) and (pointer:fine){.chipb:hover{background:var(--hover);color:var(--t1)}}
 .chipb .i{width:14px;height:14px}
 .spin{animation:w3-spin .9s linear infinite}
 @keyframes w3-spin{to{rotate:360deg}}
@@ -118,7 +121,7 @@ header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-wid
 .chk .bx{position:relative;width:16px;height:16px;border-radius:5px;box-shadow:inset 0 0 0 1.5px var(--t4);display:grid;place-items:center;flex:none;transition:background-color .15s ease-out,box-shadow .15s ease-out}
 .chk .bx::before{content:"";position:absolute;inset:-8px}
 .chk .bx .i{width:12px;height:12px;color:var(--on-accent);opacity:0;scale:.6;transition:opacity .15s ease-out,scale .2s var(--out)}
-.chk:hover .bx{box-shadow:inset 0 0 0 1.5px var(--t2)}
+@media (hover:hover) and (pointer:fine){.chk:hover .bx{box-shadow:inset 0 0 0 1.5px var(--t2)}}
 .chk[aria-checked=true] .bx{background:var(--accent);box-shadow:none}
 .chk[data-tone=green][aria-checked=true] .bx{background:var(--green)}
 .chk[data-tone=red][aria-checked=true] .bx{background:var(--red)}
@@ -132,12 +135,12 @@ textarea.in{height:auto;min-height:76px;padding:11px 14px;resize:none;font-famil
 @media (pointer:coarse){.in{font-size:16px}}
 .seg{display:flex;padding:3px;border-radius:999px;background:var(--canvas)}
 .seg button{position:relative;flex:1;height:30px;padding:0 10px;border:0;border-radius:999px;background:none;color:var(--t2);font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap;transition:background-color .15s ease-out,color .15s ease-out}
-.seg button:hover{color:var(--t1)}
+@media (hover:hover) and (pointer:fine){.seg button:hover{color:var(--t1)}}
 .seg button[aria-checked=true]{background:var(--raised);color:var(--t1)}
 .chip{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);font-size:12px;line-height:16px;font-weight:500;white-space:nowrap}
 .chip .i{width:12px;height:12px}
 button.chip{cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
-button.chip:hover{background:var(--hover);color:var(--t1)}
+@media (hover:hover) and (pointer:fine){button.chip:hover{background:var(--hover);color:var(--t1)}}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .pill.nd{padding:0 8px}
 .pill,.tile{transition:background-color .2s ease-out,color .2s ease-out}
@@ -167,7 +170,7 @@ button.chip:hover{background:var(--hover);color:var(--t1)}
 .pgr button::before{content:"";position:absolute;inset:-8px 0}
 .pgr button::after{content:"";position:absolute;inset:0;border-radius:2px;background:var(--t1);scale:0 1;transform-origin:left;transition:scale .4s var(--out)}
 .pgr button.on::after{scale:1 1}
-.pgr button:hover{background:var(--hover)}
+@media (hover:hover) and (pointer:fine){.pgr button:hover{background:var(--hover)}}
 .lb time{font:12px/16px var(--mono);color:var(--t2)}
 .slide{overflow:hidden}
 .nx{animation:wr-nx .32s var(--out) both}.pv{animation:wr-pv .32s var(--out) both}
@@ -185,17 +188,20 @@ button.chip:hover{background:var(--hover);color:var(--t1)}
 .bar{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:118px;justify-content:flex-end;padding:0;border:0;background:none;color:var(--t2);font-size:12px;line-height:16px;cursor:pointer}
 .bar i{display:block;width:32px;max-width:100%;height:var(--h);border-radius:6px;background:var(--raised);transform-origin:bottom;transition:background-color .15s ease-out;animation:wr-grow .5s var(--out) both;animation-delay:calc(var(--n)*35ms)}
 @keyframes wr-grow{from{scale:1 0}}
-.bar:hover i{background:var(--hover)}
+@media (hover:hover) and (pointer:fine){.bar:hover i{background:var(--hover)}}
 .bar.best i{background:var(--strong)}
 .bar[aria-pressed=true] i{background:var(--t1)}
 .bar[aria-pressed=true],.bar.best{color:var(--t1);font-weight:500}
 .bar .tip{position:absolute;left:50%;bottom:calc(var(--h) + 30px);translate:-50% 0;height:22px;padding:0 7px;border-radius:999px;background:var(--active);color:var(--t1);font-size:12px;line-height:22px;font-weight:500;white-space:nowrap;opacity:0;scale:.9;transition:opacity .12s ease-out,scale .15s var(--out);pointer-events:none}
-.bar:hover .tip,.bar:focus-visible .tip{opacity:1;scale:1}
+.bar:focus-visible .tip{opacity:1;scale:1}@media (hover:hover) and (pointer:fine){.bar:hover .tip{opacity:1;scale:1}}
 .fb{display:flex;align-items:center;gap:6px;padding:14px 0}
 .fb .s{flex:1}
 .fb .chip[aria-pressed=true]{background:var(--active);color:var(--t1)}
 .fb .chip{border:0;cursor:pointer}
 .seg{margin-top:10px}
+
+/* touch: small controls keep their look but get a 44px tall hit area */
+@media (pointer:coarse){.seg button::before{content:"";position:absolute;inset:-7px -4px}}
 </style>
 <main>
 <header>

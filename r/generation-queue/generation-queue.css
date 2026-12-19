@@ -43,17 +43,17 @@
 .ugq .btn{position:relative;flex:1;height:44px;padding:0 18px;border:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out,scale .1s ease-out}
 .ugq .btn:active{scale:.97}
 .ugq .primary{background:var(--accent);color:var(--on-accent)}
-.ugq .primary:hover{background:var(--accent-h)}
+@media (hover:hover) and (pointer:fine){.ugq .primary:hover{background:var(--accent-h)}}
 .ugq .secondary{background:var(--raised);color:var(--t1)}
-.ugq .secondary:hover{background:var(--hover)}
+@media (hover:hover) and (pointer:fine){.ugq .secondary:hover{background:var(--hover)}}
 .ugq .ghost{background:none;color:var(--t2)}
-.ugq .ghost:hover{background:var(--raised);color:var(--t1)}
+@media (hover:hover) and (pointer:fine){.ugq .ghost:hover{background:var(--raised);color:var(--t1)}}
 .ugq .danger{background:var(--redbg);color:var(--red)}
-.ugq .danger:hover{background:var(--redbg2)}
+@media (hover:hover) and (pointer:fine){.ugq .danger:hover{background:var(--redbg2)}}
 .ugq .btn:disabled{background:var(--raised);color:var(--t4);pointer-events:none}
 .ugq .chipb{position:relative;height:32px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
 .ugq .chipb::before{content:"";position:absolute;inset:-4px 0}
-.ugq .chipb:hover,.ugq .chipb[aria-pressed=true],.ugq .chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}
+.ugq .chipb[aria-pressed=true],.ugq .chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}@media (hover:hover) and (pointer:fine){.ugq .chipb:hover{background:var(--hover);color:var(--t1)}}
 .ugq .chipb .i{width:14px;height:14px}
 .ugq .spin{animation:w3-spin .9s linear infinite}
 @keyframes w3-spin{to{rotate:360deg}}
@@ -87,7 +87,7 @@
 .ugq .chk .bx{position:relative;width:16px;height:16px;border-radius:5px;box-shadow:inset 0 0 0 1.5px var(--t4);display:grid;place-items:center;flex:none;transition:background-color .15s ease-out,box-shadow .15s ease-out}
 .ugq .chk .bx::before{content:"";position:absolute;inset:-8px}
 .ugq .chk .bx .i{width:12px;height:12px;color:var(--on-accent);opacity:0;scale:.6;transition:opacity .15s ease-out,scale .2s var(--out)}
-.ugq .chk:hover .bx{box-shadow:inset 0 0 0 1.5px var(--t2)}
+@media (hover:hover) and (pointer:fine){.ugq .chk:hover .bx{box-shadow:inset 0 0 0 1.5px var(--t2)}}
 .ugq .chk[aria-checked=true] .bx{background:var(--accent);box-shadow:none}
 .ugq .chk[data-tone=green][aria-checked=true] .bx{background:var(--green)}
 .ugq .chk[data-tone=red][aria-checked=true] .bx{background:var(--red)}
@@ -101,12 +101,12 @@
 @media (pointer:coarse){.ugq .in{font-size:16px}}
 .ugq .seg{display:flex;padding:3px;border-radius:999px;background:var(--canvas)}
 .ugq .seg button{position:relative;flex:1;height:30px;padding:0 10px;border:0;border-radius:999px;background:none;color:var(--t2);font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap;transition:background-color .15s ease-out,color .15s ease-out}
-.ugq .seg button:hover{color:var(--t1)}
+@media (hover:hover) and (pointer:fine){.ugq .seg button:hover{color:var(--t1)}}
 .ugq .seg button[aria-checked=true]{background:var(--raised);color:var(--t1)}
 .ugq .chip{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);font-size:12px;line-height:16px;font-weight:500;white-space:nowrap}
 .ugq .chip .i{width:12px;height:12px}
 .ugq button.chip{cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
-.ugq button.chip:hover{background:var(--hover);color:var(--t1)}
+@media (hover:hover) and (pointer:fine){.ugq button.chip:hover{background:var(--hover);color:var(--t1)}}
 .ugq .chips{display:flex;flex-wrap:wrap;gap:6px}
 .ugq .pill.nd{padding:0 8px}
 .ugq .pill,.ugq .tile{transition:background-color .2s ease-out,color .2s ease-out}
@@ -149,3 +149,10 @@
 .ugq .empty{display:flex;flex-direction:column;align-items:center;gap:12px;padding:40px 0;text-align:center}
 .ugq .empty .tile{width:40px;height:40px;border-radius:12px}
 .ugq .empty b{display:block;font-size:14px;line-height:18px;font-weight:500}
+
+.ugq :is(h1,h2,h3,h4){text-wrap:balance}
+.ugq p{text-wrap:pretty}
+
+/* touch: small controls keep their look but get a 44px tall hit area */
+@media (pointer:coarse){.ugq .seg button::before{content:"";position:absolute;inset:-7px -4px}}
+.ugq ::selection{background:rgb(255 255 255/.2);color:var(--t1)}

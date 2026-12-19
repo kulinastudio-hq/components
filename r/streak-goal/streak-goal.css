@@ -42,17 +42,17 @@
 .usr .btn{position:relative;flex:1;height:44px;padding:0 18px;border:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out,scale .1s ease-out}
 .usr .btn:active{scale:.97}
 .usr .primary{background:var(--accent);color:var(--on-accent)}
-.usr .primary:hover{background:var(--accent-h)}
+@media (hover:hover) and (pointer:fine){.usr .primary:hover{background:var(--accent-h)}}
 .usr .secondary{background:var(--raised);color:var(--t1)}
-.usr .secondary:hover{background:var(--hover)}
+@media (hover:hover) and (pointer:fine){.usr .secondary:hover{background:var(--hover)}}
 .usr .ghost{background:none;color:var(--t2)}
-.usr .ghost:hover{background:var(--raised);color:var(--t1)}
+@media (hover:hover) and (pointer:fine){.usr .ghost:hover{background:var(--raised);color:var(--t1)}}
 .usr .danger{background:var(--redbg);color:var(--red)}
-.usr .danger:hover{background:var(--redbg2)}
+@media (hover:hover) and (pointer:fine){.usr .danger:hover{background:var(--redbg2)}}
 .usr .btn:disabled{background:var(--raised);color:var(--t4);pointer-events:none}
 .usr .chipb{position:relative;height:32px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
 .usr .chipb::before{content:"";position:absolute;inset:-4px 0}
-.usr .chipb:hover,.usr .chipb[aria-pressed=true],.usr .chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}
+.usr .chipb[aria-pressed=true],.usr .chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}@media (hover:hover) and (pointer:fine){.usr .chipb:hover{background:var(--hover);color:var(--t1)}}
 .usr .chipb .i{width:14px;height:14px}
 .usr .spin{animation:w3-spin .9s linear infinite}
 @keyframes w3-spin{to{rotate:360deg}}
@@ -98,3 +98,7 @@
 .usr .fold.open{grid-template-rows:1fr}
 .usr .fold>div{min-height:0;overflow:hidden}
 .usr .fold .sec{border-bottom:var(--hair) solid var(--div)}
+
+.usr :is(h1,h2,h3,h4){text-wrap:balance}
+.usr p{text-wrap:pretty}
+.usr ::selection{background:rgb(255 255 255/.2);color:var(--t1)}
