@@ -56,7 +56,7 @@ svg.i{width:16px;height:16px;fill:currentColor;flex:none;display:block}
 <body>
 
 <style>
-.top{position:sticky;top:0;z-index:var(--z-top);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;height:64px;padding:0 max(24px,calc((100vw - 1240px)/2 + 24px));background:color-mix(in oklab,var(--bg) 82%,transparent);backdrop-filter:saturate(1.4) blur(16px);-webkit-backdrop-filter:saturate(1.4) blur(16px)}
+.top{position:sticky;top:0;z-index:var(--z-top);display:grid;grid-template-columns:1fr auto;align-items:center;gap:16px;height:64px;padding:0 max(24px,calc((100vw - 1240px)/2 + 24px));background:color-mix(in oklab,var(--bg) 82%,transparent);backdrop-filter:saturate(1.4) blur(16px);-webkit-backdrop-filter:saturate(1.4) blur(16px)}
 .top::after{content:"";position:absolute;inset:auto 0 0;height:var(--hair);background:var(--line);opacity:0;transition:opacity .2s ease}
 .top[data-scrolled]::after{opacity:1}
 .logo{display:inline-flex;align-items:center;gap:10px;font-weight:500;font-size:16px;justify-self:start;height:40px;padding-right:8px}
@@ -70,22 +70,13 @@ svg.i{width:16px;height:16px;fill:currentColor;flex:none;display:block}
 .lnk{height:40px;padding:0 14px;border-radius:999px;display:inline-flex;align-items:center;font-size:14px;font-weight:500;color:var(--muted);transition:background-color .15s ease,color .15s ease}
 .lnk[aria-current]{color:var(--ink);background:var(--fill)}@media (hover:hover) and (pointer:fine){.lnk:hover{color:var(--ink);background:var(--fill)}}
 .lnk{white-space:nowrap}
-.snd{width:40px;height:40px;margin-left:4px;border:0;border-radius:999px;display:grid;place-items:center;background:none;color:var(--muted);cursor:pointer;transition:background-color .15s ease,color .15s ease,scale .1s var(--out)}
-.snd svg{width:18px;height:18px}
-.snd:active{scale:.94}
-.snd .w1,.snd .w2{opacity:0;transition:opacity .2s ease}.snd .x{transition:opacity .15s ease}
-.snd[aria-pressed=true]{color:var(--ink)}
-.snd[aria-pressed=true] .w1,.snd[aria-pressed=true] .w2{opacity:1}.snd[aria-pressed=true] .x{opacity:0}
-@media (hover:hover) and (pointer:fine){.snd:hover{background:var(--fill);color:var(--ink)}}
-@media (max-width:720px){.snd{margin-left:0}}
-@media (pointer:coarse){.snd{position:relative}}
 @media (max-width:480px){.nav{gap:0}.lnk{padding:0 10px}#usageLnk{display:none}}
-@media (max-width:720px){.top{grid-template-columns:auto 1fr auto;padding:0 12px 0 16px}.find{width:40px;padding:0;justify-content:center;justify-self:end}.find span,.find .kbd{display:none}.logo b{display:none}}
+@media (max-width:720px){.top{padding:0 12px 0 16px}.find{width:40px;padding:0;justify-content:center}.find span,.find .kbd{display:none}}
+.find{justify-self:end}
 </style>
 <header class="top" id="top">
   <a class="logo" href="#" aria-label="Components home"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><b>Components</b></a>
   <button class="find" id="findBtn" aria-label="Search components"><svg class="i" viewBox="0 0 256 256" aria-hidden="true"><path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"/></svg><span>Search components</span><kbd class="kbd">⌘K</kbd></button>
-  <nav class="nav"><a class="lnk" href="#components" id="allLnk">Components</a><a class="lnk" href="#usage" id="usageLnk">How to use</a><a class="lnk" href="#changelog" id="logLnk">Changelog</a><button class="snd" id="sndBtn" aria-pressed="false" aria-label="Interface sounds" data-tip="Sounds off"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 7.75h2.6L10 4.6v10.8L6.1 12.25H3.5z" fill="currentColor"/><path class="w1" d="M13 7.6a3.4 3.4 0 0 1 0 4.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path class="w2" d="M15.3 5.4a6.6 6.6 0 0 1 0 9.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path class="x" d="M13.2 8.2l3.6 3.6m0-3.6l-3.6 3.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button></nav>
 </header>
 <main id="view" tabindex="-1"></main>
 
@@ -97,7 +88,6 @@ svg.i{width:16px;height:16px;fill:currentColor;flex:none;display:block}
 /* hero light: a slow shader field behind the headline, tinted by the accent */
 .glow{position:absolute;z-index:-1;top:-64px;bottom:-40px;left:50%;width:100vw;translate:-50% 0;pointer-events:none;-webkit-mask-image:radial-gradient(ellipse 58% 50% at 50% 46%,#000 20%,transparent 100%);mask-image:radial-gradient(ellipse 58% 50% at 50% 46%,#000 20%,transparent 100%);opacity:0;transition:opacity 1.2s ease}
 .glow[data-on]{opacity:1}
-.spark{position:absolute;z-index:-1;top:-64px;bottom:-40px;left:50%;width:100vw;height:calc(100% + 104px);translate:-50% 0;pointer-events:none}
 .glow canvas{display:block;width:100%;height:100%}
 .glow.css{background:radial-gradient(40% 50% at 35% 40%,color-mix(in oklab,var(--accent) 14%,transparent),transparent),radial-gradient(40% 50% at 65% 50%,color-mix(in oklab,var(--accent) 9%,transparent),transparent);transition:opacity 1.2s ease,background .6s ease}
 .hero h1{max-width:20ch;font-size:clamp(40px,5.6vw,68px);line-height:1.04;letter-spacing:-.035em;text-wrap:balance;margin:0}
@@ -798,10 +788,15 @@ pre code{font:inherit;white-space:pre;padding-right:24px}
 }
 @media (max-width:640px){.wb{margin:4px -8px 0;padding:6px;border-radius:26px}.stage{border-radius:20px}.insp{padding:20px 16px 16px}}
 /* details below the bench */
-.det{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;padding:56px 8px 0}
+.det{display:grid;gap:48px;max-width:760px;padding:56px 0 0}
+.guide{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.guide>div{padding:16px 18px 18px;border-radius:20px;background:var(--card);box-shadow:inset 0 0 0 1px var(--ring)}
+.guide h2{margin:0 0 6px;font-size:14px;font-weight:500;letter-spacing:0;color:var(--faint)}
+.guide p{margin:0;font-size:14px;line-height:20px;color:var(--ink);text-wrap:pretty}
+@media (max-width:760px){.guide{grid-template-columns:1fr}}
 @media (max-width:860px){.det{grid-template-columns:1fr;gap:40px;padding-top:40px}}
 .det h2{font-size:16px;letter-spacing:-.01em;margin-bottom:14px}
-.blk+.blk{margin-top:40px}
+.blk+.blk{margin-top:0}
 .beh{margin:0;padding:0;list-style:none;counter-reset:b}
 .beh li{position:relative;padding:0 0 14px 28px;color:var(--muted)}
 .beh li::before{counter-increment:b;content:counter(b);position:absolute;left:0;top:1px;font:500 12px/20px Inter,sans-serif;color:var(--faint);font-variant-numeric:tabular-nums}
@@ -817,12 +812,20 @@ pre code{font:inherit;white-space:pre;padding-right:24px}
 .steps li{position:relative;padding-left:36px;color:var(--muted)}
 .steps li::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:0;width:24px;height:24px;border-radius:50%;background:var(--fill);display:grid;place-items:center;font-size:12px;font-weight:500;color:var(--ink)}
 code.c{font:14px var(--mono);padding:1px 6px;border-radius:6px;background:var(--fill);color:var(--ink)}
-.pn{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:64px}
-.pn a{display:flex;flex-direction:column;gap:2px;padding:18px 22px;border-radius:22px;background:var(--card);box-shadow:inset 0 0 0 1px var(--ring);transition:background-color .2s ease,box-shadow .2s ease}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:72px}
+.pn a{display:flex;align-items:center;gap:16px;padding:8px 16px 8px 8px;border-radius:24px;background:var(--card);box-shadow:inset 0 0 0 1px var(--ring);transition:background-color .2s ease,box-shadow .2s ease}
+.pn .th{position:relative;flex:none;width:112px;height:80px;border-radius:16px;background:var(--canvas);overflow:hidden;display:grid;place-items:center}
+.pn .th>.m{scale:.46;flex:none}
+.pn .tx{flex:1;display:grid;gap:1px}
+.pn em{font-style:normal;font-size:14px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pn .kbd{flex:none;transition:background-color .15s ease,color .15s ease}
+@media (hover:hover) and (pointer:fine){.pn a:hover .kbd{background:var(--active);color:var(--ink)}}
+.pn a:active{scale:.99}
 @media (hover:hover) and (pointer:fine){.pn a:hover{background:var(--card-h);box-shadow:inset 0 0 0 1px var(--ring2)}}
-.pn small{font-size:14px;color:var(--faint)}
+.pn small{font-size:12px;color:var(--faint)}
 .pn b{font-size:16px}
-.pn .nx{grid-column:2;text-align:right}
+.pn .nx{grid-column:2}
+@media (max-width:640px){.pn{grid-template-columns:1fr}.pn .nx{grid-column:auto}.pn>span:empty{display:none}.pn .th{width:88px;height:64px}.pn .th>.m{scale:.36}}
 </style>
 
 <style>
@@ -838,9 +841,11 @@ code.c{font:14px var(--mono);padding:1px 6px;border-radius:6px;background:var(--
 .swl b{display:block;padding:0 4px;font:500 12px var(--mono)}
 .swl span{display:block;padding:0 4px;color:var(--faint);font-family:var(--mono)}
 /* questions, above the footer on the home page */
-.faq{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:24px 64px;margin-top:120px;padding-top:56px;border-top:var(--hair) solid var(--line)}
+.faq{display:grid;justify-items:center;gap:32px;margin-top:120px;padding-top:56px;border-top:var(--hair) solid var(--line);text-align:center}
+.faq>div{width:100%;max-width:760px}
+.faq .qa{text-align:left}
 .faq h2{font-size:clamp(28px,3.4vw,40px);line-height:1.1;letter-spacing:-.03em}
-.faq .lede{margin:12px 0 0;max-width:30ch;color:var(--muted)}
+.faq .lede{margin:12px auto 0;max-width:44ch;color:var(--muted)}
 .faq .lede a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--line-2);text-underline-offset:3px;transition:text-decoration-color .15s ease}
 @media (hover:hover) and (pointer:fine){.faq .lede a:hover{text-decoration-color:currentColor}}
 .qa{border-bottom:var(--hair) solid var(--line)}
@@ -857,7 +862,7 @@ code.c{font:14px var(--mono);padding:1px 6px;border-radius:6px;background:var(--
 .qp p{margin:0;padding:0 48px 22px 0;max-width:62ch;color:var(--muted);opacity:0;translate:0 -4px;transition:opacity .2s ease,translate .3s var(--out)}
 .qp[data-open] p{opacity:1;translate:0 0}
 .wrap:has(.faq)+.foot{margin-top:96px}
-@media (max-width:880px){.faq{grid-template-columns:1fr;margin-top:80px;padding-top:40px}.faq .lede{max-width:none}.qq{font-size:16px;line-height:24px;min-height:60px}.qp p{padding-right:0}.wrap:has(.faq)+.foot{margin-top:64px}}
+@media (max-width:880px){.faq{gap:24px;margin-top:80px;padding-top:40px}.qq{font-size:16px;line-height:24px;min-height:60px}.qp p{padding-right:0}.wrap:has(.faq)+.foot{margin-top:64px}}
 /* changelog */
 .clh{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-bottom:8px}
 .clh .num{font-size:14px;color:var(--faint)}
@@ -896,7 +901,8 @@ code.c{font:14px var(--mono);padding:1px 6px;border-radius:6px;background:var(--
   .chip{height:40px}
 }
 /* footer */
-.foot{margin-top:120px;border-top:var(--hair) solid var(--line)}
+.foot{position:relative;isolation:isolate;overflow:hidden;margin-top:120px;border-top:var(--hair) solid var(--line)}
+.foot .glow.ft{top:0;bottom:0;-webkit-mask-image:radial-gradient(ellipse 60% 90% at 50% 100%,#000 10%,transparent 100%);mask-image:radial-gradient(ellipse 60% 90% at 50% 100%,#000 10%,transparent 100%)}
 .foot .wrap{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:32px;padding-top:40px;padding-bottom:48px}
 .foot p{margin:10px 0 0;color:var(--muted);font-size:14px;max-width:34ch}
 .foot h4{margin:0 0 12px;font-size:14px;font-weight:500;color:var(--faint)}
@@ -1340,7 +1346,6 @@ function home(){
   return `<div class="wrap">
 <section class="hero">
   <div class="glow" id="glow" aria-hidden="true"></div>
-  <canvas class="spark" id="spark" aria-hidden="true"></canvas>
   <h1>Product components with the hard parts done</h1>
   <div class="side">
     <p>Filter bars, date pickers, wallet flows, banking cards and more, with undo, keyboard paths and honest errors already built in.</p>
@@ -1360,7 +1365,7 @@ const QA=[
  ['Should I pick HTML or React?','Pick HTML if you are not on React, or you want to read how a component works: markup, styles and script sit in one file. Pick React if your app is built in React. You get a typed component, its CSS and an example that shows how to render it.'],
  ['Can I change the colours?','Yes. One variable, <code class="c">--accent</code>, drives buttons, selections and progress. Pick an accent on this site and it is already set in the code you copy. The greys are variables too, listed at the top of each file.'],
  ['Will the styles clash with Tailwind or my own CSS?','Not in React: every rule is scoped to the component. The HTML file is written as a standalone page, so put its styles under a class of your own when you move it into a project.'],
- ['Do they work on phones and with a keyboard?','Yes. Every component has visible focus rings, keyboard paths and Escape to close. Inputs are 16px so iOS doesn’t zoom, and motion is off for people who turn it off.'],
+ ['Who are they built for?','Desktop web apps. Every component is designed for desktop screens, with visible focus rings, keyboard paths and Escape to close, and motion turns off for people who turn it off.'],
  ['Is the data real?','No. Each component ships with sample data so you can judge it working, and nothing is sent anywhere. Swap in your own names, numbers and photos. Token and network icons come from web3icons.']
 ];
 const faq=()=>`<section class="faq" aria-labelledby="faqH">
@@ -1448,7 +1453,60 @@ function playCards(){
   io=new IntersectionObserver(es=>{for(const e of es)e.target.classList.toggle('run',e.isIntersecting);},{threshold:.3});
   for(const c of document.querySelectorAll('.card'))io.observe(c);
 }
-const footer=()=>`<footer class="foot"><div class="wrap">
+/* quick guide: when to use each component, where it fits, and when to skip it. Every id in C needs one (check-ui.py). */
+const GUIDE={
+ 'filter-bar':["A list or table has more rows than people can scan, and they filter it often.","Invoice lists, admin tables, CRM views, logs","Under 50 rows, where a search box is enough"],
+ 'bulk-action-bar':["People pick many rows and act on them at once.","Inboxes, invoice lists, file managers, admin tables","Lists where every action is one row at a time"],
+ 'date-range-picker':["Reports or lists need a start and end date, often a common one.","Analytics, statements, exports, audit logs","Picking a single date, such as a due date"],
+ 'invite-people':["A workspace adds several people at once by email.","Team settings, onboarding, shared projects","Single-player products with no teams"],
+ 'notification-inbox':["Notifications ask people to do something, not just to know.","Work tools, marketplaces, finance and approval apps","Low-volume products where email is enough"],
+ 'delete-confirm':["Deleting removes more than one thing, or can't be undone.","Projects, workspaces, accounts, shared files","Small reversible deletes: use undo instead"],
+ 'upload-queue':["People upload several files and some can fail.","Media libraries, document vaults, import flows","Single small uploads like an avatar"],
+ 'unsaved-changes':["Edits matter enough to review before saving or leaving.","Settings, pricing tables, profile and policy forms","Fields that save on their own as you type"],
+ 'change-history':["Several people edit the same thing and need to undo safely.","Settings, documents, configs, permissions","Personal data only one person ever touches"],
+ 'csv-import':["People bring data in from a spreadsheet.","Contacts, products, transactions, user lists","Imports from a connected app with fixed fields"],
+ 'recipient-check':["Money or tokens go to an address that people type or paste.","Wallets, crypto exchanges, payout screens","Sending to a contact already verified and saved"],
+ 'network-select':["The same asset can move on several networks with different costs.","Wallets, bridges, deposit and withdraw screens","Apps that only ever use one network"],
+ 'spend-approval':["An app asks to spend someone's tokens.","dApps, DeFi protocols, wallet connect flows","Plain transfers that need no allowance"],
+ 'swap-review':["People confirm a swap or trade before signing it.","DEX swaps, wallets, trading apps","Fiat payments with a single fixed price"],
+ 'tx-status':["A transfer takes time and people wait for it to land.","Wallets, bridges, exchanges, payout flows","Instant internal transfers"],
+ 'signature-request':["An app asks for a signature that could move funds or grant access.","Wallets, dApps, NFT marketplaces","Sign-in messages that only prove ownership"],
+ 'approvals':["People need to see and revoke what apps can spend.","Wallet settings, security pages, portfolio apps","Apps with no token allowances"],
+ 'connect-wallet':["A web3 app's first step: getting a wallet connected.","dApp landing, checkout, any gated action","Custodial apps with email sign-in only"],
+ 'receive':["Someone needs to share an address to get paid.","Wallets, exchanges, invoices, tip jars","Flows where the sender never sees the address"],
+ 'bridge':["Funds move between chains and routes differ in price and time.","Bridges, wallets, cross-chain swaps","Single-chain apps"],
+ 'balance-breakdown':["A single balance hides money that isn't spendable yet.","Banking home, merchant dashboards, wallets","Accounts where everything is always available"],
+ 'transactions-table':["People review recent money in and out.","Banking, card and merchant dashboards","Long-term reporting: use charts and exports"],
+ 'cashflow-forecast':["Teams need to see if they'll run low before it happens.","Business banking, treasury, finance dashboards","Personal accounts with steady income"],
+ 'transfer-review':["People confirm a payment before it leaves.","Bank transfers, FX, payouts, remittance","Tiny repeat payments that need no review"],
+ 'payment-approval':["Payments need sign-off from someone else.","Finance teams, spend management, AP tools","Single-user accounts"],
+ 'vendor-bank-change':["A supplier changes where they want to be paid.","AP tools, vendor portals, finance teams","Consumer apps paying friends"],
+ 'bill-match':["Bills must match the order and the delivery before paying.","Accounts payable, procurement, ERP tools","Subscriptions billed the same each month"],
+ 'bank-reconcile':["Bank lines need matching to the books at month end.","Accounting, bookkeeping and finance tools","Products without a ledger"],
+ 'approval-rules':["Who approves what depends on amount, team or vendor.","Spend management, AP and expense tools","Teams where one person approves everything"],
+ 'card-controls':["Company cards need limits per person or category.","Corporate cards, expense and spend tools","Personal debit cards"],
+ 'credits-usage':["A plan runs on credits or quotas that run out.","AI tools, APIs, SaaS billing pages","Flat plans with no limits"],
+ 'cancel-flow':["Someone wants to leave and you have one fair offer.","Subscription settings, billing pages","Free products with nothing to cancel"],
+ 'setup-checklist':["New users need a few steps to reach value.","Onboarding, empty dashboards, new workspaces","One-step products"],
+ 'referral-rewards':["Users earn something for inviting others.","Consumer apps, fintech, marketplaces","B2B tools where invites are team seats"],
+ 'streak-goal':["A daily habit keeps people coming back.","Learning, fitness, savings and wellness apps","Tools people use only when they need to"],
+ 'generation-queue':["AI jobs take time and cost credits.","Image, video and audio generators, AI tools","Instant responses like chat replies"],
+ 'payment-recovery':["A card fails or is about to expire.","Billing pages, subscription apps, account banners","One-off purchases"],
+ 'weekly-recap':["A short look back makes progress feel real.","Habit, fitness, finance and learning apps","Products people open once a month"],
+ 'data-export':["People ask for a copy of their data.","Account settings, privacy pages, GDPR flows","Small exports that download straight away"],
+ 'plan-change':["Changing plans changes what people pay today and later.","Billing pages, upgrade and downgrade flows","Free products with a single plan"],
+ 'agent-approval':["An agent is about to do something with real effects.","AI agents, copilots, automation tools","Read-only actions like searching"],
+ 'agent-run':["People want to see what an agent did, step by step.","Agent consoles, automation runs, AI assistants","Single quick answers"],
+ 'agent-questions':["An agent needs a few answers before it can start.","AI agents, task setup, briefs","Simple prompts that need no setup"],
+ 'connector-access':["An agent asks to reach another app.","AI assistants, integrations, permission screens","Read-only embeds with no actions"],
+ 'api-key':["Developers create and manage keys.","Developer settings, API dashboards","Products with no public API"],
+ 'agent-budget':["An agent can spend money for someone.","Shopping and booking agents, personal assistants","Agents that never pay for anything"],
+ 'agent-cart':["An agent fills a cart and needs a final yes.","Shopping, grocery and booking agents","Purchases people make themselves"],
+ 'agent-errands':["Agents run tasks in the background over time.","Personal assistants, concierge and booking agents","Tasks that finish while people watch"],
+ 'agent-memory':["A personal agent remembers things about someone.","AI assistants, companions, personal agents","Stateless tools that forget every session"],
+ 'agent-activity':["People want a log of what an agent did, with undo.","Personal agents, inbox and calendar assistants","Agents that only suggest and never act"]
+};
+const footer=()=>`<footer class="foot"><div class="glow ft" id="ftGlow" aria-hidden="true"></div><div class="wrap">
 <div><a class="logo" href="#"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><b>Components</b></a><p>Product components in plain HTML and React, with the interaction details already done.</p></div>
 <div><h4>Site</h4><ul><li><a href="#components">All components</a></li><li><a href="#usage">How to use</a></li><li><a href="#changelog">Changelog</a></li><li><a href="#" data-find>Search</a></li></ul></div>
 <div><h4>Built with</h4><ul><li><a href="https://rsms.me/inter/" target="_blank" rel="noopener">Inter</a></li><li><a href="https://phosphoricons.com" target="_blank" rel="noopener">Phosphor icons</a></li><li><a href="https://github.com/0xa3k5/web3icons" target="_blank" rel="noopener">web3icons</a></li><li><a href="https://ruido.ana.sh" target="_blank" rel="noopener">Ruido sounds</a></li></ul></div>
@@ -1457,7 +1515,7 @@ const footer=()=>`<footer class="foot"><div class="wrap">
 
 /* ---------- component page: a workbench ---------- */
 const VP={desktop:['Desktop','100%'],tablet:['Tablet','820px'],phone:['Phone','390px']};
-let vp=store.get('vp','desktop');if(!VP[vp])vp='desktop';
+const vp='desktop';   // components are built for desktop
 let tab='preview';
 function detail(c){
   const i=C.indexOf(c),prev=C[i-1],next=C[i+1];
@@ -1473,7 +1531,6 @@ function detail(c){
     <h1>${esc(c.name)}</h1>
     <p class="sum">${esc(c.sum)}</p>
     <div class="fld"><span>Accent</span>${swatches()}</div>
-    <div class="fld" id="vpFld"><span>Width</span>${seg('lt','Preview width',Object.entries(VP).map(([k,[l]])=>[k,l]),vp,'data-vp')}</div>
     <div class="fld"><span>Format</span>${seg('lt','Code format',[['html','HTML'],['react','React']],lang,'data-lang')}</div>
     <div class="grow"></div>
     <button class="btn dk copy" id="copyTop">${ic('copy')}<span id="copyLbl"></span></button>
@@ -1481,16 +1538,13 @@ function detail(c){
   </aside>
 </section>
 <section class="det">
-  <div>
-    <div class="blk"><h2>Behaviour</h2><ol class="beh">${c.beh.map(b=>`<li>${esc(b)}</li>`).join('')}</ol></div>
-  </div>
-  <div>
-    <div class="blk"><h2>Try it</h2><ul class="keys">${c.try.map(([k,t])=>`<li><span class="kc">${k?`<kbd class="kbd">${esc(k)}</kbd>`:'<span class="dash" aria-hidden="true">–</span>'}</span>${esc(t)}</li>`).join('')}</ul></div>
-    <div class="blk"><h2>Details</h2><dl class="spec"><dt>Formats</dt><dd>HTML · React</dd><dt>Size</dt><dd class="num" id="mSize">…</dd><dt>Dependencies</dt><dd>None</dd><dt>Feels like</dt><dd>${esc(c.like)}</dd></dl></div>
-    <div class="blk"><h2>Use it</h2><ol class="steps"><li>Pick an accent, choose HTML or React, and copy. The accent is already set in the code.</li><li>Drop the file into your project, or move its styles and script into yours.</li><li>Swap the sample data for your own. Change <code class="c">--accent</code> any time.</li></ol></div>
-  </div>
+  ${GUIDE[c.id]?`<div class="guide" aria-label="Quick guide"><div><h2>Use it when</h2><p>${esc(GUIDE[c.id][0])}</p></div><div><h2>Where it fits</h2><p>${esc(GUIDE[c.id][1])}</p></div><div><h2>Skip it for</h2><p>${esc(GUIDE[c.id][2])}</p></div></div>`:''}
+  <div class="blk"><h2>Behaviour</h2><ol class="beh">${c.beh.map(b=>`<li>${esc(b)}</li>`).join('')}</ol></div>
+  <div class="blk"><h2>Try it</h2><ul class="keys">${c.try.map(([k,t])=>`<li><span class="kc">${k?`<kbd class="kbd">${esc(k)}</kbd>`:'<span class="dash" aria-hidden="true">–</span>'}</span>${esc(t)}</li>`).join('')}</ul></div>
+  <div class="blk"><h2>Details</h2><dl class="spec"><dt>Formats</dt><dd>HTML · React</dd><dt>Built for</dt><dd>Desktop</dd><dt>Size</dt><dd class="num" id="mSize">…</dd><dt>Dependencies</dt><dd>None</dd><dt>Feels like</dt><dd>${esc(c.like)}</dd></dl></div>
+  <div class="blk"><h2>Use it</h2><ol class="steps"><li>Pick an accent, choose HTML or React, and copy. The accent is already set in the code.</li><li>Drop the file into your project, or move its styles and script into yours.</li><li>Swap the sample data for your own. Change <code class="c">--accent</code> any time.</li></ol></div>
 </section>
-<nav class="pn" aria-label="More components">${prev?`<a href="#${prev.id}"><small>Previous</small><b>${esc(prev.name)}</b></a>`:''}${next?`<a class="nx" href="#${next.id}"><small>Next</small><b>${esc(next.name)}</b></a>`:''}</nav>
+<nav class="pn" aria-label="More components">${[[prev,'Previous','←'],[next,'Next','→']].map(([x,l,k])=>x?`<a href="#${x.id}" class="${l==='Next'?'nx':'pv0'}"><span class="th dark" aria-hidden="true">${M[x.id]||''}</span><span class="tx"><small>${l}</small><b>${esc(x.name)}</b><em>${esc(x.line)}</em></span><kbd class="kbd" aria-hidden="true">${k}</kbd></a>`:'<span></span>').join('')}</nav>
 </div>`;
 }
 function pane(c){
@@ -1532,9 +1586,12 @@ function usage(){
 /* ---------- changelog: add one entry at the top for every component or major site change ---------- */
 /* kind: 'new' (components added), 'gone' (components removed), 'site' (a change to the website itself) */
 const LOG=[
- {date:'2026-12-19',kinds:['site'],title:'Sparks and sounds',
-  body:'Moving the pointer over the home page headline leaves a trail of small glints in the accent colour, gone within a second. A speaker button in the top bar turns on quiet interface sounds for the site.',
-  points:['Sounds are off until you turn them on, and the components themselves stay silent.','Sounds come from Ruido and are made live in the browser, with no audio files.']},
+ {date:'2026-12-19',kinds:['site'],title:'Cleaner top bar and component pages',
+  body:'The top bar is now just the wordmark and search. Every component page opens with a quick guide on when to use it, where it fits and when to skip it, and the rest of the page reads as one left-aligned column.',
+  points:['Previews are desktop only, since that is what the components are built for.','Previous and Next show a small preview of each component; ← and → move between them.','The home page light now drifts gently with the pointer, and a quieter one sits behind the footer.']},
+ {date:'2026-12-19',kinds:['site'],title:'Quiet interface sounds',
+  body:'The site now answers clicks with soft, quiet sounds: a tap for buttons, a pick for choices, open and close for menus, and a brighter note when code is copied. The components themselves stay silent.',
+  points:['Sounds come from Ruido and are made live in the browser, with no audio files.']},
  {date:'2026-12-19',kinds:['site'],title:'A quieter home page and a new footer',
   body:'A slow light now moves behind the home page headline and takes the colour of the accent you pick. The footer lists what the site is built with and how the components are licensed.',
   points:['Components are released under the MIT License.']},
@@ -1592,19 +1649,20 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-lf]');if(!
 
 
 /* ---------- hero light: WebGL field, accent-tinted, follows the pointer a little ---------- */
-const Glow=(()=>{let gl,cv,prog,u={},raf=0,host=null,t0=0,last=0,col=[1,1,1],to=[1,1,1],mx=.5,my=.4,tx=.5,ty=.4,vis=true,io=null;
+const mkGlow=(K,follow)=>(()=>{let gl,cv,prog,u={},raf=0,host=null,t0=0,last=0,col=[1,1,1],to=[1,1,1],mx=.5,my=.4,tx=.5,ty=.4,vis=true,io=null;
   const FS=`precision mediump float;uniform vec2 r;uniform float t;uniform vec3 c;uniform vec2 m;
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*n(p);p*=2.02;a*=.5;}return v;}
-void main(){vec2 uv=gl_FragCoord.xy/r;vec2 p=uv*vec2(r.x/r.y,1.)*1.6;float s=t*.035;
+uniform float K;
+void main(){vec2 uv=gl_FragCoord.xy/r;vec2 p=(uv+(m-.5)*.12)*vec2(r.x/r.y,1.)*1.6;float s=t*.035;
 vec2 q=vec2(fbm(p+vec2(0.,s)),fbm(p+vec2(5.2,1.3)-s));float f=fbm(p+2.2*q+vec2(1.7,9.2)+s*.6);
 vec2 d=uv-m;float pm=exp(-dot(d*vec2(r.x/r.y,1.),d*vec2(r.x/r.y,1.))*3.5);
-float band=smoothstep(.3,.95,f)+pm*.45;
+float band=smoothstep(.3,.95,f)+pm*.3;
 float a=clamp(band*.24+q.x*.05,0.,.34);
 float g=(h(gl_FragCoord.xy+fract(t))-.5)*.02;
 float l=dot(c,vec3(.299,.587,.114));vec3 k=clamp(mix(vec3(l),c,2.2),0.,1.);
-gl_FragColor=vec4(k*(a+g),a+g);}`;
+a=(a+g)*K;gl_FragColor=vec4(k*a,a);}`;
   const VS='attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
   const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
   function mk(){cv=document.createElement('canvas');gl=cv.getContext('webgl',{antialias:false,alpha:true,premultipliedAlpha:true,powerPreference:'low-power'});if(!gl)return false;
@@ -1613,13 +1671,13 @@ gl_FragColor=vec4(k*(a+g),a+g);}`;
     prog=gl.createProgram();gl.attachShader(prog,v);gl.attachShader(prog,f);gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))return false;gl.useProgram(prog);
     const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
     const a=gl.getAttribLocation(prog,'a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
-    for(const k of ['r','t','c','m'])u[k]=gl.getUniformLocation(prog,k);
+    for(const k of ['r','t','c','m','K'])u[k]=gl.getUniformLocation(prog,k);
     cv.addEventListener('webglcontextlost',e=>{e.preventDefault();stop();});return true;}
   function size(){if(!cv||!host)return;const s=.5,w=Math.max(1,Math.round(host.clientWidth*s)),h=Math.max(1,Math.round(host.clientHeight*s));if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;gl.viewport(0,0,w,h);}}
   const still=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
   function frame(now){raf=requestAnimationFrame(frame);if(now-last<33)return;last=now;
     for(let i=0;i<3;i++)col[i]+=(to[i]-col[i])*.08;mx+=(tx-mx)*.04;my+=(ty-my)*.04;
-    gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.uniform2f(u.r,cv.width,cv.height);gl.uniform1f(u.t,(now-t0)/1000);gl.uniform3f(u.c,...col);gl.uniform2f(u.m,mx,1-my);gl.drawArrays(gl.TRIANGLES,0,3);}
+    gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.uniform2f(u.r,cv.width,cv.height);gl.uniform1f(u.t,(now-t0)/1000);gl.uniform3f(u.c,...col);gl.uniform2f(u.m,mx,1-my);gl.uniform1f(u.K,K);gl.drawArrays(gl.TRIANGLES,0,3);}
   function play(){cancelAnimationFrame(raf);if(!gl||!vis||document.hidden)return;if(still()){col=to.slice();frame(performance.now()+1e4);cancelAnimationFrame(raf);return;}raf=requestAnimationFrame(frame);}
   function stop(){cancelAnimationFrame(raf);raf=0;}
   function mount(el){host=el;if(!host)return stop();to=hex(theme);col=to.slice();
@@ -1627,53 +1685,22 @@ gl_FragColor=vec4(k*(a+g),a+g);}`;
     host.append(cv);size();t0=performance.now()-2e4;io?.disconnect();io=new IntersectionObserver(([e])=>{vis=e.isIntersecting;vis?play():stop();});io.observe(host);
     requestAnimationFrame(()=>host.setAttribute('data-on',''));play();}
   addEventListener('resize',()=>{size();});
-  addEventListener('pointermove',e=>{if(!host||e.pointerType==='touch')return;const r=host.getBoundingClientRect();tx=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width));ty=Math.min(1,Math.max(0,(e.clientY-r.top)/r.height));},{passive:true});
+  addEventListener('pointermove',e=>{if(!follow||!host||e.pointerType==='touch')return;const r=host.getBoundingClientRect();tx=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width));ty=Math.min(1,Math.max(0,(e.clientY-r.top)/r.height));},{passive:true});
   document.addEventListener('visibilitychange',()=>document.hidden?stop():host&&play());
   return {mount,stop,tint:h=>{to=hex(h);if(still()&&gl&&host)play();}};
 })();
+const Glow=mkGlow(1,true),FtGlow=mkGlow(.42,false);
 
-/* ---------- hero sparks: tiny glints born at the pointer, gone in under a second ---------- */
-const Spark=(()=>{let cv,cx,host,raf=0,P=[],px=0,py=0,lx=null,ly=null,inside=false,last=0,idle=0,dpr=1,rgb=[255,255,255];
-  const still=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
-  const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
-  function size(){if(!cv)return;dpr=Math.min(2,devicePixelRatio||1);const r=cv.getBoundingClientRect();cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);}
-  function add(x,y,n){for(let i=0;i<n;i++){if(P.length>220)P.shift();const a=Math.random()*Math.PI*2,s=.15+Math.random()*.55,star=Math.random()<.14;
-    P.push({x:x+(Math.random()-.5)*10,y:y+(Math.random()-.5)*10,vx:Math.cos(a)*s,vy:Math.sin(a)*s-.25,r:star?2.6+Math.random()*1.8:.6+Math.random()*1.3,star,t:0,life:420+Math.random()*420,tw:Math.random()*6});}}
-  function draw(now){const dt=Math.min(40,now-(last||now));last=now;
-    if(inside&&now-idle>70){add(px,py,1);idle=now;}
-    cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,cv.width,cv.height);cx.setTransform(dpr,0,0,dpr,0,0);cx.globalCompositeOperation='lighter';
-    const [r,g,b]=rgb;
-    P=P.filter(p=>{p.t+=dt;if(p.t>=p.life)return false;const k=p.t/p.life;p.x+=p.vx*dt*.06;p.y+=p.vy*dt*.06;p.vx*=.985;p.vy*=.985;
-      const a=(k<.12?k/.12:1-(k-.12)/.88)*(.55+.45*Math.sin(p.tw+p.t*.02)),s=p.r*(1-k*.55);
-      if(p.star){cx.strokeStyle=`rgba(${r},${g},${b},${a*.9})`;cx.lineWidth=.8;cx.beginPath();cx.moveTo(p.x-s*1.6,p.y);cx.lineTo(p.x+s*1.6,p.y);cx.moveTo(p.x,p.y-s*1.6);cx.lineTo(p.x,p.y+s*1.6);cx.stroke();}
-      const gr=cx.createRadialGradient(p.x,p.y,0,p.x,p.y,s*2.4);gr.addColorStop(0,`rgba(255,255,255,${a})`);gr.addColorStop(.35,`rgba(${r},${g},${b},${a*.7})`);gr.addColorStop(1,`rgba(${r},${g},${b},0)`);
-      cx.fillStyle=gr;cx.beginPath();cx.arc(p.x,p.y,s*2.4,0,7);cx.fill();return true;});
-    raf=P.length||inside?requestAnimationFrame(draw):0;if(!raf)last=0;}
-  const kick=()=>{if(!raf)raf=requestAnimationFrame(draw);};
-  function move(e){if(!host||e.pointerType==='touch'||still())return;const r=cv.getBoundingClientRect(),hr=host.getBoundingClientRect();
-    inside=e.clientX>=hr.left&&e.clientX<=hr.right&&e.clientY>=hr.top&&e.clientY<=hr.bottom;if(!inside){lx=null;return;}
-    px=e.clientX-r.left;py=e.clientY-r.top;
-    if(lx==null){add(px,py,4);}else{const d=Math.hypot(px-lx,py-ly),n=Math.min(8,Math.ceil(d/7));for(let i=1;i<=n;i++)add(lx+(px-lx)*i/n,ly+(py-ly)*i/n,1);}
-    lx=px;ly=py;kick();}
-  addEventListener('pointermove',move,{passive:true});
-  document.addEventListener('pointerleave',()=>{inside=false;lx=null;});
-  addEventListener('resize',size);
-  return {mount(c,h){cv=c;host=h;if(!cv){cancelAnimationFrame(raf);raf=0;P=[];return;}cx=cv.getContext('2d');size();rgb=hex(theme);},tint(h){rgb=hex(h);}};
-})();
 
 /* ---------- interface sounds (ruido): off until switched on; the site only, never the components ---------- */
-const Snd=(()=>{let on=false,lib=null,loading=null;const btn=$('#sndBtn');
-  try{on=localStorage.getItem('cmp:sound')==='1'}catch{}
-  const load=()=>loading??=import('./vendor/ruido.js').then(m=>{lib=m;m.setVolume(.55);return m;}).catch(()=>null);
-  function paint(){btn.setAttribute('aria-pressed',on);btn.dataset.tip=on?'Sounds on':'Sounds off';}
-  function play(cue,o){if(!on)return;(lib?Promise.resolve(lib):load()).then(m=>{try{m&&m.play(cue,{emphasis:'subtle',...o})}catch{}});}
-  btn.addEventListener('click',async()=>{on=!on;try{localStorage.setItem('cmp:sound',on?'1':'0')}catch{}paint();const m=await load();if(!m)return;
-    if(on){m.unlock();m.setEnabled(true);m.play('toggle',{emphasis:'normal'});}else m.setEnabled(false);});
-  // a saved "on" still needs one gesture before the browser lets audio start
-  if(on){const wake=()=>{load().then(m=>{if(m&&on){m.unlock();m.setEnabled(true);}});};addEventListener('pointerdown',wake,{once:true,capture:true});addEventListener('keydown',wake,{once:true,capture:true});}
-  paint();
+const Snd=(()=>{let lib=null,loading=null,awake=false;
+  const load=()=>loading??=import('./vendor/ruido.js').then(m=>{lib=m;m.setVolume(.32);return m;}).catch(()=>null);
+  // browsers only allow audio after a gesture, so the first press anywhere wakes it
+  const wake=()=>{if(awake)return;awake=true;load().then(m=>{if(m){m.unlock();m.setEnabled(true);}});};
+  addEventListener('pointerdown',wake,{capture:true,once:true});addEventListener('keydown',wake,{capture:true,once:true});
+  function play(cue,o){if(!awake)return;(lib?Promise.resolve(lib):load()).then(m=>{try{m&&m.play(cue,{emphasis:'subtle',...o})}catch{}});}
   // which sound goes with which control
-  document.addEventListener('click',e=>{if(!on)return;const t=e.target.closest('button,a,[role=option],[role=radio]');if(!t||t===btn)return;
+  document.addEventListener('click',e=>{const t=e.target.closest('button,a,[role=option],[role=radio]');if(!t)return;
     if(t.matches('#copyTop,#needBtn,#findBtn,[data-find]'))return;            // these play their own
     if(t.matches('[data-th],.seg button,[data-file],#needList .nop'))return play('select');
     if(t.matches('[data-qa]'))return play(t.getAttribute('aria-expanded')==='true'?'open':'close');
@@ -1699,14 +1726,11 @@ function route(){
   document.documentElement.style.overflow='';
   const v=$('#view');
   v.innerHTML=(c?detail(c):r==='usage'?usage():r==='components'?all():r==='changelog'?changelog():home())+footer();
-  $('#usageLnk').toggleAttribute('aria-current',r==='usage');
-  $('#allLnk').toggleAttribute('aria-current',r==='components');
-  $('#logLnk').toggleAttribute('aria-current',r==='changelog');
   document.title=c?`${c.name} · Components`:r==='usage'?'How to use · Components':r==='components'?'All components · Components':r==='changelog'?'Changelog · Components':'Components';
   if(c){rfile=0;pane(c);fillMeta(c);track('Open component',{component:c.id});}else io?.disconnect();
   if(isList(r))playCards();
   r===''?Glow.mount($('#glow')):Glow.stop();
-  Spark.mount(r===''?$('#spark'):null,r===''?$('#view .hero'):null);
+  FtGlow.mount($('#ftGlow'));
   requestAnimationFrame(knobs);
   // back/forward (or reload) to a list: return to where they were; a fresh click: start at the top
   const y=(histNav||prev==null)&&isList(r)?POS[r]||0:0;
@@ -1721,7 +1745,7 @@ addEventListener('hashchange',route);
 function setTheme(h){
   theme=h;store.set('theme',h);
   document.documentElement.style.setProperty('--accent',h);
-  Glow.tint(h);Spark.tint(h);
+  Glow.tint(h);FtGlow.tint(h);
   for(const b of document.querySelectorAll('[data-th]'))b.setAttribute('aria-checked',b.dataset.th===h);
   $('#ifr')?.contentWindow?.postMessage({libAccent:[h,ON]},'*');
   if(tab==='code'&&byId[cur])pane(byId[cur]);
@@ -1741,7 +1765,7 @@ async function copyCode(){
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-back],[data-tab],[data-vp],[data-th],[data-lang],[data-file],#reload,#copyTop,#findBtn,[data-find],[data-go]');if(!t)return;
   const c=byId[cur];
-  if(t.dataset.tab){if(tab!==t.dataset.tab){tab=t.dataset.tab;check('[data-tab]','aria-checked',tab);$('#vpFld').hidden=tab==='code';pane(c);}return;}
+  if(t.dataset.tab){if(tab!==t.dataset.tab){tab=t.dataset.tab;check('[data-tab]','aria-checked',tab);pane(c);}return;}
   if(t.dataset.lang){lang=t.dataset.lang;store.set('lang',lang);rfile=0;check('[data-lang]','aria-checked',lang);if(tab==='code')pane(c);else copyLabel();return;}
   if(t.dataset.file!=null){rfile=+t.dataset.file;pane(c);return;}
   if(t.dataset.th){setTheme(t.dataset.th);return;}
@@ -1785,6 +1809,7 @@ document.addEventListener('keydown',e=>{
     if(typing)return;
     if(e.key==='/'){e.preventDefault();openK(true);}
     if(e.key==='Escape'&&byId[cur])goBack();
+    if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&byId[cur]&&!mod&&!e.altKey&&!e.shiftKey&&!e.target.closest?.('[role=radiogroup],[role=tablist],pre,.seg')){const i=C.indexOf(byId[cur]),x=C[i+(e.key==='ArrowRight'?1:-1)];if(x){e.preventDefault();location.hash=x.id;}}
     return;
   }
   if(e.key==='Escape'){e.preventDefault();closeK(true);return;}

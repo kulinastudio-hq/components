@@ -124,7 +124,7 @@ def check(f):
     if not f.endswith('.css') and f.startswith('c/'):
         for need,msg in [('text-wrap:balance','headings need text-wrap:balance'),('::selection','missing ::selection colour'),('tap-highlight','missing -webkit-tap-highlight-color'),(':focus-visible','missing :focus-visible ring')]:
             if need not in css: p.append(msg)
-    if f=='index.html': p+=check_need(t)
+    if f=='index.html': p+=check_need(t)+check_guide(t)
     if f.startswith('c/') and re.search(r'height:(1[89]|2\d|3\d|4[0-3])px[^}]*cursor:pointer',css) and 'pointer:coarse' not in css: p.append('small controls without a touch hit area (--fix)')
     return p
 def check_need(t):
@@ -138,6 +138,13 @@ def check_need(t):
     for x in sorted(named-set(ids)-keys):
         p.append(f'NEED names "{x}", which is not a component in C')
     return p
+def check_guide(t):
+    # every component needs a quick guide entry (when to use, where it fits, when to skip it)
+    ids=re.findall(r"\{id:'([^']+)',cat:",t)
+    m=re.search(r'const GUIDE=\{(.*?)\n\};',t,re.S)
+    if not m: return ['no GUIDE for the quick guide on component pages']
+    have=set(re.findall(r"\n '([a-z0-9-]+)':\[",m.group(1)))
+    return [f'component "{i}" has no quick guide (add it to GUIDE: when to use, where it fits, when to skip it)' for i in ids if i not in have]
 def main():
     fix='--fix' in sys.argv
     files=sorted(glob.glob('c/*.html'))+['index.html']+sorted(glob.glob('r/*/*.css'))
