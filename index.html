@@ -823,6 +823,17 @@ pre code{font:inherit;white-space:pre;padding-right:24px}
 .steps li{position:relative;padding-left:36px;color:var(--muted)}
 .steps li::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:0;width:24px;height:24px;border-radius:50%;background:var(--fill);display:grid;place-items:center;font-size:12px;font-weight:500;color:var(--ink)}
 code.c{font:14px var(--mono);padding:1px 6px;border-radius:6px;background:var(--fill);color:var(--ink)}
+/* install: one command, or one prompt for any agent */
+.inst{display:grid;gap:8px}
+.cmd{display:flex;align-items:center;gap:8px;padding:12px 8px 12px 18px;border-radius:20px;background:var(--card);box-shadow:inset 0 0 0 1px var(--ring)}
+.cmd .tx{flex:1;min-width:0}
+.cmd small{display:block;margin-bottom:4px;font-size:12px;line-height:16px;color:var(--faint)}
+.cmd code{display:block;font:14px/20px var(--mono);color:var(--ink);white-space:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent);padding-right:24px}
+.cmd code::-webkit-scrollbar{display:none}
+.cmd .cp{flex:none}
+.cmd .cp[data-copied]{color:var(--green)}
+.cmd .cp[data-copied] .i{animation:copied .2s var(--out)}
+.note{margin:12px 0 0;font-size:14px;line-height:22px;color:var(--muted);text-wrap:pretty}
 .pn{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:72px}
 .pn a{display:flex;align-items:center;gap:16px;padding:8px 16px 8px 8px;border-radius:24px;background:var(--card);box-shadow:inset 0 0 0 1px var(--ring);transition:background-color .2s ease,box-shadow .2s ease}
 .pn .th{position:relative;flex:none;width:128px;height:88px;border-radius:16px;background:var(--canvas);box-shadow:inset 0 0 0 1px var(--ring);overflow:hidden}
@@ -1636,6 +1647,15 @@ const footer=()=>`<footer class="foot"><div class="glow ft" id="ftGlow" aria-hid
 const VP={desktop:['Desktop','100%'],tablet:['Tablet','820px'],phone:['Phone','390px']};
 const vp='desktop';   // components are built for desktop
 let tab='preview';
+/* components published to the install registry (r/<id>.json, built by tools/build-registry.py) */
+const REG=new Set(['upload-queue']);
+const SITE='https://ineedto.live';
+function install(c){
+  if(!REG.has(c.id)||!c.react)return '';
+  const u=`${SITE}/r/${c.id}.json`,files=c.react.filter(([n])=>n!=='Example.tsx').map(([n])=>n);
+  const rows=[['shadcn CLI',`npx shadcn@latest add ${u}`,'cli'],['Any AI agent',`Add the ineedto ${c.name.toLowerCase()} to my React project from ${u}`,'ai']];
+  return `<div class="blk" id="install"><h2>Install</h2><div class="inst">${rows.map(([l,t,k])=>`<div class="cmd"><div class="tx"><small>${l}</small><code>${esc(t)}</code></div><button class="ic cp" data-cmd="${k}" data-text="${esc(t)}" aria-label="Copy the ${l} ${k==='ai'?'prompt':'command'}" data-tip="Copy">${ic('copy')}</button></div>`).join('')}</div><p class="note">Adds ${files.map(f=>`<code class="c">${esc(f)}</code>`).join(' and ')} to <code class="c">components/ineedto/${c.id}</code>. Needs React 18 or newer and nothing else. Pass <code class="c">accent</code> to change the colour.</p></div>`;
+}
 function detail(c){
   const i=C.indexOf(c),prev=C[i-1],next=C[i+1];
   return `<div class="wrap">
@@ -1653,11 +1673,12 @@ function detail(c){
     <div class="fld"><span>Format</span>${seg('lt','Code format',[['html','HTML'],['react','React']],lang,'data-lang')}</div>
     <div class="grow"></div>
     <button class="btn dk copy" id="copyTop">${ic('copy')}<span id="copyLbl"></span></button>
-    <div class="sub"><a href="c/${c.id}.html" target="_blank" rel="noopener">${ic('out')}Open full page</a></div>
+    <div class="sub">${REG.has(c.id)?`<button data-jump="install">${ic('code')}Install</button>`:''}<a href="c/${c.id}.html" target="_blank" rel="noopener">${ic('out')}Open full page</a></div>
   </aside>
 </section>
 <section class="det">
   ${GUIDE[c.id]?`<div class="guide" aria-label="Quick guide"><div><h2>Use it when</h2><p>${esc(GUIDE[c.id][0])}</p></div><div><h2>Where it fits</h2><p>${esc(GUIDE[c.id][1])}</p></div><div><h2>Skip it for</h2><p>${esc(GUIDE[c.id][2])}</p></div></div>`:''}
+  ${install(c)}
   <div class="blk"><h2>Behaviour</h2><ol class="beh">${c.beh.map(b=>`<li>${esc(b)}</li>`).join('')}</ol></div>
   <div class="blk"><h2>Try it</h2><ul class="keys">${c.try.map(([k,t])=>`<li><span class="kc">${k?`<kbd class="kbd">${esc(k)}</kbd>`:'<span class="dash" aria-hidden="true">–</span>'}</span>${esc(t)}</li>`).join('')}</ul></div>
   <div class="blk"><h2>Details</h2><dl class="spec"><dt>Formats</dt><dd>HTML · React</dd><dt>Built for</dt><dd>Desktop</dd><dt>Size</dt><dd class="num" id="mSize">…</dd><dt>Dependencies</dt><dd>None</dd><dt>Feels like</dt><dd>${esc(c.like)}</dd></dl></div>
@@ -1705,6 +1726,8 @@ function usage(){
 /* ---------- changelog: add one entry at the top for every component or major site change ---------- */
 /* kind: 'new' (components added), 'gone' (components removed), 'site' (a change to the website itself) */
 const LOG=[
+ {date:'2026-12-19',kinds:['site'],title:'Install with one command',
+  body:'Upload queue can now be installed straight into a React project, with one shadcn command or one sentence to any AI agent. Install sits on the component page, above Behaviour. More components follow once this one has been tried.'},
  {date:'2026-12-19',kinds:['site'],title:'Why ineedto, on the home page',
   body:'A short section under the first four components says what sets the library apart: you start from what your user is doing, every component ships its loading, empty and error states, and the code is yours to copy under MIT.'},
  {date:'2026-12-19',kinds:['site','components'],title:'Real icons, logos and QR codes',
@@ -1828,7 +1851,7 @@ const Snd=(()=>{let lib=null,loading=null,awake=false;
   function play(cue,o){if(!awake)return;(lib?Promise.resolve(lib):load()).then(m=>{try{m&&m.play(cue,{emphasis:'subtle',...o})}catch{}});}
   // which sound goes with which control
   document.addEventListener('click',e=>{const t=e.target.closest('button,a,[role=option],[role=radio]');if(!t)return;
-    if(t.matches('#copyTop,#needBtn,#findBtn,[data-find]'))return;            // these play their own
+    if(t.matches('#copyTop,#needBtn,#findBtn,[data-find],[data-cmd]'))return;            // these play their own
     if(t.matches('[data-th],.seg button,[data-file],#needList .nop'))return play('select');
     if(t.matches('[data-qa]'))return play(t.getAttribute('aria-expanded')==='true'?'open':'close');
     play('tap');},true);
@@ -1884,6 +1907,13 @@ function track(name,data){try{window.va&&window.va('event',{name,data})}catch{}}
 /* copy: the button itself confirms, on the click, before the clipboard answers; a refusal reverts it and says why */
 let copyT;
 function copyReset(){clearTimeout(copyT);const b=$('#copyTop');if(!b)return;delete b.dataset.copied;b.innerHTML=ic('copy')+'<span id="copyLbl"></span>';copyLabel();}
+/* install commands confirm in place too */
+async function copyCmd(b){
+  const lbl=b.getAttribute('aria-label'),done=()=>{delete b.dataset.copied;b.innerHTML=ic('copy');b.setAttribute('aria-label',lbl);};
+  clearTimeout(b._t);b.dataset.copied='';b.innerHTML=ic('check');b.setAttribute('aria-label','Copied');b._t=setTimeout(done,1500);
+  try{await navigator.clipboard.writeText(b.dataset.text);Snd.play('success',{emphasis:'normal'});track('Copy install',{component:cur,via:b.dataset.cmd});}
+  catch{clearTimeout(b._t);done();toast('Copy is blocked here. Select the text instead.');}
+}
 async function copyCode(){
   const c=byId[cur];if(!c)return;const b=$('#copyTop');
   clearTimeout(copyT);b.dataset.copied='';b.innerHTML=ic('check')+'<span>Copied</span>';copyT=setTimeout(copyReset,1500);
@@ -1891,7 +1921,9 @@ async function copyCode(){
   catch{copyReset();if(tab!=='code'){tab='code';check('[data-tab]','aria-checked','code');pane(c);}toast('Copy is blocked here. Select the code instead.');}
 }
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-back],[data-tab],[data-vp],[data-th],[data-lang],[data-file],#reload,#copyTop,#findBtn,[data-find],[data-go]');if(!t)return;
+  const t=e.target.closest('[data-back],[data-tab],[data-vp],[data-th],[data-lang],[data-file],#reload,#copyTop,#findBtn,[data-find],[data-go],[data-cmd],[data-jump]');if(!t)return;
+  if(t.dataset.cmd){copyCmd(t);return;}
+  if(t.dataset.jump){const el=document.getElementById(t.dataset.jump);el&&el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'});return;}
   const c=byId[cur];
   if(t.dataset.tab){if(tab!==t.dataset.tab){tab=t.dataset.tab;check('[data-tab]','aria-checked',tab);pane(c);}return;}
   if(t.dataset.lang){lang=t.dataset.lang;store.set('lang',lang);rfile=0;check('[data-lang]','aria-checked',lang);if(tab==='code')pane(c);else copyLabel();return;}

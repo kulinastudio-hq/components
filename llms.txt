@@ -1,0 +1,16 @@
+# ineedto
+
+> Free, MIT-licensed product components in plain HTML and React, with loading, empty and error states, keyboard support and motion already done. Each React component is one .tsx file and one scoped .css file. Needs React 18 or newer and nothing else.
+
+## Install
+
+- Index of every installable component: https://ineedto.live/registry.json
+- One component: https://ineedto.live/r/<name>.json (shadcn registry item; each file has a `target` path and its full `content`)
+- With shadcn: `npx shadcn@latest add https://ineedto.live/r/<name>.json`
+- Without shadcn: fetch the JSON and write each file's `content` to its `target`, keeping the .tsx and .css side by side
+- Agent skill: `npx skills add kulinastudio-hq/components`
+
+## Docs
+
+- [Components](https://ineedto.live/#components): every component, with a live preview and a quick guide on when to use it
+- [How to use](https://ineedto.live/#usage): HTML and React setup and accent colours

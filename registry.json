@@ -1,0 +1,25 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "ineedto",
+  "homepage": "https://ineedto.live",
+  "items": [
+    {
+      "name": "upload-queue",
+      "type": "registry:component",
+      "title": "Upload queue",
+      "description": "One row per file, with its own progress, retry and reason.",
+      "files": [
+        {
+          "path": "r/upload-queue/UploadQueue.tsx",
+          "type": "registry:component",
+          "target": "components/ineedto/upload-queue/UploadQueue.tsx"
+        },
+        {
+          "path": "r/upload-queue/upload-queue.css",
+          "type": "registry:component",
+          "target": "components/ineedto/upload-queue/upload-queue.css"
+        }
+      ]
+    }
+  ]
+}
