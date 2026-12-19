@@ -124,7 +124,19 @@ def check(f):
     if not f.endswith('.css') and f.startswith('c/'):
         for need,msg in [('text-wrap:balance','headings need text-wrap:balance'),('::selection','missing ::selection colour'),('tap-highlight','missing -webkit-tap-highlight-color'),(':focus-visible','missing :focus-visible ring')]:
             if need not in css: p.append(msg)
+    if f=='index.html': p+=check_need(t)
     if f.startswith('c/') and re.search(r'height:(1[89]|2\d|3\d|4[0-3])px[^}]*cursor:pointer',css) and 'pointer:coarse' not in css: p.append('small controls without a touch hit area (--fix)')
+    return p
+def check_need(t):
+    # every component must sit under at least one "I need to..." moment, and every moment must name real components
+    ids=re.findall(r"\{id:'([^']+)',cat:",t)
+    m=re.search(r'const NEED=\[(.*?)\n\];',t,re.S)
+    if not m: return ['no NEED list for the "I need to..." filter']
+    named=set(re.findall(r"'([a-z0-9-]+)'",m.group(1)))
+    p=[f'component "{i}" has no "I need to..." moment (add its id to at least one list in NEED)' for i in ids if i not in named]
+    keys={k for k in re.findall(r"\n \['([a-z]+)',",m.group(1))}
+    for x in sorted(named-set(ids)-keys):
+        p.append(f'NEED names "{x}", which is not a component in C')
     return p
 def main():
     fix='--fix' in sys.argv
