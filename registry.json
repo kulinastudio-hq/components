@@ -4,6 +4,114 @@
   "homepage": "https://ineedto.live",
   "items": [
     {
+      "name": "filter-bar",
+      "type": "registry:component",
+      "title": "Filter bar",
+      "description": "Filters that read as sentences, with a live result count.",
+      "files": [
+        {
+          "path": "r/filter-bar/FilterBar.tsx",
+          "type": "registry:component",
+          "target": "components/ineedto/filter-bar/FilterBar.tsx"
+        },
+        {
+          "path": "r/filter-bar/filter-bar.css",
+          "type": "registry:component",
+          "target": "components/ineedto/filter-bar/filter-bar.css"
+        }
+      ]
+    },
+    {
+      "name": "bulk-action-bar",
+      "type": "registry:component",
+      "title": "Bulk action bar",
+      "description": "A floating bar that counts, runs and undoes bulk jobs.",
+      "files": [
+        {
+          "path": "r/bulk-action-bar/BulkActionBar.tsx",
+          "type": "registry:component",
+          "target": "components/ineedto/bulk-action-bar/BulkActionBar.tsx"
+        },
+        {
+          "path": "r/bulk-action-bar/bulk-action-bar.css",
+          "type": "registry:component",
+          "target": "components/ineedto/bulk-action-bar/bulk-action-bar.css"
+        }
+      ]
+    },
+    {
+      "name": "date-range-picker",
+      "type": "registry:component",
+      "title": "Date range picker",
+      "description": "Presets, typed ranges and two linked months.",
+      "files": [
+        {
+          "path": "r/date-range-picker/DateRangePicker.tsx",
+          "type": "registry:component",
+          "target": "components/ineedto/date-range-picker/DateRangePicker.tsx"
+        },
+        {
+          "path": "r/date-range-picker/date-range-picker.css",
+          "type": "registry:component",
+          "target": "components/ineedto/date-range-picker/date-range-picker.css"
+        }
+      ]
+    },
+    {
+      "name": "invite-people",
+      "type": "registry:component",
+      "title": "Invite people",
+      "description": "Paste a list of emails and fix every problem in one click.",
+      "files": [
+        {
+          "path": "r/invite-people/InvitePeople.tsx",
+          "type": "registry:component",
+          "target": "components/ineedto/invite-people/InvitePeople.tsx"
+        },
+        {
+          "path": "r/invite-people/invite-people.css",
+          "type": "registry:component",
+          "target": "components/ineedto/invite-people/invite-people.css"
+        }
+      ]
+    },
+    {
+      "name": "notification-inbox",
+      "type": "registry:component",
+      "title": "Notification inbox",
+      "description": "Every notification carries the action it asks for.",
+      "files": [
+        {
+          "path": "r/notification-inbox/NotificationInbox.tsx",
+          "type": "registry:component",
+          "target": "components/ineedto/notification-inbox/NotificationInbox.tsx"
+        },
+        {
+          "path": "r/notification-inbox/notification-inbox.css",
+          "type": "registry:component",
+          "target": "components/ineedto/notification-inbox/notification-inbox.css"
+        }
+      ]
+    },
+    {
+      "name": "delete-confirm",
+      "type": "registry:component",
+      "title": "Delete confirmation",
+      "description": "Says what goes, what stays and whether you can get it back.",
+      "files": [
+        {
+          "path": "r/delete-confirm/DeleteConfirm.tsx",
+          "type": "registry:component",
+          "target": "components/ineedto/delete-confirm/DeleteConfirm.tsx"
+        },
+        {
+          "path": "r/delete-confirm/delete-confirm.css",
+          "type": "registry:component",
+          "target": "components/ineedto/delete-confirm/delete-confirm.css"
+        }
+      ]
+    },
+    {
       "name": "upload-queue",
       "type": "registry:component",
       "title": "Upload queue",
@@ -18,6 +126,780 @@
           "path": "r/upload-queue/upload-queue.css",
           "type": "registry:component",
           "target": "components/ineedto/upload-queue/upload-queue.css"
+        }
+      ]
+    },
+    {
+      "name": "unsaved-changes",
+      "type": "registry:component",
+      "title": "Unsaved changes",
+      "description": "Every edit as old value to new value, before you save.",
+      "files": [
+        {
+          "path": "r/unsaved-changes/UnsavedChanges.tsx",
+          "type": "registry:component",
+          "target": "components/ineedto/unsaved-changes/UnsavedChanges.tsx"
+        },
+        {
+          "path": "r/unsaved-changes/unsaved-changes.css",
+          "type": "registry:component",
+          "target": "components/ineedto/unsaved-changes/unsaved-changes.css"
+        }
+      ]
+    },
+    {
+      "name": "change-history",
+      "type": "registry:component",
+      "title": "Change history",
+      "description": "Who changed what, and a safe way to put it back.",
+      "files": [
+        {
+          "path": "r/change-history/ChangeHistory.tsx",
+          "type": "registry:component",
+          "target": "components/ineedto/change-history/ChangeHistory.tsx"
+        },
+        {
+          "path": "r/change-history/change-history.css",
+          "type": "registry:component",
+          "target": "components/ineedto/change-history/change-history.css"
+        }
+      ]
+    },
+    {
+      "name": "csv-import",
+      "type": "registry:component",
+      "title": "CSV import review",
+      "description": "Match columns, see what gets skipped, then import.",
+      "files": [
+        {
+          "path": "r/csv-import/CsvImport.tsx",
+          "type": "registry:component",
+          "target": "components/ineedto/csv-import/CsvImport.tsx"
+        },
+        {
+          "path": "r/csv-import/csv-import.css",
+          "type": "registry:component",
+          "target": "components/ineedto/csv-import/csv-import.css"
+        }
+      ]
+    },
+    {
+      "name": "recipient-check",
+      "type": "registry:component",
+      "title": "Recipient check",
+      "description": "Catches look-alike addresses before you send.",
+      "files": [
+        {
+          "path": "r/recipient-check/RecipientCheck.tsx",
+          "type": "registry:component",
+          "target": "components/ineedto/recipient-check/RecipientCheck.tsx"
+        },
+        {
+          "path": "r/recipient-check/recipient-check.css",
+          "type": "registry:component",
+          "target": "components/ineedto/recipient-check/recipient-check.css"
+        }
+      ]
+    },
+    {
+      "name": "network-select",
+      "type": "registry:component",
+      "title": "Network selector",
+      "description": "Fee and time on every network, with the best one marked.",
+      "files": [
+        {
+          "path": "r/network-select/NetworkSelect.tsx",
+          "type": "registry:component",
+          "target": "components/ineedto/network-select/NetworkSelect.tsx"
+        },
+        {
+          "path": "r/network-select/network-select.css",
+          "type": "registry:component",
+          "target": "components/ineedto/network-select/network-select.css"
+        }
+      ]
+    },
+    {
+      "name": "spend-approval",
+      "type": "registry:component",
+      "title": "Spending approval",
+      "description": "Says what an app may spend, in one sentence.",
+      "files": [
+        {
+          "path": "r/spend-approval/SpendApproval.tsx",
+          "type": "registry:component",
+          "target": "components/ineedto/spend-approval/SpendApproval.tsx"
+        },
+        {
+          "path": "r/spend-approval/spend-approval.css",
+          "type": "registry:component",
+          "target": "components/ineedto/spend-approval/spend-approval.css"
+        }
+      ]
+    },
+    {
+      "name": "swap-review",
+      "type": "registry:component",
+      "title": "Transaction review",
+      "description": "What you pay, what you get and where the rest goes.",
+      "files": [
+        {
+          "path": "r/swap-review/SwapReview.tsx",
+          "type": "registry:component",
+          "target": "components/ineedto/swap-review/SwapReview.tsx"
+        },
+        {
+          "path": "r/swap-review/swap-review.css",
+          "type": "registry:component",
+          "target": "components/ineedto/swap-review/swap-review.css"
+        }
+      ]
+    },
+    {
+      "name": "tx-status",
+      "type": "registry:component",
+      "title": "Transaction status",
+      "description": "Follows a transfer block by block until it lands.",
+      "files": [
+        {
+          "path": "r/tx-status/TxStatus.tsx",
+          "type": "registry:component",
+          "target": "components/ineedto/tx-status/TxStatus.tsx"
+        },
+        {
+          "path": "r/tx-status/tx-status.css",
+          "type": "registry:component",
+          "target": "components/ineedto/tx-status/tx-status.css"
+        }
+      ]
+    },
+    {
+      "name": "signature-request",
+      "type": "registry:component",
+      "title": "Signature request",
+      "description": "Says what a signature does before anyone signs it.",
+      "files": [
+        {
+          "path": "r/signature-request/SignatureRequest.tsx",
+          "type": "registry:component",
+          "target": "components/ineedto/signature-request/SignatureRequest.tsx"
+        },
+        {
+          "path": "r/signature-request/signature-request.css",
+          "type": "registry:component",
+          "target": "components/ineedto/signature-request/signature-request.css"
+        }
+      ]
+    },
+    {
+      "name": "approvals",
+      "type": "registry:component",
+      "title": "Approvals manager",
+      "description": "Every app that can spend your tokens, and one tap to revoke.",
+      "files": [
+        {
+          "path": "r/approvals/ApprovalsManager.tsx",
+          "type": "registry:component",
+          "target": "components/ineedto/approvals/ApprovalsManager.tsx"
+        },
+        {
+          "path": "r/approvals/approvals.css",
+          "type": "registry:component",
+          "target": "components/ineedto/approvals/approvals.css"
+        }
+      ]
+    },
+    {
+      "name": "connect-wallet",
+      "type": "registry:component",
+      "title": "Connect wallet",
+      "description": "Detected wallets first, and a way forward from every failure.",
+      "files": [
+        {
+          "path": "r/connect-wallet/ConnectWallet.tsx",
+          "type": "registry:component",
+          "target": "components/ineedto/connect-wallet/ConnectWallet.tsx"
+        },
+        {
+          "path": "r/connect-wallet/connect-wallet.css",
+          "type": "registry:component",
+          "target": "components/ineedto/connect-wallet/connect-wallet.css"
+        }
+      ]
+    },
+    {
+      "name": "receive",
+      "type": "registry:component",
+      "title": "Receive",
+      "description": "Your address as a code and in groups, with its network beside it.",
+      "files": [
+        {
+          "path": "r/receive/Receive.tsx",
+          "type": "registry:component",
+          "target": "components/ineedto/receive/Receive.tsx"
+        },
+        {
+          "path": "r/receive/receive.css",
+          "type": "registry:component",
+          "target": "components/ineedto/receive/receive.css"
+        }
+      ]
+    },
+    {
+      "name": "bridge",
+      "type": "registry:component",
+      "title": "Bridge",
+      "description": "Routes compared by what you get, then followed until it lands.",
+      "files": [
+        {
+          "path": "r/bridge/BridgeRoutes.tsx",
+          "type": "registry:component",
+          "target": "components/ineedto/bridge/BridgeRoutes.tsx"
+        },
+        {
+          "path": "r/bridge/bridge.css",
+          "type": "registry:component",
+          "target": "components/ineedto/bridge/bridge.css"
+        }
+      ]
+    },
+    {
+      "name": "balance-breakdown",
+      "type": "registry:component",
+      "title": "Balance breakdown",
+      "description": "Splits a balance into available, pending and on hold.",
+      "files": [
+        {
+          "path": "r/balance-breakdown/BalanceBreakdown.tsx",
+          "type": "registry:component",
+          "target": "components/ineedto/balance-breakdown/BalanceBreakdown.tsx"
+        },
+        {
+          "path": "r/balance-breakdown/balance-breakdown.css",
+          "type": "registry:component",
+          "target": "components/ineedto/balance-breakdown/balance-breakdown.css"
+        }
+      ]
+    },
+    {
+      "name": "transactions-table",
+      "type": "registry:component",
+      "title": "Transactions table",
+      "description": "Grouped by day, signed amounts, failed payments struck through.",
+      "files": [
+        {
+          "path": "r/transactions-table/TransactionsTable.tsx",
+          "type": "registry:component",
+          "target": "components/ineedto/transactions-table/TransactionsTable.tsx"
+        },
+        {
+          "path": "r/transactions-table/transactions-table.css",
+          "type": "registry:component",
+          "target": "components/ineedto/transactions-table/transactions-table.css"
+        }
+      ]
+    },
+    {
+      "name": "cashflow-forecast",
+      "type": "registry:component",
+      "title": "Cash-flow forecast",
+      "description": "A balance line that keeps going into the next 14 days.",
+      "files": [
+        {
+          "path": "r/cashflow-forecast/CashflowForecast.tsx",
+          "type": "registry:component",
+          "target": "components/ineedto/cashflow-forecast/CashflowForecast.tsx"
+        },
+        {
+          "path": "r/cashflow-forecast/cashflow-forecast.css",
+          "type": "registry:component",
+          "target": "components/ineedto/cashflow-forecast/cashflow-forecast.css"
+        }
+      ]
+    },
+    {
+      "name": "transfer-review",
+      "type": "registry:component",
+      "title": "Transfer review",
+      "description": "What you send, what they get and every fee up front.",
+      "files": [
+        {
+          "path": "r/transfer-review/TransferReview.tsx",
+          "type": "registry:component",
+          "target": "components/ineedto/transfer-review/TransferReview.tsx"
+        },
+        {
+          "path": "r/transfer-review/transfer-review.css",
+          "type": "registry:component",
+          "target": "components/ineedto/transfer-review/transfer-review.css"
+        }
+      ]
+    },
+    {
+      "name": "payment-approval",
+      "type": "registry:component",
+      "title": "Payment approval",
+      "description": "Who asked, who approved, and what happens next.",
+      "files": [
+        {
+          "path": "r/payment-approval/PaymentApproval.tsx",
+          "type": "registry:component",
+          "target": "components/ineedto/payment-approval/PaymentApproval.tsx"
+        },
+        {
+          "path": "r/payment-approval/payment-approval.css",
+          "type": "registry:component",
+          "target": "components/ineedto/payment-approval/payment-approval.css"
+        }
+      ]
+    },
+    {
+      "name": "vendor-bank-change",
+      "type": "registry:component",
+      "title": "Bank detail change",
+      "description": "Checks a vendor’s new bank account before anything is paid to it.",
+      "files": [
+        {
+          "path": "r/vendor-bank-change/BankDetailChange.tsx",
+          "type": "registry:component",
+          "target": "components/ineedto/vendor-bank-change/BankDetailChange.tsx"
+        },
+        {
+          "path": "r/vendor-bank-change/vendor-bank-change.css",
+          "type": "registry:component",
+          "target": "components/ineedto/vendor-bank-change/vendor-bank-change.css"
+        }
+      ]
+    },
+    {
+      "name": "bill-match",
+      "type": "registry:component",
+      "title": "Bill matching",
+      "description": "A bill checked against the order and what arrived, line by line.",
+      "files": [
+        {
+          "path": "r/bill-match/BillMatch.tsx",
+          "type": "registry:component",
+          "target": "components/ineedto/bill-match/BillMatch.tsx"
+        },
+        {
+          "path": "r/bill-match/bill-match.css",
+          "type": "registry:component",
+          "target": "components/ineedto/bill-match/bill-match.css"
+        }
+      ]
+    },
+    {
+      "name": "bank-reconcile",
+      "type": "registry:component",
+      "title": "Bank reconciliation",
+      "description": "Unmatched bank lines, one at a time, until the month closes.",
+      "files": [
+        {
+          "path": "r/bank-reconcile/BankReconcile.tsx",
+          "type": "registry:component",
+          "target": "components/ineedto/bank-reconcile/BankReconcile.tsx"
+        },
+        {
+          "path": "r/bank-reconcile/bank-reconcile.css",
+          "type": "registry:component",
+          "target": "components/ineedto/bank-reconcile/bank-reconcile.css"
+        }
+      ]
+    },
+    {
+      "name": "approval-rules",
+      "type": "registry:component",
+      "title": "Approval rules",
+      "description": "Who approves which bills, with a preview before you save.",
+      "files": [
+        {
+          "path": "r/approval-rules/ApprovalRules.tsx",
+          "type": "registry:component",
+          "target": "components/ineedto/approval-rules/ApprovalRules.tsx"
+        },
+        {
+          "path": "r/approval-rules/approval-rules.css",
+          "type": "registry:component",
+          "target": "components/ineedto/approval-rules/approval-rules.css"
+        }
+      ]
+    },
+    {
+      "name": "card-controls",
+      "type": "registry:component",
+      "title": "Card spend controls",
+      "description": "Limits on a company card, and what they would have declined.",
+      "files": [
+        {
+          "path": "r/card-controls/CardControls.tsx",
+          "type": "registry:component",
+          "target": "components/ineedto/card-controls/CardControls.tsx"
+        },
+        {
+          "path": "r/card-controls/card-controls.css",
+          "type": "registry:component",
+          "target": "components/ineedto/card-controls/card-controls.css"
+        }
+      ]
+    },
+    {
+      "name": "credits-usage",
+      "type": "registry:component",
+      "title": "Credits and usage",
+      "description": "What is left, where it went and what to do now.",
+      "files": [
+        {
+          "path": "r/credits-usage/CreditsUsage.tsx",
+          "type": "registry:component",
+          "target": "components/ineedto/credits-usage/CreditsUsage.tsx"
+        },
+        {
+          "path": "r/credits-usage/credits-usage.css",
+          "type": "registry:component",
+          "target": "components/ineedto/credits-usage/credits-usage.css"
+        }
+      ]
+    },
+    {
+      "name": "cancel-flow",
+      "type": "registry:component",
+      "title": "Cancel and save",
+      "description": "One honest offer, then a clear way out.",
+      "files": [
+        {
+          "path": "r/cancel-flow/CancelFlow.tsx",
+          "type": "registry:component",
+          "target": "components/ineedto/cancel-flow/CancelFlow.tsx"
+        },
+        {
+          "path": "r/cancel-flow/cancel-flow.css",
+          "type": "registry:component",
+          "target": "components/ineedto/cancel-flow/cancel-flow.css"
+        }
+      ]
+    },
+    {
+      "name": "setup-checklist",
+      "type": "registry:component",
+      "title": "Getting-started checklist",
+      "description": "One open step, its time cost and a reward.",
+      "files": [
+        {
+          "path": "r/setup-checklist/SetupChecklist.tsx",
+          "type": "registry:component",
+          "target": "components/ineedto/setup-checklist/SetupChecklist.tsx"
+        },
+        {
+          "path": "r/setup-checklist/setup-checklist.css",
+          "type": "registry:component",
+          "target": "components/ineedto/setup-checklist/setup-checklist.css"
+        }
+      ]
+    },
+    {
+      "name": "referral-rewards",
+      "type": "registry:component",
+      "title": "Referral rewards",
+      "description": "Your link, who joined and the reward ahead.",
+      "files": [
+        {
+          "path": "r/referral-rewards/ReferralRewards.tsx",
+          "type": "registry:component",
+          "target": "components/ineedto/referral-rewards/ReferralRewards.tsx"
+        },
+        {
+          "path": "r/referral-rewards/referral-rewards.css",
+          "type": "registry:component",
+          "target": "components/ineedto/referral-rewards/referral-rewards.css"
+        }
+      ]
+    },
+    {
+      "name": "streak-goal",
+      "type": "registry:component",
+      "title": "Streak and daily goal",
+      "description": "This week, your freezes and the next reward.",
+      "files": [
+        {
+          "path": "r/streak-goal/StreakGoal.tsx",
+          "type": "registry:component",
+          "target": "components/ineedto/streak-goal/StreakGoal.tsx"
+        },
+        {
+          "path": "r/streak-goal/streak-goal.css",
+          "type": "registry:component",
+          "target": "components/ineedto/streak-goal/streak-goal.css"
+        }
+      ]
+    },
+    {
+      "name": "generation-queue",
+      "type": "registry:component",
+      "title": "Generation queue",
+      "description": "Each AI job in line, its progress and where the credits went.",
+      "files": [
+        {
+          "path": "r/generation-queue/GenerationQueue.tsx",
+          "type": "registry:component",
+          "target": "components/ineedto/generation-queue/GenerationQueue.tsx"
+        },
+        {
+          "path": "r/generation-queue/generation-queue.css",
+          "type": "registry:component",
+          "target": "components/ineedto/generation-queue/generation-queue.css"
+        }
+      ]
+    },
+    {
+      "name": "payment-recovery",
+      "type": "registry:component",
+      "title": "Payment recovery",
+      "description": "Card expiring, declined, paused and paid, on one card.",
+      "files": [
+        {
+          "path": "r/payment-recovery/PaymentRecovery.tsx",
+          "type": "registry:component",
+          "target": "components/ineedto/payment-recovery/PaymentRecovery.tsx"
+        },
+        {
+          "path": "r/payment-recovery/payment-recovery.css",
+          "type": "registry:component",
+          "target": "components/ineedto/payment-recovery/payment-recovery.css"
+        }
+      ]
+    },
+    {
+      "name": "weekly-recap",
+      "type": "registry:component",
+      "title": "Weekly recap",
+      "description": "What changed, the best day and a goal for next week.",
+      "files": [
+        {
+          "path": "r/weekly-recap/WeeklyRecap.tsx",
+          "type": "registry:component",
+          "target": "components/ineedto/weekly-recap/WeeklyRecap.tsx"
+        },
+        {
+          "path": "r/weekly-recap/weekly-recap.css",
+          "type": "registry:component",
+          "target": "components/ineedto/weekly-recap/weekly-recap.css"
+        }
+      ]
+    },
+    {
+      "name": "data-export",
+      "type": "registry:component",
+      "title": "Data export request",
+      "description": "Pick what to include, wait, download before it expires.",
+      "files": [
+        {
+          "path": "r/data-export/DataExport.tsx",
+          "type": "registry:component",
+          "target": "components/ineedto/data-export/DataExport.tsx"
+        },
+        {
+          "path": "r/data-export/data-export.css",
+          "type": "registry:component",
+          "target": "components/ineedto/data-export/data-export.css"
+        }
+      ]
+    },
+    {
+      "name": "plan-change",
+      "type": "registry:component",
+      "title": "Plan change review",
+      "description": "What you pay today, from the next bill, and what changes.",
+      "files": [
+        {
+          "path": "r/plan-change/PlanChange.tsx",
+          "type": "registry:component",
+          "target": "components/ineedto/plan-change/PlanChange.tsx"
+        },
+        {
+          "path": "r/plan-change/plan-change.css",
+          "type": "registry:component",
+          "target": "components/ineedto/plan-change/plan-change.css"
+        }
+      ]
+    },
+    {
+      "name": "agent-approval",
+      "type": "registry:component",
+      "title": "Action approval",
+      "description": "What an agent is about to do, before it does it.",
+      "files": [
+        {
+          "path": "r/agent-approval/ActionApproval.tsx",
+          "type": "registry:component",
+          "target": "components/ineedto/agent-approval/ActionApproval.tsx"
+        },
+        {
+          "path": "r/agent-approval/agent-approval.css",
+          "type": "registry:component",
+          "target": "components/ineedto/agent-approval/agent-approval.css"
+        }
+      ]
+    },
+    {
+      "name": "agent-run",
+      "type": "registry:component",
+      "title": "Agent run",
+      "description": "Every step an agent takes, with the app, the time and the cost.",
+      "files": [
+        {
+          "path": "r/agent-run/AgentRun.tsx",
+          "type": "registry:component",
+          "target": "components/ineedto/agent-run/AgentRun.tsx"
+        },
+        {
+          "path": "r/agent-run/agent-run.css",
+          "type": "registry:component",
+          "target": "components/ineedto/agent-run/agent-run.css"
+        }
+      ]
+    },
+    {
+      "name": "agent-questions",
+      "type": "registry:component",
+      "title": "Clarifying questions",
+      "description": "What an agent asks before it starts, one question at a time.",
+      "files": [
+        {
+          "path": "r/agent-questions/ClarifyingQuestions.tsx",
+          "type": "registry:component",
+          "target": "components/ineedto/agent-questions/ClarifyingQuestions.tsx"
+        },
+        {
+          "path": "r/agent-questions/agent-questions.css",
+          "type": "registry:component",
+          "target": "components/ineedto/agent-questions/agent-questions.css"
+        }
+      ]
+    },
+    {
+      "name": "connector-access",
+      "type": "registry:component",
+      "title": "Connector access",
+      "description": "What an agent can do in an app, grouped by risk.",
+      "files": [
+        {
+          "path": "r/connector-access/ConnectorAccess.tsx",
+          "type": "registry:component",
+          "target": "components/ineedto/connector-access/ConnectorAccess.tsx"
+        },
+        {
+          "path": "r/connector-access/connector-access.css",
+          "type": "registry:component",
+          "target": "components/ineedto/connector-access/connector-access.css"
+        }
+      ]
+    },
+    {
+      "name": "api-key",
+      "type": "registry:component",
+      "title": "API key",
+      "description": "Create a key, see it once, and revoke the ones nobody uses.",
+      "files": [
+        {
+          "path": "r/api-key/ApiKeys.tsx",
+          "type": "registry:component",
+          "target": "components/ineedto/api-key/ApiKeys.tsx"
+        },
+        {
+          "path": "r/api-key/api-key.css",
+          "type": "registry:component",
+          "target": "components/ineedto/api-key/api-key.css"
+        }
+      ]
+    },
+    {
+      "name": "agent-budget",
+      "type": "registry:component",
+      "title": "Agent spending limit",
+      "description": "What an agent may spend right now, in one sentence.",
+      "files": [
+        {
+          "path": "r/agent-budget/AgentBudget.tsx",
+          "type": "registry:component",
+          "target": "components/ineedto/agent-budget/AgentBudget.tsx"
+        },
+        {
+          "path": "r/agent-budget/agent-budget.css",
+          "type": "registry:component",
+          "target": "components/ineedto/agent-budget/agent-budget.css"
+        }
+      ]
+    },
+    {
+      "name": "agent-cart",
+      "type": "registry:component",
+      "title": "Cart approval",
+      "description": "The cart an agent built, waiting for your yes.",
+      "files": [
+        {
+          "path": "r/agent-cart/CartApproval.tsx",
+          "type": "registry:component",
+          "target": "components/ineedto/agent-cart/CartApproval.tsx"
+        },
+        {
+          "path": "r/agent-cart/agent-cart.css",
+          "type": "registry:component",
+          "target": "components/ineedto/agent-cart/agent-cart.css"
+        }
+      ]
+    },
+    {
+      "name": "agent-errands",
+      "type": "registry:component",
+      "title": "Errand tracker",
+      "description": "Errands an agent runs while you’re away.",
+      "files": [
+        {
+          "path": "r/agent-errands/ErrandTracker.tsx",
+          "type": "registry:component",
+          "target": "components/ineedto/agent-errands/ErrandTracker.tsx"
+        },
+        {
+          "path": "r/agent-errands/agent-errands.css",
+          "type": "registry:component",
+          "target": "components/ineedto/agent-errands/agent-errands.css"
+        }
+      ]
+    },
+    {
+      "name": "agent-memory",
+      "type": "registry:component",
+      "title": "Agent memory",
+      "description": "What a personal agent remembers, and how to make it forget.",
+      "files": [
+        {
+          "path": "r/agent-memory/AgentMemory.tsx",
+          "type": "registry:component",
+          "target": "components/ineedto/agent-memory/AgentMemory.tsx"
+        },
+        {
+          "path": "r/agent-memory/agent-memory.css",
+          "type": "registry:component",
+          "target": "components/ineedto/agent-memory/agent-memory.css"
+        }
+      ]
+    },
+    {
+      "name": "agent-activity",
+      "type": "registry:component",
+      "title": "Done for you",
+      "description": "Everything an agent did for you, with undo while it lasts.",
+      "files": [
+        {
+          "path": "r/agent-activity/AgentActivity.tsx",
+          "type": "registry:component",
+          "target": "components/ineedto/agent-activity/AgentActivity.tsx"
+        },
+        {
+          "path": "r/agent-activity/agent-activity.css",
+          "type": "registry:component",
+          "target": "components/ineedto/agent-activity/agent-activity.css"
         }
       ]
     }

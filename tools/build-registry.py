@@ -15,19 +15,21 @@ os.chdir(ROOT)
 SITE = 'https://ineedto.live'
 
 html = open('index.html', encoding='utf-8').read()
-# each entry in C:  {id:'x',cat:'..',name:'..',line:'..', ... react:[['A.tsx','tsx'],['a.css','css'],['Example.tsx','tsx']],
-ENTRY = re.compile(r"\{id:'([a-z0-9-]+)',cat:'[^']*',name:'((?:[^'\\]|\\.)*)',line:'((?:[^'\\]|\\.)*)'(.*?)react:\[(.*?)\]\]", re.S)
+# each entry in C starts {id:'x',cat:'..',name:'..',line:'..'; the React files are whatever sits in r/<id>/
+ENTRY = re.compile(r"\{id:'([a-z0-9-]+)',cat:'[^']*',name:'((?:[^'\\]|\\.)*)',line:'((?:[^'\\]|\\.)*)'")
 unq = lambda s: s.replace("\\'", "'")
 
 items = []
-for m in ENTRY.finditer(html):
-    cid, name, line, _, react = m.groups()
-    files = re.findall(r"\['([^']+)','(tsx|css)'\]", react + ']')
-    items.append((cid, unq(name), unq(line), [f for f, _ in files if f != 'Example.tsx']))
+for cid, name, line in ENTRY.findall(html):
+    d = f'r/{cid}'
+    if not os.path.isdir(d): continue
+    files = [f[:-4] if f.endswith('.txt') else f for f in os.listdir(d)]
+    files = sorted((f for f in files if f != 'Example.tsx'), key=lambda f: (not f.endswith('.tsx'), f))
+    items.append((cid, unq(name), unq(line), files))
 
 # which components are published: REG in index.html, or the ids passed on the command line
 reg = re.search(r"const REG=new Set\(\[(.*?)\]\)", html)
-published = set(re.findall(r"'([a-z0-9-]+)'", reg.group(1))) if reg else set()
+published = set(re.findall(r"'([a-z0-9-]+)'", reg.group(1))) if reg else {i[0] for i in items}
 want = set(sys.argv[1:])
 if not want:
     items = [i for i in items if i[0] in published]

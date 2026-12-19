@@ -860,6 +860,7 @@ code.c{font:14px var(--mono);padding:1px 6px;border-radius:6px;background:var(--
 .prose .lead{font-size:18px;color:var(--muted);margin:16px 0 0}
 .prose h2{font-size:18px;letter-spacing:-.015em;margin:48px 0 14px}
 .prose p{color:var(--muted);margin:0 0 14px}
+.prose .inst{margin:0 0 14px}
 .swl{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
 .swl div{padding:8px 8px 12px;border-radius:18px;background:var(--card);box-shadow:inset 0 0 0 1px var(--ring);font-size:12px}
 .swl i{display:block;height:48px;border-radius:12px;margin-bottom:10px}
@@ -1431,7 +1432,7 @@ ${grid(FEAT.map(id=>byId[id]).filter(Boolean))}
 <li><div class="vis" aria-hidden="true"><div class="v2"><span class="pl" style="--i:0"><i class="ld"></i>Loading</span><span class="pl" style="--i:1"><i class="dt"></i>Empty</span><span class="pl" style="--i:2"><i class="dt er"></i>Failed</span><span class="pl" style="--i:3"><i class="dt ok"></i>Done</span></div></div>
 <div class="txt"><h3>The bad days come built in</h3><p>Every component ships its loading, empty and error states, and you can flip through them in the demo. You see what breaks before your users do.</p></div></li>
 <li><div class="vis" aria-hidden="true"><div class="v3"><div class="tb"><span class="on">HTML</span><span>React</span><em>MIT</em></div><div class="cd"><i></i><i></i><i></i><i></i></div></div></div>
-<div class="txt"><h3>Copy it and it’s yours</h3><p>One HTML file, or one React component and its CSS. Nothing to install, no account, and it’s MIT licensed, so change whatever you like.</p></div></li>
+<div class="txt"><h3>Copy it and it’s yours</h3><p>One HTML file, or one React component and its CSS, copied or added with one command. No account, no dependencies, and it’s MIT licensed, so change whatever you like.</p></div></li>
 </ol>
 </section>
 ${faq()}
@@ -1439,7 +1440,8 @@ ${faq()}
 }
 const QA=[
  ['Is it free?','Yes. Every component is released under the MIT License, so you can use it in personal and commercial projects. There is no account and nothing to pay.'],
- ['Do I need to install anything?','No. The HTML version is one file you can open in a browser. The React version is one component and one CSS file. It needs React 18 or newer and nothing else.'],
+ ['Do I need to install anything?','No package. The HTML version is one file you can open in a browser. The React version is one component and one CSS file, which you can copy or add with one command. It needs React 18 or newer and nothing else.'],
+ ['Can my AI agent add components for me?','Yes. Every component page has a one-line prompt you can paste into Claude Code, Codex, Cursor or any agent that can read a link. Add the ineedto skill and you can just describe what you need. How to use has the setup.'],
  ['Should I pick HTML or React?','Pick HTML if you are not on React, or you want to read how a component works: markup, styles and script sit in one file. Pick React if your app is built in React. You get a typed component, its CSS and an example that shows how to render it.'],
  ['Can I change the colours?','Yes. One variable, <code class="c">--accent</code>, drives buttons, selections and progress. Pick an accent on this site and it is already set in the code you copy. The greys are variables too, listed at the top of each file.'],
  ['Will the styles clash with Tailwind or my own CSS?','Not in React: every rule is scoped to the component. The HTML file is written as a standalone page, so put its styles under a class of your own when you move it into a project.'],
@@ -1647,14 +1649,15 @@ const footer=()=>`<footer class="foot"><div class="glow ft" id="ftGlow" aria-hid
 const VP={desktop:['Desktop','100%'],tablet:['Tablet','820px'],phone:['Phone','390px']};
 const vp='desktop';   // components are built for desktop
 let tab='preview';
-/* components published to the install registry (r/<id>.json, built by tools/build-registry.py) */
-const REG=new Set(['upload-queue']);
+/* every component with React files is in the install registry (r/<id>.json, built by tools/build-registry.py) */
+const REG={has:id=>!!byId[id]?.react};
 const SITE='https://ineedto.live';
+const cmdRow=(l,t,k,what='command')=>`<div class="cmd"><div class="tx"><small>${l}</small><code>${esc(t)}</code></div><button class="ic cp" data-cmd="${k}" data-text="${esc(t)}" aria-label="Copy the ${esc(l)} ${what}" data-tip="Copy">${ic('copy')}</button></div>`;
 function install(c){
   if(!REG.has(c.id)||!c.react)return '';
   const u=`${SITE}/r/${c.id}.json`,files=c.react.filter(([n])=>n!=='Example.tsx').map(([n])=>n);
   const rows=[['shadcn CLI',`npx shadcn@latest add ${u}`,'cli'],['Any AI agent',`Add the ineedto ${c.name.toLowerCase()} to my React project from ${u}`,'ai']];
-  return `<div class="blk" id="install"><h2>Install</h2><div class="inst">${rows.map(([l,t,k])=>`<div class="cmd"><div class="tx"><small>${l}</small><code>${esc(t)}</code></div><button class="ic cp" data-cmd="${k}" data-text="${esc(t)}" aria-label="Copy the ${l} ${k==='ai'?'prompt':'command'}" data-tip="Copy">${ic('copy')}</button></div>`).join('')}</div><p class="note">Adds ${files.map(f=>`<code class="c">${esc(f)}</code>`).join(' and ')} to <code class="c">components/ineedto/${c.id}</code>. Needs React 18 or newer and nothing else. Pass <code class="c">accent</code> to change the colour.</p></div>`;
+  return `<div class="blk" id="install"><h2>Install</h2><div class="inst">${rows.map(([l,t,k])=>cmdRow(l,t,k,k==='ai'?'prompt':'command')).join('')}</div><p class="note">Adds ${files.map(f=>`<code class="c">${esc(f)}</code>`).join(' and ')} to <code class="c">components/ineedto/${c.id}</code>. Needs React 18 or newer and nothing else. Pass <code class="c">accent</code> to change the colour.</p></div>`;
 }
 function detail(c){
   const i=C.indexOf(c),prev=C[i-1],next=C[i+1];
@@ -1710,11 +1713,20 @@ function fillMeta(c){getSrc(c.id).then(t=>{if(cur!==c.id)return;$('#mSize').text
 function usage(){
   return `<div class="wrap"><div class="prose">
 <h1>How to use</h1>
-<p class="lead">There is nothing to install. Every component is one HTML file, or a React component with one CSS file.</p>
+<p class="lead">Every component is one HTML file, or a React component with one CSS file. Copy it, add it with one command, or ask your AI agent for it.</p>
 <h2>HTML</h2>
 <ol class="steps"><li>Open a component, pick an accent and press <b>Copy HTML</b>.</li><li>Open the file in a browser to see it working, then move its styles and script into your project.</li><li>Replace the sample data. Every component ships with believable data so you can judge it first.</li></ol>
 <h2>React</h2>
 <ol class="steps"><li>Switch Format to React. You get the component, its CSS file and an <code class="c">Example.tsx</code>.</li><li>Copy the component and its CSS side by side. They need React 18 or newer and nothing else.</li><li>Render it the way the example shows. Pass <code class="c">accent</code> to change the colour; styles are scoped, so they won’t touch the rest of your app.</li></ol>
+<h2>Install with one command</h2>
+<p>If your React project uses shadcn, one command adds a component’s file and CSS to <code class="c">components/ineedto</code>. Each component page has its own command under Install.</p>
+<div class="inst">${cmdRow('shadcn CLI','npx shadcn@latest add https://ineedto.live/r/upload-queue.json','cli')}</div>
+<p>For short names, add ineedto to <code class="c">components.json</code> once. Then <code class="c">npx shadcn@latest add @ineedto/upload-queue</code> works.</p>
+<div class="inst">${cmdRow('components.json','"registries": { "@ineedto": "https://ineedto.live/r/{name}.json" }','reg','setting')}</div>
+<h2>Use it with your AI agent</h2>
+<ol class="steps"><li>The quickest way: copy the prompt from a component’s Install section and paste it into Claude Code, Codex, Cursor or any agent that can read a link.</li><li>Or add the ineedto skill once. It works in Claude Code, Codex, Cursor, GitHub Copilot, Gemini CLI and many more, and lets you describe what you need, like “add a delete confirmation to the settings page”.</li><li>Already on shadcn? Set up its MCP server with the ineedto entry above, and your agent can search and install components by name.</li></ol>
+<div class="inst">${cmdRow('Agent skill','npx skills add kulinastudio-hq/components','skill')}${cmdRow('shadcn MCP, for Claude Code','npx shadcn@latest mcp init --client claude','mcp')}</div>
+<p>For the MCP server, swap <code class="c">claude</code> for <code class="c">cursor</code>, <code class="c">vscode</code> or <code class="c">codex</code>. AI tools can also read <a href="llms.txt">llms.txt</a> for a short summary of the library.</p>
 <h2>Accent colours</h2>
 <p>One variable, <code class="c">--accent</code>, drives primary buttons, selections, checkboxes and progress in every component.</p>
 <div class="swl">${TH.map(([n,h])=>`<div><i style="background:${h}"></i><b>${n}</b><span>${h}</span></div>`).join('')}</div>
@@ -1726,8 +1738,9 @@ function usage(){
 /* ---------- changelog: add one entry at the top for every component or major site change ---------- */
 /* kind: 'new' (components added), 'gone' (components removed), 'site' (a change to the website itself) */
 const LOG=[
- {date:'2026-12-19',kinds:['site'],title:'Install with one command',
-  body:'Upload queue can now be installed straight into a React project, with one shadcn command or one sentence to any AI agent. Install sits on the component page, above Behaviour. More components follow once this one has been tried.'},
+ {date:'2026-12-19',kinds:['site'],title:'Install with one command, or ask your AI agent',
+  body:'Every React component can now be added to your project with one shadcn command, or with one sentence to Claude Code, Codex, Cursor or any agent that can read a link. Install sits on each component page, above Behaviour.',
+  points:['How to use explains the short @ineedto names, the agent skill and the shadcn MCP setup.','The ineedto skill teaches your agent which component fits which moment, and how to install it.']},
  {date:'2026-12-19',kinds:['site'],title:'Why ineedto, on the home page',
   body:'A short section under the first four components says what sets the library apart: you start from what your user is doing, every component ships its loading, empty and error states, and the code is yours to copy under MIT.'},
  {date:'2026-12-19',kinds:['site','components'],title:'Real icons, logos and QR codes',

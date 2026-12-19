@@ -347,7 +347,7 @@ export function FilterBar<R>({
     return () => { removeEventListener('resize', place); removeEventListener('scroll', place); };
   }, [ps, place]);
 
-  const lastH = useRef(0), lastStep = useRef(0), hT = useRef<ReturnType<typeof setTimeout>>();
+  const lastH = useRef(0), lastStep = useRef(0), hT = useRef<ReturnType<typeof setTimeout>>(undefined);
   useLayoutEffect(() => {
     const pop = popRef.current, stage = stageRef.current; if (!pop || !stage) return;
     const nh = stage.offsetHeight;

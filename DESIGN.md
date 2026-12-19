@@ -72,4 +72,5 @@ Use the variables, never raw hex, outside the `:root` block (`.u*` root class in
 1. `c/<id>.html` (standalone page, base block, demo controls, `#embed` support) and `r/<id>/` (component, scoped CSS, `Example.tsx`), with matching behaviour.
 2. An entry in `C` and a thumbnail in `M` in `index.html`, with its internal `cat`, and its id added to every moment it fits in `NEED` (the "I need to…" filter on the components page; at least one, most fit two or three). Add a new moment only when a component fits none of them. Add its quick guide to `GUIDE` too: when to use it, where it fits, when to skip it, one short line each.
 3. A `LOG` entry at the top of the changelog for visitor-facing changes. Internal work (tooling, refactors, audits like this one) stays out of the public changelog.
-4. `python3 tools/check-ui.py` prints `ok`.
+4. `python3 tools/build-registry.py` has been run, so the component installs with one command.
+5. `python3 tools/check-ui.py` prints `ok`.

@@ -235,7 +235,7 @@ export function NotificationInbox({
 
   /* ---------- pane height eases between tabs and views ---------- */
   const paneKey = `${view}-${tab}-${loading ? 'l' : 'r'}`;
-  const lastH = useRef(0), lastKey = useRef(paneKey), hT = useRef<ReturnType<typeof setTimeout>>();
+  const lastH = useRef(0), lastKey = useRef(paneKey), hT = useRef<ReturnType<typeof setTimeout>>(undefined);
   useLayoutEffect(() => {
     const list = listRef.current; if (!list) return;
     const pane = list.querySelector<HTMLElement>('.pane'); const nh = (pane?.offsetHeight ?? 0) + 16;
