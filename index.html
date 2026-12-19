@@ -825,9 +825,12 @@ pre code{font:inherit;white-space:pre;padding-right:24px}
 code.c{font:14px var(--mono);padding:1px 6px;border-radius:6px;background:var(--fill);color:var(--ink)}
 .pn{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:72px}
 .pn a{display:flex;align-items:center;gap:16px;padding:8px 16px 8px 8px;border-radius:24px;background:var(--card);box-shadow:inset 0 0 0 1px var(--ring);transition:background-color .2s ease,box-shadow .2s ease}
-.pn .th{position:relative;flex:none;width:112px;height:80px;border-radius:16px;background:var(--canvas);overflow:hidden;display:grid;place-items:center}
-.pn .th>.m{scale:.46;flex:none}
-.pn .tx{flex:1;display:grid;gap:1px}
+.pn .th{position:relative;flex:none;width:128px;height:88px;border-radius:16px;background:var(--canvas);box-shadow:inset 0 0 0 1px var(--ring);overflow:hidden}
+.pn .th>.m{position:absolute;left:50%;top:50%;translate:-50% -50%;scale:var(--s,.4);opacity:0;transition:opacity .2s ease}
+.pn .th>.m[data-fit]{opacity:1}
+/* show each preview at its key moment, not its empty first frame */
+.pn .th .m *,.pn .th .m *::after{animation-delay:-4.9s!important}
+.pn .tx{flex:1;min-width:0;display:grid;gap:1px}
 .pn em{font-style:normal;font-size:14px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pn .kbd{flex:none;transition:background-color .15s ease,color .15s ease}
 @media (hover:hover) and (pointer:fine){.pn a:hover .kbd{background:var(--active);color:var(--ink)}}
@@ -836,7 +839,7 @@ code.c{font:14px var(--mono);padding:1px 6px;border-radius:6px;background:var(--
 .pn small{font-size:12px;color:var(--faint)}
 .pn b{font-size:16px}
 .pn .nx{grid-column:2}
-@media (max-width:640px){.pn{grid-template-columns:1fr}.pn .nx{grid-column:auto}.pn>span:empty{display:none}.pn .th{width:88px;height:64px}.pn .th>.m{scale:.36}}
+@media (max-width:640px){.pn{grid-template-columns:1fr}.pn .nx{grid-column:auto}.pn>span:empty{display:none}.pn .th{width:96px;height:72px}}
 </style>
 
 <style>
@@ -1496,6 +1499,9 @@ function prepCard(card){
   for(const a of as)a.currentTime=0;
   m.style.minHeight=h+'px';
 }
+/* Previous/Next thumbnails: the whole preview, centred and scaled to fit its frame with an even inset */
+function fitThumbs(){(document.fonts?.ready||Promise.resolve()).then(()=>{for(const m of document.querySelectorAll('.pn .th>.m')){const t=m.parentElement;const s=Math.min((t.clientWidth-16)/m.offsetWidth,(t.clientHeight-16)/m.offsetHeight);m.style.setProperty('--s',s.toFixed(3));m.setAttribute('data-fit','');}});}
+addEventListener('resize',()=>{if(document.querySelector('.pn .th'))fitThumbs();});
 function playCards(){
   io?.disconnect();
   const cards=[...document.querySelectorAll('.card')];
@@ -1647,7 +1653,7 @@ function usage(){
 /* kind: 'new' (components added), 'gone' (components removed), 'site' (a change to the website itself) */
 const LOG=[
  {date:'2026-12-19',kinds:['site'],title:'Smoother card previews',
-  body:'The looping previews on each card are calmer. Labels and numbers now fade from one value to the next instead of rolling, and status pills resize to fit their text. Cards no longer jump when a preview adds or removes a row, nearby cards start a beat apart instead of all at once, and the filter bar preview no longer wraps.'},
+  body:'The looping previews on each card are calmer. Labels and numbers now fade from one value to the next instead of rolling, and status pills resize to fit their text. Cards no longer jump when a preview adds or removes a row, nearby cards start a beat apart instead of all at once, and the filter bar preview no longer wraps. Previous and Next at the bottom of each component now show the whole preview, centred and at its key moment, on phones too.'},
  {date:'2026-12-19',kinds:['site'],title:'A new name: ineedto',
   body:'The library is now called ineedto and lives at ineedto.live, named after the “I need to…” sentence you finish to find the right component. Old links keep working.'},
  {date:'2026-12-19',kinds:['site'],title:'Cleaner top bar and component pages',
@@ -1796,6 +1802,7 @@ function route(){
   r===''?Glow.mount($('#glow')):Glow.stop();
   FtGlow.mount($('#ftGlow'));
   requestAnimationFrame(knobs);
+  if(c)fitThumbs();
   // back/forward (or reload) to a list: return to where they were; a fresh click: start at the top
   const y=(histNav||prev==null)&&isList(r)?POS[r]||0:0;
   scrollTo({top:y});
