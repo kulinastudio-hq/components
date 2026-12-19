@@ -5,7 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#08090A">
-<title>Components</title>
+<title>ineedto</title>
+<meta name="description" content="Product components in plain HTML and React, with the interaction details already done. Pick what you need to design for and copy it.">
+<link rel="canonical" href="https://ineedto.live/">
+<meta property="og:title" content="ineedto">
+<meta property="og:description" content="Product components in plain HTML and React, with the interaction details already done.">
+<meta property="og:url" content="https://ineedto.live/">
+<meta property="og:site_name" content="ineedto">
 <meta name="claude:search" content="A component library site for plain HTML and React interface components. Browse large cards with looping previews, open a component on a workbench to try it live, switch its accent colour and preview width, read the HTML or React source and copy it. Similar to Bencho, shadcn/ui and Origin UI.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -75,7 +81,7 @@ svg.i{width:16px;height:16px;fill:currentColor;flex:none;display:block}
 .find{justify-self:end}
 </style>
 <header class="top" id="top">
-  <a class="logo" href="#" aria-label="Components home"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><b>Components</b></a>
+  <a class="logo" href="#" aria-label="ineedto home"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><b>ineedto</b></a>
   <button class="find" id="findBtn" aria-label="Search components"><svg class="i" viewBox="0 0 256 256" aria-hidden="true"><path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"/></svg><span>Search components</span><kbd class="kbd">⌘K</kbd></button>
 </header>
 <main id="view" tabindex="-1"></main>
@@ -1507,7 +1513,7 @@ const GUIDE={
  'agent-activity':["People want a log of what an agent did, with undo.","Personal agents, inbox and calendar assistants","Agents that only suggest and never act"]
 };
 const footer=()=>`<footer class="foot"><div class="glow ft" id="ftGlow" aria-hidden="true"></div><div class="wrap">
-<div><a class="logo" href="#"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><b>Components</b></a><p>Product components in plain HTML and React, with the interaction details already done.</p></div>
+<div><a class="logo" href="#"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><b>ineedto</b></a><p>Product components in plain HTML and React, with the interaction details already done.</p></div>
 <div><h4>Site</h4><ul><li><a href="#components">All components</a></li><li><a href="#usage">How to use</a></li><li><a href="#changelog">Changelog</a></li><li><a href="#" data-find>Search</a></li></ul></div>
 <div><h4>Built with</h4><ul><li><a href="https://rsms.me/inter/" target="_blank" rel="noopener">Inter</a></li><li><a href="https://phosphoricons.com" target="_blank" rel="noopener">Phosphor icons</a></li><li><a href="https://github.com/0xa3k5/web3icons" target="_blank" rel="noopener">web3icons</a></li><li><a href="https://ruido.ana.sh" target="_blank" rel="noopener">Ruido sounds</a></li></ul></div>
 <div class="cp"><span>Made by <a href="https://upni.design" target="_blank" rel="noopener">Upnishad</a></span><span>Components are free to use under the <a href="LICENSE.txt" target="_blank" rel="noopener">MIT License</a></span></div>
@@ -1586,6 +1592,8 @@ function usage(){
 /* ---------- changelog: add one entry at the top for every component or major site change ---------- */
 /* kind: 'new' (components added), 'gone' (components removed), 'site' (a change to the website itself) */
 const LOG=[
+ {date:'2026-12-19',kinds:['site'],title:'A new name: ineedto',
+  body:'The library is now called ineedto and lives at ineedto.live, named after the “I need to…” sentence you finish to find the right component. Old links keep working.'},
  {date:'2026-12-19',kinds:['site'],title:'Cleaner top bar and component pages',
   body:'The top bar is now just the wordmark and search. Every component page opens with a quick guide on when to use it, where it fits and when to skip it, and the rest of the page reads as one left-aligned column.',
   points:['Previews are desktop only, since that is what the components are built for.','Previous and Next show a small preview of each component; ← and → move between them.','The home page light now drifts gently with the pointer, and a quieter one sits behind the footer.']},
@@ -1726,7 +1734,7 @@ function route(){
   document.documentElement.style.overflow='';
   const v=$('#view');
   v.innerHTML=(c?detail(c):r==='usage'?usage():r==='components'?all():r==='changelog'?changelog():home())+footer();
-  document.title=c?`${c.name} · Components`:r==='usage'?'How to use · Components':r==='components'?'All components · Components':r==='changelog'?'Changelog · Components':'Components';
+  document.title=c?`${c.name} · ineedto`:r==='usage'?'How to use · ineedto':r==='components'?'All components · ineedto':r==='changelog'?'Changelog · ineedto':'ineedto';
   if(c){rfile=0;pane(c);fillMeta(c);track('Open component',{component:c.id});}else io?.disconnect();
   if(isList(r))playCards();
   r===''?Glow.mount($('#glow')):Glow.stop();
