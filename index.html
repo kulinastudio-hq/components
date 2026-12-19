@@ -128,8 +128,7 @@ svg.i{width:16px;height:16px;fill:currentColor;flex:none;display:block}
 .card{position:relative;display:block;height:400px;border-radius:28px;background:var(--card);box-shadow:inset 0 0 0 1px var(--ring);overflow:hidden;isolation:isolate;transition:background-color .25s ease,box-shadow .25s ease}
 @media (hover:hover) and (pointer:fine){.card:hover{background:var(--card-h);box-shadow:inset 0 0 0 1px var(--ring2)}}
 .card .pv{position:absolute;inset:0 0 72px;display:grid;place-items:center}
-.card .pv>.m{scale:1.3;transition:scale .3s var(--out)}
-@media (hover:hover){.card:hover .pv>.m{scale:1.34}}
+.card .pv>.m{scale:1.3}
 .card .lab{position:absolute;left:24px;right:24px;bottom:20px;display:flex;align-items:flex-end;gap:12px}
 .card .lab div{flex:1}
 .card h3{font-size:16px;letter-spacing:-.01em}
@@ -150,15 +149,17 @@ svg.i{width:16px;height:16px;fill:currentColor;flex:none;display:block}
 .mc i{font-style:normal;color:var(--t3)}.mc b{font-weight:500;color:var(--t1)}
 .sk{height:6px;border-radius:3px;background:var(--active)}
 /* filter */
-.mf{width:206px;padding:8px}
+.mf{width:236px;padding:8px}
 .mf .row1{display:flex;align-items:center;gap:6px;margin-bottom:6px}
 .mf .srch{flex:1;height:20px;border-radius:999px;background:var(--raised);padding:0 9px;line-height:20px;color:var(--t3)}
 .mf .ct{display:inline-flex;gap:3px;color:var(--t3)}
 .roll{display:inline-block;height:14px;overflow:hidden;vertical-align:top}
 .roll span{display:block;color:var(--t1);font-weight:500;animation-name:roll}
 @keyframes roll{0%,30%{translate:0 0}38%,85%{translate:0 -14px}93%,100%{translate:0 0}}
-.mf .chips{display:flex;flex-wrap:wrap;gap:5px}
-.mf .c2{animation-name:pop}
+.mf .fch{display:flex;align-items:center;gap:5px}
+.mf .c2{flex:none;overflow:hidden;max-width:0;padding:0;opacity:0;margin-left:-5px;animation-name:chipin}
+@keyframes chipin{0%,22%{max-width:0;padding:0;opacity:0;margin-left:-5px}30%,85%{max-width:100px;padding:0 8px;opacity:1;margin-left:0}91%,100%{max-width:0;padding:0;opacity:0;margin-left:-5px}}
+.mf .add,.mf .fch .mc{flex:none}
 @keyframes pop{0%,26%{opacity:0;scale:.85}32%,85%{opacity:1;scale:1}91%,100%{opacity:0;scale:.9}}
 .mf .add{width:20px;height:20px;border-radius:50%;background:var(--raised);display:grid;place-items:center;color:var(--t2);animation-name:press}
 @keyframes press{0%,18%,26%,100%{scale:1}22%{scale:.86;background:var(--hover)}}
@@ -202,7 +203,8 @@ svg.i{width:16px;height:16px;fill:currentColor;flex:none;display:block}
 @keyframes edge{0%,10%{background:transparent;color:var(--strong)}16%,80%{background:var(--accent);color:var(--on-accent)}88%,100%{background:transparent;color:var(--strong)}}
 .md .g .ed.a{border-radius:10px 0 0 10px}.md .g .ed.b{border-radius:0 10px 10px 0}
 .md .f{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
-.md .ap{height:20px;padding:0 9px;border-radius:999px;background:var(--accent);color:var(--on-accent);line-height:20px;font-weight:500;animation-name:press}
+.md .ap{height:20px;padding:0 9px;border-radius:999px;background:var(--accent);color:var(--on-accent);line-height:20px;font-weight:500;animation-name:pressA}
+@keyframes pressA{0%,18%,26%,100%{scale:1}22%{scale:.92}}
 /* invite */
 .mi{width:214px;padding:10px}
 .mi .t{color:var(--t1);font-weight:500;font-size:12px;margin-bottom:7px}
@@ -380,6 +382,9 @@ svg.i{width:16px;height:16px;fill:currentColor;flex:none;display:block}
 @media (prefers-reduced-motion:reduce){.npop,.npop[data-open]{translate:0 0;scale:1}@media (max-width:640px){.npop{translate:0 0;opacity:0}.npop[data-open]{opacity:1;transition:opacity .2s ease}}#needGrid .card[data-in]{animation:none}}
 
 
+.xf{display:inline-grid!important;height:auto!important;overflow:hidden;vertical-align:top;white-space:nowrap}
+.xf>*{grid-area:1/1;justify-self:center}
+.xf>:last-child{opacity:0}
 .mcu,.mst{width:200px;padding:10px}
 .mcu .big,.mst .big{font-size:16px;line-height:18px;color:var(--t1);font-weight:500;margin-bottom:8px}
 .mcu .big i,.mst .big i{font-style:normal;color:var(--t2)}
@@ -448,7 +453,7 @@ svg.i{width:16px;height:16px;fill:currentColor;flex:none;display:block}
 .mdx .ck b{margin-left:auto;font:normal 8px "Geist Mono",ui-monospace,monospace;color:var(--t3)}
 .mdx .bar{height:4px;margin-top:7px;border-radius:2px;background:var(--raised);overflow:hidden}
 .mdx .bar b{display:block;height:100%;width:0;border-radius:2px;background:var(--amber);animation-name:dxbar}
-@keyframes dxbar{0%,10%{width:0;background:var(--amber)}60%{width:100%;background:var(--amber)}66%,92%{width:100%;background:var(--green)}100%{width:0}}
+@keyframes dxbar{0%,10%{width:0;opacity:1;background:var(--amber)}60%{width:100%;background:var(--amber)}66%,91%{width:100%;opacity:1;background:var(--green)}96%{width:100%;opacity:0;background:var(--green)}96.1%,100%{width:0;opacity:1;background:var(--amber)}}
 .mai.mdx .pl{animation-name:dxpl}
 @keyframes dxpl{0%,60%{background:var(--amberbg);color:var(--amber)}66%,92%{background:var(--greenbg);color:var(--green)}98%,100%{background:var(--amberbg);color:var(--amber)}}
 .mdx .rl span{animation-name:dxroll}
@@ -457,7 +462,7 @@ svg.i{width:16px;height:16px;fill:currentColor;flex:none;display:block}
 .mai.mpc .kr.t{margin-top:3px;padding-top:4px;border-top:1px solid rgb(255 255 255/.07);height:21px}
 .mpc .kr b .roll{height:14px}
 .mpc .pb .roll span{color:inherit}
-@media (prefers-reduced-motion:reduce){.ms .bl i:nth-child(-n+4){background:var(--green)}.mcf .cur{display:none}.mb .s2,.mb .s3{display:none}.mf .c2,.mi .mc,.mi .fix,.mb .bar,.mn .nw{opacity:1!important}.cx::after{opacity:1;scale:1}}
+@media (prefers-reduced-motion:reduce){.ms .bl i:nth-child(-n+4){background:var(--green)}.mcf .cur{display:none}.mb .s2,.mb .s3{display:none}.mf .c2{max-width:100px;padding:0 8px;margin-left:0}.mf .c2,.mi .mc,.mi .fix,.mb .bar,.mn .nw{opacity:1!important}.cx::after{opacity:1;scale:1}}
 /* delete confirmation */
 .mdl .pl{background:var(--redbg);color:var(--red)}
 .mdl .st i,.mdl .st:last-child i{width:7px;height:7px;border-radius:2px;background:var(--active);box-shadow:none}
@@ -466,7 +471,7 @@ svg.i{width:16px;height:16px;fill:currentColor;flex:none;display:block}
 .mdl .in::after{content:"";width:1px;height:10px;background:var(--t2)}
 .mdl .f,.muc .f,.mhs .f,.mcv .f{display:flex;justify-content:flex-end;margin-top:8px}
 .mdl .pb{background:var(--redbg);color:var(--red);opacity:.4;animation-name:darm}
-@keyframes dtype{0%,12%{width:0}46%,92%{width:72px}98%,100%{width:0}}
+@keyframes dtype{0%,12%{width:0;opacity:1;animation-timing-function:steps(14,end)}46%,91%{width:72px;opacity:1}96%{width:72px;opacity:0}96.1%,100%{width:0;opacity:1}}
 @keyframes darm{0%,46%{opacity:.4;scale:1}52%,64%,72%,92%{opacity:1;scale:1}68%{opacity:1;scale:.92}98%,100%{opacity:.4;scale:1}}
 /* upload queue */
 .mup .pl{background:color-mix(in oklab,var(--blue) 20%,transparent);color:var(--blue)}
@@ -664,7 +669,7 @@ svg.i{width:16px;height:16px;fill:currentColor;flex:none;display:block}
 .mbrg{width:200px}
 .mbrg .tr{height:4px;margin:8px 5px 0;border-radius:2px;background:var(--raised);overflow:hidden}
 .mbrg .tr i{display:block;height:100%;border-radius:2px;transform-origin:left;scale:0 1;animation-name:brf}
-@keyframes brf{0%,66%{scale:0 1;background:var(--amber)}84%{scale:1 1;background:var(--amber)}88%,94%{scale:1 1;background:var(--green)}99%,100%{scale:0 1}}
+@keyframes brf{0%,66%{scale:0 1;opacity:1;background:var(--amber)}84%{scale:1 1;background:var(--amber)}88%,93%{scale:1 1;opacity:1;background:var(--green)}97%{scale:1 1;opacity:0;background:var(--green)}97.1%,100%{scale:0 1;opacity:1;background:var(--amber)}}
 .mbrg .f{display:flex;justify-content:flex-end;margin-top:8px;padding:0 3px}
 @media (prefers-reduced-motion:reduce){.mbrg .tr i{scale:.6 1}.mcwl .ok{opacity:1}}
 @media (prefers-reduced-motion:reduce){.mdl .in span{width:auto}.mdl .pb,.mhs .pb{opacity:1}.muc .nw{height:17px;opacity:1}.mhs .sel{background:var(--raised)}.mup .go .bar b{width:60%}}
@@ -701,7 +706,7 @@ svg.i{width:16px;height:16px;fill:currentColor;flex:none;display:block}
 .mer .pl .rl span{color:inherit;animation-name:erroll}
 .mer .bar{height:3px;margin:1px 0 3px 18px;border-radius:2px;background:var(--raised);overflow:hidden}
 .mer .bar i{display:block;height:100%;width:30%;border-radius:2px;background:var(--t1);animation-name:erbar}
-@keyframes erbar{0%{width:30%}90%{width:70%}100%{width:30%}}
+@keyframes erbar{0%{width:30%;opacity:1;animation-timing-function:linear}88%{width:70%;opacity:1}94%{width:70%;opacity:0}94.1%{width:30%;opacity:0}100%{width:30%;opacity:1}}
 .mmm .pl .rl span{color:inherit;animation-name:mmroll}
 @keyframes mmroll{0%,40%{translate:0 0}48%,88%{translate:0 -14px}96%,100%{translate:0 0}}
 .mmm .mmr{display:flex;align-items:center;gap:6px;height:22px;border-bottom:1px solid rgb(255 255 255/.07);overflow:hidden}
@@ -1002,7 +1007,7 @@ walletconnect:'<svg aria-hidden="true" viewBox="0 0 24 24"><path fill="#3B99FC" 
 const row=(a,b)=>`<div><span class="sk" style="width:${a}%"></span><span class="sk"></span><span class="sk" style="width:${b}%"></span></div>`;
 const AIL={drive:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M12.01 1.485c-2.082 0-3.754.02-3.743.047.01.02 1.708 3.001 3.774 6.62l3.76 6.574h3.76c2.081 0 3.753-.02 3.742-.047-.005-.02-1.708-3.001-3.775-6.62l-3.76-6.574zm-4.76 1.73a789.828 789.861 0 0 0-3.63 6.319L0 15.868l1.89 3.298 1.885 3.297 3.62-6.335 3.618-6.33-1.88-3.287C8.1 4.704 7.255 3.22 7.25 3.214zm2.259 12.653-.203.348c-.114.198-.96 1.672-1.88 3.287a423.93 423.948 0 0 1-1.698 2.97c-.01.026 3.24.042 7.222.042h7.244l1.796-3.157c.992-1.734 1.85-3.23 1.906-3.323l.104-.167h-7.249z"/></svg>'};
 const M={
-'filter-bar':`<div class="m mp mf"><div class="row1"><span class="srch">Search…</span><span class="ct"><span class="roll"><span>379</span><span>128</span></span>of 1,240</span></div><div class="chips"><span class="mc">Status <i>is</i> <b>Overdue</b></span><span class="mc c2">Amount <i>&gt;</i> <b>₹50k</b></span><span class="add">${ic('plus')}</span></div><div class="rows">${row(100,70)}<div class="x"><span class="sk"></span><span class="sk"></span><span class="sk"></span></div>${row(80,90)}</div></div>`,
+'filter-bar':`<div class="m mp mf"><div class="row1"><span class="srch">Search…</span><span class="ct"><span class="roll"><span>379</span><span>128</span></span>of 1,240</span></div><div class="fch"><span class="mc">Status <i>is</i> <b>Overdue</b></span><span class="mc c2">Amount <i>&gt;</i> <b>₹50k</b></span><span class="add">${ic('plus')}</span></div><div class="rows">${row(100,70)}<div class="x"><span class="sk"></span><span class="sk"></span><span class="sk"></span></div>${row(80,90)}</div></div>`,
 'bulk-action-bar':`<div class="m mp mb">${[0,1,2,3].map(i=>`<div class="r"><span class="cx" ${i===3?'style="visibility:hidden"':''}></span><span class="sk"></span><span class="sk"></span></div>`).join('')}<div class="bar"><span class="s1"><b>3 selected</b><span>Archive</span><span class="del">Delete</span></span><span class="s2">Archiving<span class="pg"><i></i></span></span><span class="s3"><b>Archived 3</b><span class="u">Undo</span></span></div></div>`,
 'date-range-picker':`<div class="m mp md"><div class="h"><span>December</span><span>Last 7 days</span></div><div class="g">${['30','1','2','3','4','5','6','7','8','9','10','11','12','13','14','15','16','17','18','19','20','21','22','23','24','25','26','27'].map((d,i)=>`<span class="${i===0?'o':i===10?'ed a':i===16?'ed b':i>10&&i<16?'in':''}">${d}</span>`).join('')}</div><div class="f"><span>11 – 17 Dec</span><span class="ap">Apply</span></div></div>`,
 'invite-people':`<div class="m mp mi"><div class="t">Invite people</div><div class="box"><span class="mc e1">sara@acme.com</span><span class="mc w e2">lee@gmail.com</span><span class="mc bad e3">jordan@acme</span></div><div class="fix"><span>1 isn’t a valid email</span><b>Fix</b></div><div class="f"><span class="send">Send 2 invites</span></div></div>`,
@@ -1454,10 +1459,59 @@ addEventListener('resize',()=>{const p=$('#needPop');if(p?.hasAttribute('data-op
   const end=e=>{if(!p)return;const d=e.clientY-y0;const held=e.timeStamp-last.at(-1)[1]>=90;const v=held?0:d/Math.max(1,e.timeStamp-t0);p.removeAttribute('data-drag');p.style.translate='';if(d>h*.25||v>.4)needClose();p=null;};
   document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end);
 })();
+/* card previews: swaps crossfade instead of rolling, the mini keeps one height through its loop,
+   and cards that come into view together start a beat apart so the grid never pulses in sync */
+const OUT='cubic-bezier(.22,1,.36,1)';
+const still=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+const kfRule=name=>{for(const sh of document.styleSheets){let r;try{r=sh.cssRules}catch{continue}for(const x of r)if(x.type===7&&x.name===name)return x;}return null;};
+function swapStates(rule){
+  const pts=[];
+  for(const k of rule.cssRules){const y=Math.abs(parseFloat((k.style.translate||'0 0').split(/\s+/)[1]||0));for(const o of k.keyText.split(','))pts.push([parseFloat(o)/100,y>.5?1:0]);}
+  return pts.sort((a,b)=>a[0]-b[0]);
+}
+function prepCard(card){
+  if(card.dataset.prep)return;card.dataset.prep='1';
+  const m=card.querySelector('.pv>.m');if(!m)return;
+  for(const r of m.querySelectorAll('.rl,.roll')){
+    const kids=[...r.children];if(kids.length!==2)continue;
+    const cs=getComputedStyle(kids[0]);const rule=kfRule(cs.animationName.split(',')[0].trim());if(!rule)continue;
+    const dur=parseFloat(cs.animationDuration)*1000,delay=parseFloat(cs.animationDelay)*1000||0;
+    r.classList.add('xf');
+    for(const k of kids)k.style.animation='none';
+    if(still())continue;
+    const w=kids.map(k=>k.getBoundingClientRect().width/ (parseFloat(getComputedStyle(m).scale)||1));
+    const st=swapStates(rule),T={duration:dur,delay,iterations:Infinity};
+    const fr=(f)=>st.map(([o,s])=>({offset:o,easing:OUT,...f(s)}));
+    kids[0].animate(fr(s=>({opacity:1-s,translate:s?'0 -3px':'0 0'})),T).pause();
+    kids[1].animate(fr(s=>({opacity:s,translate:s?'0 0':'0 3px'})),T).pause();
+    if(Math.abs(w[0]-w[1])>.5)r.animate(fr(s=>({width:w[s]+'px'})),T).pause();
+    r.style.width=w[0]+'px';
+  }
+  /* hold the tallest state's height so the card never re-centres mid-loop */
+  const as=m.getAnimations({subtree:true});
+  if(!as.length)return;
+  const len=Math.max(...as.map(a=>{const t=a.effect.getComputedTiming();return (t.delay||0)+t.duration;}));
+  let h=m.offsetHeight;
+  for(let t=0;t<=len;t+=len/40){for(const a of as){a.pause();a.currentTime=t;}h=Math.max(h,m.offsetHeight);}
+  for(const a of as)a.currentTime=0;
+  m.style.minHeight=h+'px';
+}
 function playCards(){
   io?.disconnect();
-  io=new IntersectionObserver(es=>{for(const e of es)e.target.classList.toggle('run',e.isIntersecting);},{threshold:.3});
-  for(const c of document.querySelectorAll('.card'))io.observe(c);
+  const cards=[...document.querySelectorAll('.card')];
+  const go=()=>{
+    for(const c of cards)prepCard(c);
+    io=new IntersectionObserver(es=>{let n=0;
+      for(const e of es){const c=e.target,as=c.querySelector('.pv>.m')?.getAnimations({subtree:true})||[];
+        c.classList.toggle('run',e.isIntersecting);clearTimeout(c._t);
+        if(!e.isIntersecting){for(const a of as)a.pause();continue;}
+        if(still())continue;
+        const play=()=>{for(const a of as)a.play();};
+        if(c.dataset.ran)play();else{c.dataset.ran='1';c._t=setTimeout(play,(n++)*420);}
+      }},{threshold:.3});
+    for(const c of cards)io.observe(c);
+  };
+  (document.fonts?.ready||Promise.resolve()).then(go);
 }
 /* quick guide: when to use each component, where it fits, and when to skip it. Every id in C needs one (check-ui.py). */
 const GUIDE={
@@ -1592,6 +1646,8 @@ function usage(){
 /* ---------- changelog: add one entry at the top for every component or major site change ---------- */
 /* kind: 'new' (components added), 'gone' (components removed), 'site' (a change to the website itself) */
 const LOG=[
+ {date:'2026-12-19',kinds:['site'],title:'Smoother card previews',
+  body:'The looping previews on each card are calmer. Labels and numbers now fade from one value to the next instead of rolling, and status pills resize to fit their text. Cards no longer jump when a preview adds or removes a row, nearby cards start a beat apart instead of all at once, and the filter bar preview no longer wraps.'},
  {date:'2026-12-19',kinds:['site'],title:'A new name: ineedto',
   body:'The library is now called ineedto and lives at ineedto.live, named after the “I need to…” sentence you finish to find the right component. Old links keep working.'},
  {date:'2026-12-19',kinds:['site'],title:'Cleaner top bar and component pages',
