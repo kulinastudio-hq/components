@@ -50,6 +50,8 @@ svg.i{width:16px;height:16px;fill:currentColor;flex:none;display:block}
 [id]{scroll-margin-top:80px}
 .num,.gh .num,.vpw,.meta{font-variant-numeric:tabular-nums}
 </style>
+<script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};</script>
+<script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
 
@@ -1464,7 +1466,7 @@ function route(){
   $('#allLnk').toggleAttribute('aria-current',r==='components');
   $('#logLnk').toggleAttribute('aria-current',r==='changelog');
   document.title=c?`${c.name} · Components`:r==='usage'?'How to use · Components':r==='components'?'All components · Components':r==='changelog'?'Changelog · Components':'Components';
-  if(c){rfile=0;pane(c);fillMeta(c);}else io?.disconnect();
+  if(c){rfile=0;pane(c);fillMeta(c);track('Open component',{component:c.id});}else io?.disconnect();
   if(isList(r))playCards();
   requestAnimationFrame(knobs);
   // back/forward (or reload) to a list: return to where they were; a fresh click: start at the top
@@ -1485,13 +1487,15 @@ function setTheme(h){
   if(tab==='code'&&byId[cur])pane(byId[cur]);
 }
 function check(sel,attr,v){for(const b of document.querySelectorAll(sel))b.setAttribute(attr,b.dataset[sel.slice(6,-1)]===v);requestAnimationFrame(knobs);}
+/* analytics: Vercel Web Analytics custom events; never blocks the UI */
+function track(name,data){try{window.va&&window.va('event',{name,data})}catch{}}
 /* copy: the button itself confirms, on the click, before the clipboard answers; a refusal reverts it and says why */
 let copyT;
 function copyReset(){clearTimeout(copyT);const b=$('#copyTop');if(!b)return;delete b.dataset.copied;b.innerHTML=ic('copy')+'<span id="copyLbl"></span>';copyLabel();}
 async function copyCode(){
   const c=byId[cur];if(!c)return;const b=$('#copyTop');
   clearTimeout(copyT);b.dataset.copied='';b.innerHTML=ic('check')+'<span>Copied</span>';copyT=setTimeout(copyReset,1500);
-  try{const f=curFile(c);let t=await getCur(c);if(!f||f[1]!=='tsx')t=withTheme(t);await navigator.clipboard.writeText(t);}
+  try{const f=curFile(c);let t=await getCur(c);if(!f||f[1]!=='tsx')t=withTheme(t);await navigator.clipboard.writeText(t);track('Copy code',{component:c.id,format:lang,file:f?f[0]:'index.html'});}
   catch{copyReset();if(tab!=='code'){tab='code';check('[data-tab]','aria-checked','code');pane(c);}toast('Copy is blocked here. Select the code instead.');}
 }
 document.addEventListener('click',e=>{
