@@ -877,6 +877,48 @@ code.c{font:14px var(--mono);padding:1px 6px;border-radius:6px;background:var(--
 .qp[data-open] p{opacity:1;translate:0 0}
 .wrap:has(.faq)+.foot{margin-top:96px}
 @media (max-width:880px){.faq{gap:24px;margin-top:80px;padding-top:40px}.qq{font-size:16px;line-height:24px;min-height:60px}.qp p{padding-right:0}.wrap:has(.faq)+.foot{margin-top:64px}}
+/* why ineedto, on the home page between the preview cards and the questions */
+.why{display:grid;justify-items:center;gap:40px;margin-top:120px;text-align:center}
+.why>header{max-width:760px}
+.why h2{font-size:clamp(28px,3.4vw,40px);line-height:1.1;letter-spacing:-.03em}
+.why .lede{margin:12px auto 0;max-width:40ch;color:var(--muted);text-wrap:balance}
+.why ol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:100%;margin:0;padding:0;list-style:none;text-align:left}
+.why li{display:grid;grid-template-rows:auto 1fr;padding:4px;border-radius:28px;background:var(--card);box-shadow:inset 0 0 0 1px var(--ring)}
+.why .vis{position:relative;display:grid;place-items:center;height:184px;border-radius:24px;background:var(--surface);overflow:hidden}
+.why .txt{padding:20px 20px 24px}
+.why h3{font-size:16px;line-height:24px;letter-spacing:-.011em}
+.why .txt p{margin:6px 0 0;font-size:14px;line-height:22px;color:var(--muted);text-wrap:pretty}
+.why .pl{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 14px;border-radius:999px;background:var(--raised);box-shadow:inset 0 0 0 1px var(--ring);font-size:12px;color:var(--muted);white-space:nowrap}
+/* 1: the intent picker, one moment chosen */
+.why .v1{display:grid;gap:8px;justify-items:start}
+.why .v1 .pl b{font-weight:500;color:var(--ink)}
+.why .v1 .pl svg{width:12px;height:12px;rotate:-90deg;color:var(--faint)}
+.why .v1 .ro svg{width:14px;height:14px}
+.why .v1 .ro{display:flex;align-items:center;gap:8px;width:208px;height:28px;padding:0 12px;border-radius:10px;font-size:12px;color:var(--faint)}
+.why .v1 .ro.on{background:var(--active);color:var(--ink)}
+.why .v1 .ro span{flex:1}
+.why .v1 .ro i{font-style:normal}
+/* 2: every state, the highlight walks through them */
+.why .v2{display:grid;grid-template-columns:repeat(2,auto);gap:8px}
+.why .v2 .pl{animation:whyOn 8s var(--out) infinite;animation-delay:calc(var(--i)*2s - 8s)}
+.why .v2 .dt{width:8px;height:8px;border-radius:50%;background:var(--t4)}
+.why .v2 .ld{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--t4);border-top-color:var(--ink);animation:whySpin .9s linear infinite}
+.why .v2 .er{background:var(--red)}
+.why .v2 .ok{background:var(--green)}
+@keyframes whyOn{0%,22%{background:var(--active);color:var(--ink)}28%,100%{background:var(--raised);color:var(--muted)}}
+@keyframes whySpin{to{rotate:360deg}}
+/* 3: the copied file */
+.why .v3{width:216px;border-radius:16px;background:var(--canvas);box-shadow:inset 0 0 0 1px var(--ring);overflow:hidden}
+.why .v3 .tb{display:flex;align-items:center;gap:4px;padding:8px 8px 8px 12px;border-bottom:var(--hair) solid var(--line)}
+.why .v3 .tb span{height:24px;padding:0 10px;border-radius:999px;display:grid;place-items:center;font-size:12px;color:var(--faint)}
+.why .v3 .tb span.on{background:var(--raised);color:var(--ink)}
+.why .v3 .tb em{margin-left:auto;font-style:normal;font:500 10px var(--mono);color:var(--green);padding:2px 6px;border-radius:6px;background:var(--greenbg)}
+.why .v3 .cd{display:grid;gap:8px;padding:14px 12px 16px}
+.why .v3 .cd i{display:block;height:6px;border-radius:3px;background:var(--raised)}
+.why .v3 .cd i:nth-child(1){width:62%}.why .v3 .cd i:nth-child(2){width:84%;margin-left:12px}.why .v3 .cd i:nth-child(3){width:48%;margin-left:12px}.why .v3 .cd i:nth-child(4){width:30%}
+@media (max-width:880px){.why{gap:28px;margin-top:80px}.why ol{grid-template-columns:1fr;max-width:520px}.why .vis{height:168px}}
+.why+.faq{margin-top:120px}
+@media (max-width:880px){.why+.faq{margin-top:80px}}
 /* changelog */
 .clh{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-bottom:8px}
 .clh .num{font-size:14px;color:var(--faint)}
@@ -1370,6 +1412,17 @@ function home(){
 <div class="gh" id="all"><h2>A few to start with</h2>${swatches('Accent')}</div>
 ${grid(FEAT.map(id=>byId[id]).filter(Boolean))}
 <div class="more"><a class="btn lt" href="#components">See all ${C.length} components</a></div>
+<section class="why" aria-labelledby="whyH">
+<header><h2 id="whyH">Why ineedto</h2><p class="lede">Most libraries hand you parts. These are the screens where people pause before they click.</p></header>
+<ol>
+<li><div class="vis" aria-hidden="true"><div class="v1"><span class="pl">I need to <b>check before it happens</b>${ic('caret')}</span><div><div class="ro on"><span>Transfer review</span><i>${ic('check')}</i></div><div class="ro"><span>Delete confirmation</span></div><div class="ro"><span>Signature request</span></div></div></div></div>
+<div class="txt"><h3>Start from the moment</h3><p>Pick what your user is doing, like sending money or deleting a project, and get the screen built for it. Not a blank modal you still have to fill.</p></div></li>
+<li><div class="vis" aria-hidden="true"><div class="v2"><span class="pl" style="--i:0"><i class="ld"></i>Loading</span><span class="pl" style="--i:1"><i class="dt"></i>Empty</span><span class="pl" style="--i:2"><i class="dt er"></i>Failed</span><span class="pl" style="--i:3"><i class="dt ok"></i>Done</span></div></div>
+<div class="txt"><h3>The bad days come built in</h3><p>Every component ships its loading, empty and error states, and you can flip through them in the demo. You see what breaks before your users do.</p></div></li>
+<li><div class="vis" aria-hidden="true"><div class="v3"><div class="tb"><span class="on">HTML</span><span>React</span><em>MIT</em></div><div class="cd"><i></i><i></i><i></i><i></i></div></div></div>
+<div class="txt"><h3>Copy it and it’s yours</h3><p>One HTML file, or one React component and its CSS. Nothing to install, no account, and it’s MIT licensed, so change whatever you like.</p></div></li>
+</ol>
+</section>
 ${faq()}
 </div>`;
 }
@@ -1652,6 +1705,8 @@ function usage(){
 /* ---------- changelog: add one entry at the top for every component or major site change ---------- */
 /* kind: 'new' (components added), 'gone' (components removed), 'site' (a change to the website itself) */
 const LOG=[
+ {date:'2026-12-19',kinds:['site'],title:'Why ineedto, on the home page',
+  body:'A short section under the first four components says what sets the library apart: you start from what your user is doing, every component ships its loading, empty and error states, and the code is yours to copy under MIT.'},
  {date:'2026-12-19',kinds:['site','components'],title:'Real icons, logos and QR codes',
   body:'Every icon is now the current Phosphor original, and app logos are the official brand marks, with Google Drive, Gmail, Calendar and WhatsApp in full colour. Wallets show as their app icons, Base shows its square mark, the Done for you preview shows real app logos, and the QR codes on Receive and Connect wallet are real codes you can scan.'},
  {date:'2026-12-19',kinds:['site'],title:'Smoother card previews',
