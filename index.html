@@ -5,13 +5,26 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#08090A">
-<title>ineedto</title>
-<meta name="description" content="Product components in plain HTML and React, with the interaction details already done. Pick what you need to design for and copy it.">
+<title>ineedto · Stop designing the hard screens from scratch</title>
+<meta name="description" content="Transfer reviews, wallet connects, approval flows, with every state handled. Free product components in plain HTML and React.">
 <link rel="canonical" href="https://ineedto.live/">
-<meta property="og:title" content="ineedto">
-<meta property="og:description" content="Product components in plain HTML and React, with the interaction details already done.">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ineedto · Stop designing the hard screens from scratch">
+<meta property="og:description" content="Transfer reviews, wallet connects, approval flows, with every state handled. Free product components in plain HTML and React.">
 <meta property="og:url" content="https://ineedto.live/">
 <meta property="og:site_name" content="ineedto">
+<meta property="og:image" content="https://ineedto.live/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ineedto: Stop designing the hard screens from scratch, next to a transfer review component">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="ineedto · Stop designing the hard screens from scratch">
+<meta name="twitter:description" content="Transfer reviews, wallet connects, approval flows, with every state handled. Free product components in plain HTML and React.">
+<meta name="twitter:image" content="https://ineedto.live/og.png">
 <meta name="claude:search" content="A component library site for plain HTML and React interface components. Browse large cards with looping previews, open a component on a workbench to try it live, switch its accent colour and preview width, read the HTML or React source and copy it. Similar to Bencho, shadcn/ui and Origin UI.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -66,8 +79,7 @@ svg.i{width:16px;height:16px;fill:currentColor;flex:none;display:block}
 .top::after{content:"";position:absolute;inset:auto 0 0;height:var(--hair);background:var(--line);opacity:0;transition:opacity .2s ease}
 .top[data-scrolled]::after{opacity:1}
 .logo{display:inline-flex;align-items:center;gap:10px;font-weight:500;font-size:16px;justify-self:start;height:40px;padding-right:8px}
-.mark{width:24px;height:24px;border-radius:7px;background:var(--btn);display:grid;grid-template-columns:1fr 1fr;gap:2.5px;padding:5.5px}
-.mark i{border-radius:2px;background:var(--on-btn)}.mark i:nth-child(4){border-radius:50%}
+.mark{flex:none;width:28px;height:28px;border-radius:8px;background:var(--page);box-shadow:inset 0 0 0 1px var(--ring2);color:var(--t1)}
 .find{display:flex;align-items:center;gap:10px;width:min(360px,42vw);height:40px;padding:0 6px 0 14px;border:0;border-radius:999px;background:var(--fill);color:var(--muted);cursor:pointer;text-align:left;transition:background-color .15s ease,color .15s ease}
 @media (hover:hover) and (pointer:fine){.find:hover{background:var(--fill-h);color:var(--ink)}}
 .find span{flex:1;font-size:14px}
@@ -81,7 +93,7 @@ svg.i{width:16px;height:16px;fill:currentColor;flex:none;display:block}
 .find{justify-self:end}
 </style>
 <header class="top" id="top">
-  <a class="logo" href="#" aria-label="ineedto home"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><b>ineedto</b></a>
+  <a class="logo" href="#" aria-label="ineedto home"><svg class="mark" viewBox="0 0 200 200" aria-hidden="true"><g stroke="currentColor" stroke-width="10" stroke-linecap="round"><line x1="101" y1="44" x2="101" y2="158"/><line x1="36.5" y1="93" x2="166" y2="93"/><line x1="68.21" y1="60.15" x2="153.06" y2="145"/><line x1="133.85" y1="60.15" x2="49" y2="145"/></g><g fill="currentColor"><circle cx="36.5" cy="93" r="16"/><circle cx="49" cy="145" r="16"/><circle cx="68.21" cy="60.15" r="16"/><circle cx="101" cy="44" r="16"/><circle cx="101" cy="158" r="16"/><circle cx="133.85" cy="60.15" r="16"/><circle cx="153.06" cy="145" r="16"/><circle cx="166" cy="93" r="16"/></g></svg><b>ineedto</b></a>
   <button class="find" id="findBtn" aria-label="Search components"><svg class="i" viewBox="0 0 256 256" aria-hidden="true"><path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"/></svg><span>Search components</span><kbd class="kbd">⌘K</kbd></button>
 </header>
 <main id="view" tabindex="-1"></main>
@@ -1639,7 +1651,7 @@ const GUIDE={
  'agent-activity':["People want a log of what an agent did, with undo.","Personal agents, inbox and calendar assistants","Agents that only suggest and never act"]
 };
 const footer=()=>`<footer class="foot"><div class="glow ft" id="ftGlow" aria-hidden="true"></div><div class="wrap">
-<div><a class="logo" href="#"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><b>ineedto</b></a><p>Product components in plain HTML and React, with the interaction details already done.</p></div>
+<div><a class="logo" href="#"><svg class="mark" viewBox="0 0 200 200" aria-hidden="true"><g stroke="currentColor" stroke-width="10" stroke-linecap="round"><line x1="101" y1="44" x2="101" y2="158"/><line x1="36.5" y1="93" x2="166" y2="93"/><line x1="68.21" y1="60.15" x2="153.06" y2="145"/><line x1="133.85" y1="60.15" x2="49" y2="145"/></g><g fill="currentColor"><circle cx="36.5" cy="93" r="16"/><circle cx="49" cy="145" r="16"/><circle cx="68.21" cy="60.15" r="16"/><circle cx="101" cy="44" r="16"/><circle cx="101" cy="158" r="16"/><circle cx="133.85" cy="60.15" r="16"/><circle cx="153.06" cy="145" r="16"/><circle cx="166" cy="93" r="16"/></g></svg><b>ineedto</b></a><p>Product components in plain HTML and React, with the interaction details already done.</p></div>
 <div><h4>Site</h4><ul><li><a href="#components">All components</a></li><li><a href="#usage">How to use</a></li><li><a href="#changelog">Changelog</a></li><li><a href="#" data-find>Search</a></li></ul></div>
 <div><h4>Built with</h4><ul><li><a href="https://rsms.me/inter/" target="_blank" rel="noopener">Inter</a></li><li><a href="https://phosphoricons.com" target="_blank" rel="noopener">Phosphor icons</a></li><li><a href="https://github.com/0xa3k5/web3icons" target="_blank" rel="noopener">web3icons</a></li><li><a href="https://ruido.ana.sh" target="_blank" rel="noopener">Ruido sounds</a></li></ul></div>
 <div class="cp"><span>Made by <a href="https://upni.design" target="_blank" rel="noopener">Upnishad</a></span><span>Components are free to use under the <a href="LICENSE.txt" target="_blank" rel="noopener">MIT License</a></span></div>
@@ -1738,6 +1750,8 @@ function usage(){
 /* ---------- changelog: add one entry at the top for every component or major site change ---------- */
 /* kind: 'new' (components added), 'gone' (components removed), 'site' (a change to the website itself) */
 const LOG=[
+ {date:'2026-12-19',kinds:['site'],title:'A logo, and a preview when you share the link',
+  body:'ineedto has its own mark now, in the top bar, the footer, the browser tab and on your home screen if you save the site. Links to ineedto.live shared on X, LinkedIn, Slack or WhatsApp now show a preview image with the headline and a transfer review card.'},
  {date:'2026-12-19',kinds:['site'],title:'New home page headline',
   body:'The home page now opens with “Stop designing the hard screens from scratch”, followed by the kinds of screens inside: transfer reviews, wallet connects and approval flows, with every state handled.'},
  {date:'2026-12-19',kinds:['site'],title:'Install with one command, or ask your AI agent',
@@ -1891,7 +1905,7 @@ function route(){
   document.documentElement.style.overflow='';
   const v=$('#view');
   v.innerHTML=(c?detail(c):r==='usage'?usage():r==='components'?all():r==='changelog'?changelog():home())+footer();
-  document.title=c?`${c.name} · ineedto`:r==='usage'?'How to use · ineedto':r==='components'?'All components · ineedto':r==='changelog'?'Changelog · ineedto':'ineedto';
+  document.title=c?`${c.name} · ineedto`:r==='usage'?'How to use · ineedto':r==='components'?'All components · ineedto':r==='changelog'?'Changelog · ineedto':'ineedto · Stop designing the hard screens from scratch';
   if(c){rfile=0;pane(c);fillMeta(c);track('Open component',{component:c.id});}else io?.disconnect();
   if(isList(r))playCards();
   r===''?Glow.mount($('#glow')):Glow.stop();
