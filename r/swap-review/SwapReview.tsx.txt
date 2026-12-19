@@ -75,7 +75,7 @@ export function SwapReview({ quote: q, ttl = 12, shortfall, onRefresh, onConfirm
   );
 
   return (
-    <div className="usr" style={vars}>
+    <div className="uswp" style={vars}>
       <section className="card" aria-label="Review swap">
         <div className="hd">
           <h2>Review swap</h2>

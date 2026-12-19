@@ -102,7 +102,7 @@ export function UploadQueue({ files, maxBytes, destination, secondsLeft, onAdd, 
   const retryable = bad.filter(f => f.status === 'fail').length;
 
   return (
-    <div className="usr" style={vars}>
+    <div className="uuq" style={vars}>
       <section className={`card${over ? ' over' : ''}`} aria-label="Upload files" {...drag}>
         <div className="hd">
           <h2>{phase === 'uploading' ? 'Uploading files' : phase === 'done' ? 'Files uploaded' : 'Upload files'}</h2>

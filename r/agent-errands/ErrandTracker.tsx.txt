@@ -132,7 +132,7 @@ export function ErrandTracker({ errands, onAnswer, onSkip, onStart, onStop, onNo
                     <span className={`st ${tone}`}><Icon n={icon} cls={'i' + (icon === 'circle-notch' ? ' spin' : '')} />{label}</span>
                     <Icon n="caret-down" cls="i cv" />
                   </button>
-                  <div className={'ed' + (o ? ' open' : '')} id={`ed-${e.id}`} inert={!o || undefined}><div>{detail(e)}</div></div>
+                  <div className={'ed' + (o ? ' open' : '')} id={`ed-${e.id}`} ref={el => { if (el) el.inert = !o; }}><div>{detail(e)}</div></div>
                 </div>
               );
             })}</div> : <div className="empty"><span className="t">{filter === 'needs' ? 'Nothing needs you right now' : 'Nothing finished yet'}</span>

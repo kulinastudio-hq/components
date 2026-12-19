@@ -134,3 +134,14 @@
 .ubb :is(h1,h2,h3,h4){text-wrap:balance}
 .ubb p{text-wrap:pretty}
 .ubb ::selection{background:rgb(255 255 255/.2);color:var(--t1)}
+.ubb [hidden]{display:none!important}
+.ubb{text-wrap-style:pretty}
+
+/* empty state: shared */
+.ubb .empty{gap:8px}
+.ubb .empty>div{display:contents}
+.ubb .empty>.tile,.ubb .empty>.tl,.ubb .empty>.ic{width:40px;height:40px;border-radius:50%;margin:0}
+.ubb .empty>.tile .i,.ubb .empty>.tl .i,.ubb .empty>.ic svg{width:18px;height:18px}
+.ubb .empty b,.ubb .empty strong,.ubb .empty>.t{display:block;margin:0;font-size:16px;line-height:20px;font-weight:500;color:var(--t1);text-wrap:balance}
+.ubb .empty .s,.ubb .empty>span:not([class]){max-width:30ch;margin:0;font-size:12px;line-height:16px;color:var(--t2)}
+.ubb .empty .btn{margin-top:8px}

@@ -156,3 +156,14 @@
 /* touch: small controls keep their look but get a 44px tall hit area */
 @media (pointer:coarse){.ugq .seg button::before{content:"";position:absolute;inset:-7px -4px}}
 .ugq ::selection{background:rgb(255 255 255/.2);color:var(--t1)}
+.ugq [hidden]{display:none!important}
+.ugq{text-wrap-style:pretty}
+
+/* empty state: shared */
+.ugq .empty{gap:8px}
+.ugq .empty>div{display:contents}
+.ugq .empty>.tile,.ugq .empty>.tl,.ugq .empty>.ic{width:40px;height:40px;border-radius:50%;margin:0}
+.ugq .empty>.tile .i,.ugq .empty>.tl .i,.ugq .empty>.ic svg{width:18px;height:18px}
+.ugq .empty b,.ugq .empty strong,.ugq .empty>.t{display:block;margin:0;font-size:16px;line-height:20px;font-weight:500;color:var(--t1);text-wrap:balance}
+.ugq .empty .s,.ugq .empty>span:not([class]){max-width:30ch;margin:0;font-size:12px;line-height:16px;color:var(--t2)}
+.ugq .empty .btn{margin-top:8px}

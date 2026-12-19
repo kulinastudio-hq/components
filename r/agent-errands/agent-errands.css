@@ -169,8 +169,8 @@
 .uer .er:last-child{border-bottom:0}
 .uer .eh{display:flex;align-items:center;gap:12px;width:100%;padding:12px 0;border:0;background:none;color:inherit;text-align:left;cursor:pointer}
 .uer .eh .gr{gap:2px}
-.uer .eh .t{font-size:14px;line-height:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.uer .eh .s{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.uer .eh .t{font-size:14px;line-height:18px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;text-wrap:pretty}
+.uer .eh .s{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;text-wrap:pretty}
 .uer .eh .cv{width:12px;height:12px;color:var(--t3);transition:rotate .25s var(--out)}
 .uer .eh[aria-expanded=true] .cv{rotate:180deg}
 @media (hover:hover) and (pointer:fine){.uer .eh:hover .t{color:var(--t1)}
@@ -204,3 +204,14 @@
 @keyframes er-in{from{opacity:0;translate:0 -6px}}
 .uer .tick{animation:er-tick .6s var(--out)}
 @keyframes er-tick{from{color:var(--green)}}
+.uer [hidden]{display:none!important}
+.uer{text-wrap-style:pretty}
+
+/* empty state: shared */
+.uer .empty{gap:8px}
+.uer .empty>div{display:contents}
+.uer .empty>.tile,.uer .empty>.tl,.uer .empty>.ic{width:40px;height:40px;border-radius:50%;margin:0}
+.uer .empty>.tile .i,.uer .empty>.tl .i,.uer .empty>.ic svg{width:18px;height:18px}
+.uer .empty b,.uer .empty strong,.uer .empty>.t{display:block;margin:0;font-size:16px;line-height:20px;font-weight:500;color:var(--t1);text-wrap:balance}
+.uer .empty .s,.uer .empty>span:not([class]){max-width:30ch;margin:0;font-size:12px;line-height:16px;color:var(--t2)}
+.uer .empty .btn{margin-top:8px}

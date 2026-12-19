@@ -96,3 +96,5 @@
 /* touch: small controls keep their look but get a 44px tall hit area */
 @media (pointer:coarse){.usa .seg button::before{content:"";position:absolute;inset:-7px -4px}}
 .usa ::selection{background:rgb(255 255 255/.2);color:var(--t1)}
+.usa [hidden]{display:none!important}
+.usa{text-wrap-style:pretty}

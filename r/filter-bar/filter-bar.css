@@ -125,3 +125,5 @@
 /* touch: small controls keep their look but get a 44px tall hit area */
 @media (pointer:coarse){.ufb .btn{position:relative}.ufb .btn::before{content:"";position:absolute;inset:-6px -4px}.ufb .seg{position:relative}.ufb .seg::before{content:"";position:absolute;inset:-9px -4px}.ufb .opt{position:relative}.ufb .opt::before{content:"";position:absolute;inset:-10px -4px}}
 .ufb ::selection{background:rgb(255 255 255/.2);color:var(--t1)}
+.ufb [hidden]{display:none!important}
+.ufb{text-wrap-style:pretty}

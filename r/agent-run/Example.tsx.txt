@@ -7,12 +7,12 @@ const Logo = ({ k }: { k: string }) => <span style={{ display: 'contents' }} dan
 
 /* A sample run. In your app, update the steps from your agent's events. */
 const PLAN: Omit<RunStep, 'status'>[] = [
-  { label: 'Read last month’s update', doing: 'Reading last month’s update', tool: <Logo k="notion" />, time: '0:04', result: 'Read “November investor update”.', call: 'notion.pages.get' },
-  { label: 'Pulled December revenue', doing: 'Pulling December revenue', error: 'Couldn’t reach Stripe', tool: <Logo k="stripe" />, time: '0:21', result: 'MRR $84.2k, up 12%.', call: 'stripe.balance_transactions.list' },
-  { label: 'Summarised 3 customer calls', doing: 'Summarising 3 customer calls', tool: <Logo k="drive" />, time: '0:48', result: 'Two pilots want to expand.', call: 'drive.files.export ×3' },
-  { label: 'Drafted the email', doing: 'Drafting the email', time: '1:02', result: '182 words, sheet attached.', call: 'model · draft' },
-  { label: 'Sent to 3 investors', doing: 'Waiting for your OK', tool: <Logo k="gmail" />, time: '1:40', result: 'Sent to Omar, Priya and Aisha.', call: 'gmail.messages.send' },
-  { label: 'Logged it in the CRM', doing: 'Logging it in the CRM', tool: <Logo k="sheets" />, time: '2:14', result: 'Added a row to “Investor updates”.', call: 'sheets.values.append' },
+  { label: 'Read last month’s update', todo: 'Read last month’s update', doing: 'Reading last month’s update', tool: <Logo k="notion" />, time: '0:04', result: 'Read “November investor update”.', call: 'notion.pages.get' },
+  { label: 'Pulled December revenue', todo: 'Pull December revenue', doing: 'Pulling December revenue', error: 'Couldn’t reach Stripe', tool: <Logo k="stripe" />, time: '0:21', result: 'MRR $84.2k, up 12%.', call: 'stripe.balance_transactions.list' },
+  { label: 'Summarised 3 customer calls', todo: 'Summarise 3 customer calls', doing: 'Summarising 3 customer calls', tool: <Logo k="drive" />, time: '0:48', result: 'Two pilots want to expand.', call: 'drive.files.export ×3' },
+  { label: 'Drafted the email', todo: 'Draft the email', doing: 'Drafting the email', time: '1:02', result: '182 words, sheet attached.', call: 'model · draft' },
+  { label: 'Sent to 3 investors', todo: 'Send to 3 investors', doing: 'Waiting for your OK', tool: <Logo k="gmail" />, time: '1:40', result: 'Sent to Omar, Priya and Aisha.', call: 'gmail.messages.send' },
+  { label: 'Logged it in the CRM', todo: 'Log it in the CRM', doing: 'Logging it in the CRM', tool: <Logo k="sheets" />, time: '2:14', result: 'Added a row to “Investor updates”.', call: 'sheets.values.append' },
 ];
 const NEEDS_OK = 4;
 

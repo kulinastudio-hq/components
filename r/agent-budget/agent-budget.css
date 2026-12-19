@@ -184,3 +184,14 @@
 .uab .pill.ok{background:var(--greenbg);color:var(--green)}
 .uab #warn{display:contents}
 .uab .panel>.sec:has(+#warn:empty){border-bottom:0}
+.uab [hidden]{display:none!important}
+.uab{text-wrap-style:pretty}
+
+/* empty state: shared */
+.uab .empty{gap:8px}
+.uab .empty>div{display:contents}
+.uab .empty>.tile,.uab .empty>.tl,.uab .empty>.ic{width:40px;height:40px;border-radius:50%;margin:0}
+.uab .empty>.tile .i,.uab .empty>.tl .i,.uab .empty>.ic svg{width:18px;height:18px}
+.uab .empty b,.uab .empty strong,.uab .empty>.t{display:block;margin:0;font-size:16px;line-height:20px;font-weight:500;color:var(--t1);text-wrap:balance}
+.uab .empty .s,.uab .empty>span:not([class]){max-width:30ch;margin:0;font-size:12px;line-height:16px;color:var(--t2)}
+.uab .empty .btn{margin-top:8px}

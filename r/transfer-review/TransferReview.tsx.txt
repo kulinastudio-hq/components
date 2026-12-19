@@ -85,7 +85,7 @@ export function TransferReview({ quote: q, from, to, arrives, ttl = 30, sendCurr
   const refresh = async () => { setLoading(true); try { await onRefresh(); } finally { setLoading(false); } };
 
   return (
-    <div className="usr" style={vars}>
+    <div className="utr" style={vars}>
       <section className="card" aria-label="Review transfer">
         <div className="hd">
           <h2>{sent ? 'Transfer sent' : 'Review transfer'}</h2>

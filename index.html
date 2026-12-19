@@ -831,6 +831,8 @@ pre code{font:inherit;white-space:pre;padding-right:24px}
 .keys li{display:flex;align-items:center;gap:12px;color:var(--muted)}
 .keys .kc{min-width:56px;display:flex;gap:4px}
 .keys .dash{color:var(--t4);width:20px;text-align:center}
+.keys:not(:has(kbd)) .kc{min-width:0}
+.keys:not(:has(kbd)) li{gap:8px}
 .spec{margin:0;display:grid;grid-template-columns:auto 1fr;gap:0}
 .spec dt,.spec dd{padding:11px 0;border-top:var(--hair) solid var(--line);font-size:14px}
 .spec dt{color:var(--muted);padding-right:24px}
@@ -1815,7 +1817,7 @@ const LOG=[
   comps:['filter-bar','bulk-action-bar','date-range-picker','invite-people','notification-inbox','recipient-check','network-select','spend-approval','swap-review','tx-status','balance-breakdown','transactions-table','cashflow-forecast','transfer-review','payment-approval','credits-usage','cancel-flow','setup-checklist','referral-rewards','streak-goal'],
   gone:['Sidebar']}
 ];
-const KIND={new:'New components',gone:'Removed',site:'Website'};
+const KIND={new:'New components',gone:'Removed',components:'Components',site:'Website'};
 let lf='all';
 const lday=d=>new Date(d+'T12:00:00');
 function changelog(){

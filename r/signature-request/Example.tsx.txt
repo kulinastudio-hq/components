@@ -53,10 +53,11 @@ const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
 
 export default function Example() {
   const [key, setKey] = useState('signin');
+  const LABELS: Record<string, string> = { signin: 'Sign-in', permit: 'Permit', upgrade: 'Wallet upgrade' };
   return (
     <div style={{ display: 'grid', gap: 16 }}>
-      <div style={{ display: 'flex', gap: 6, justifyContent: 'center' }}>
-        {Object.keys(REQUESTS).map(k => <button key={k} onClick={() => setKey(k)} aria-pressed={k === key}>{k}</button>)}
+      <div className="usg" style={{ display: 'flex', gap: 6, justifyContent: 'center' }}>
+        {Object.keys(REQUESTS).map(k => <button key={k} className="chipb" onClick={() => setKey(k)} aria-pressed={k === key}>{LABELS[k] ?? k}</button>)}
       </div>
       <SignatureRequest
         key={key}

@@ -126,7 +126,7 @@ export function UnsavedChanges({ subject, changes, conflict, choice = 'mine', st
   const savedCount = changes.filter(c => c.state === 'saved').length;
 
   return (
-    <div className="usr" style={vars}>
+    <div className="uuc" style={vars}>
       <section className="card" aria-label="Unsaved changes" aria-busy={status === 'saving'}>
         <div className="hd">
           <h2>{view === 'saved' ? 'Changes saved' : view === 'saving' ? 'Saving changes' : 'Unsaved changes'}</h2>

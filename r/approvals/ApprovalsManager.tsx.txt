@@ -93,7 +93,7 @@ export function ApprovalsManager({
   const tokens = [...new Set(risky.map(a => a.token))];
 
   return (
-    <div className="uap">
+    <div className="uapr">
       <section className="card" aria-label="Token approvals" style={style}>
         <div className="hd">
           <h2>Token approvals</h2>

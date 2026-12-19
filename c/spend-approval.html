@@ -12,6 +12,8 @@
 @media (min-resolution:2dppx){:root{--hair:.5px}}
 body{margin:0;background:var(--page);color:var(--t1);font:14px/20px Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none;overflow-x:clip}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{text-wrap-style:pretty}
 b,strong{font-weight:500}
 h1,h2,h3,h4{text-wrap:balance}
 p{text-wrap:pretty}
@@ -44,7 +46,7 @@ header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-wid
 .fld::placeholder{color:var(--t2)}
 .fld:focus{box-shadow:inset 0 0 0 1px var(--t2),0 0 0 3px rgb(255 255 255/.08)}
 @media (pointer:coarse){.fld{font-size:16px}}
-.log{min-height:20px;margin:0;color:var(--t3);font-size:12px;text-align:center}
+.log{min-height:20px;max-width:404px;margin:0 auto;color:var(--t3);font-size:12px;text-align:center;text-wrap:balance}
 </style>
 <style>
 .card{width:100%;max-width:404px;display:flex;flex-direction:column;gap:14px;padding:20px 4px 4px;background:var(--canvas);border-radius:28px;box-shadow:inset 0 0 0 1px var(--ring)}
@@ -186,6 +188,7 @@ const fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:2});
 const ICON={
  shield:'<path d="M216,112V56a8,8,0,0,0-8-8H48a8,8,0,0,0-8,8v56c0,96,88,120,88,120S216,208,216,112Z"/><polyline points="88 136 112 160 168 104"/>',
  check:'<polyline points="40 144 96 200 224 72"/>',
+ x:'<line x1="200" y1="56" x2="56" y2="200"/><line x1="200" y1="200" x2="56" y2="56"/>',
  notch:'<path d="M168,40a97,97,0,0,1,56,88,96,96,0,0,1-192,0A97,97,0,0,1,88,40"/>'
 };
 const ic=(n,c='i')=>`<svg class="${c}" viewBox="0 0 256 256" aria-hidden="true">${ICON[n]}</svg>`;
@@ -195,14 +198,14 @@ const NEED=250;        /* what this swap needs */
 const BALANCE=12480;   /* what the wallet holds */
 const SYMBOL='USDC';
 
-let mode='exact',custom=NEED*2,status='idle'; /* idle → pending → approved */
+let mode='exact',custom=NEED*2,status='idle'; /* idle → pending → approved, or idle → rejected */
 const MODES=['exact','custom','unlimited'];
 const say=t=>{$('#log').textContent=t;};
 const limit=()=>mode==='exact'?NEED:mode==='custom'?custom:Infinity;
 
 function paint(){
   const lim=limit(),all=mode==='unlimited',low=mode==='custom'&&!(custom>=NEED);
-  $('#badge').innerHTML=status==='approved'?`${ic('check')}Approved`:`${ic('shield')}Verified app`;
+  const bd=$('#badge');bd.classList.toggle('green',status!=='rejected');bd.innerHTML=status==='approved'?`${ic('check')}Approved`:status==='rejected'?`${ic('x')}Rejected`:`${ic('shield')}Verified app`;
   $('#vExact').hidden=mode!=='exact';$('#vCustom').hidden=mode!=='custom';$('#vAll').hidden=!all;
   $('#exactText').textContent=`${fmt(NEED)} ${SYMBOL}`;
   const hint=$('#hint');hint.classList.toggle('bad',low);
@@ -220,7 +223,7 @@ function paint(){
   const ends=$('#ends');ends.classList.toggle('bad',all);
   ends.textContent=all?'Never':mode==='exact'?'After this swap':`Until ${fmt(custom||0)} ${SYMBOL} is used`;
   const busy=status==='pending';
-  $('#ft').innerHTML=status==='approved'
+  $('#ft').innerHTML=status==='approved'||status==='rejected'
     ?'<button class="btn primary" data-act="done">Done</button>'
     :all
     ?`<button class="btn secondary" data-act="exact" ${busy?'disabled':''}>Use exact amount</button><button class="btn danger" data-act="approve" ${busy?'disabled':''}>${busy?ic('notch','i spin')+'Approving':'Approve unlimited'}</button>`
@@ -241,7 +244,7 @@ $('#vCustom').addEventListener('click',e=>{const p=e.target.closest('.pre');if(!
 $('#ft').addEventListener('click',e=>{
   const act=e.target.closest('[data-act]')?.dataset.act;if(!act)return;
   if(act==='exact'){setMode('exact');$('#seg [data-mode=exact]').focus();}
-  else if(act==='reject'){say('Rejected. Uniswap can’t spend your USDC.');}
+  else if(act==='reject'){status='rejected';paint();$('#ft button').focus();say('Rejected. Uniswap can’t spend your USDC.');}
   else if(act==='done'){status='idle';mode='exact';paint();say('');}
   else if(act==='approve'){
     status='pending';paint();say('Waiting for your wallet…');

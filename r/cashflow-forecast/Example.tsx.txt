@@ -16,7 +16,7 @@ export default function Example() {
 
   return (
     <div style={{ display: 'grid', justifyItems: 'center', gap: 16, padding: 24 }}>
-      <div className="usr">
+      <div className="ucff">
         <button className="chipb" aria-pressed={tax} onClick={() => { setTax(!tax); setDays(tax ? DAYS : DAYS.map((d, i) => (i === 18 ? TAX : d))); setLast(''); }}>Tax bill on Dec 29</button>
       </div>
       <CashflowForecast

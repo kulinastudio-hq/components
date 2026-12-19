@@ -193,7 +193,7 @@ export function AgentBudget({
             {w}
           </>)}
         </div>
-        <div className={'fold' + (open ? ' open' : '')} inert={!open || undefined}><div><div className="ft">
+        <div className={'fold' + (open ? ' open' : '')} ref={el => { if (el) el.inert = !open; }}><div><div className="ft">
           {!draft ? <button className="btn primary" onClick={() => setDraft(toDraft(defaults))}>Set a limit</button>
             : busy ? <><button className="btn secondary" disabled>Undo changes</button><button className="btn primary" aria-busy="true"><Icon n="circle-notch" cls="i spin" />Saving</button></>
             : <><button className="btn secondary" onClick={undo}>{saved ? 'Undo changes' : 'Cancel'}</button>

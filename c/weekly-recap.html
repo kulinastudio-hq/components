@@ -12,6 +12,8 @@
 @media (min-resolution:2dppx){:root{--hair:.5px}}
 body{margin:0;background:var(--page);color:var(--t1);font:14px/20px Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none;overflow-x:clip}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{text-wrap-style:pretty}
 b,strong{font-weight:500}
 h1,h2,h3,h4{text-wrap:balance}
 p{text-wrap:pretty}
@@ -44,7 +46,7 @@ header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-wid
 .fld::placeholder{color:var(--t2)}
 .fld:focus{box-shadow:inset 0 0 0 1px var(--t2),0 0 0 3px rgb(255 255 255/.08)}
 @media (pointer:coarse){.fld{font-size:16px}}
-.log{min-height:20px;margin:0;color:var(--t3);font-size:12px;text-align:center}
+.log{min-height:20px;max-width:404px;margin:0 auto;color:var(--t3);font-size:12px;text-align:center;text-wrap:balance}
 </style>
 <style>
 .card{width:100%;max-width:404px;display:flex;flex-direction:column;gap:14px;padding:20px 4px 4px;background:var(--canvas);border-radius:28px;box-shadow:inset 0 0 0 1px var(--ring)}
@@ -293,7 +295,7 @@ $('#stage').innerHTML=`<section class="card" id="card" aria-label="Your week" ta
 
 const LABEL=['Time practised','Best day','Next week'];
 const top=()=>`<div class="pages"><div class="pgr" role="tablist" aria-label="Pages">${[0,1,2].map(i=>`<button role="tab" aria-selected="${i===page}" aria-label="${LABEL[i]}" data-page="${i}" class="${i<=page?'on':''}"></button>`).join('')}</div>
-  <div class="lb"><b>${LABEL[page]}</b><time>${page+1} of 3</time></div></div>`;
+  <div class="lb"><b>${LABEL[page]}</b><span class="num">${page+1} of 3</span></div></div>`;
 
 function body(){
   if(page==='set'){const g=W.goals.find(x=>x[0]===goal);return `<div class="sec rw"><span class="tile green">${ic('checkCircle')}</span><div class="gr"><span class="t">${goalName(goal)} next week</span><span class="s">Starts Monday, Dec 15 · ${g[1]} credits if you reach it</span></div></div>

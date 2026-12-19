@@ -78,4 +78,4 @@ The site shows one flat list. For our own bookkeeping, every entry in the `C` li
 
 ### Changelog
 
-The site has a changelog page (`#changelog`). Every time a component goes live or is removed, or the site itself changes in a way visitors would notice, add one entry at the top of the `LOG` list in `index.html` in the same commit: the date, a kind (`new`, `gone` or `site`), a short title, one or two plain sentences, and the ids of the components it mentions.
+The site has a changelog page (`#changelog`). Every time a component goes live or is removed, or the site itself changes in a way visitors would notice, add one entry at the top of the `LOG` list in `index.html` in the same commit: the date, a kind (`new`, `gone`, `components` for changes to existing components, or `site`; any other kind shows as a broken tag), a short title, one or two plain sentences, and the ids of the components it mentions.

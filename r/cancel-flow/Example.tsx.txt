@@ -27,7 +27,7 @@ export default function Example() {
 
   return (
     <div style={{ display: 'grid', justifyItems: 'center', gap: 16, padding: 24 }}>
-      <div className="usr" style={{ display: 'flex', gap: 6 }}>
+      <div className="ucf" style={{ display: 'flex', gap: 6 }}>
         <button className="chipb" onClick={() => restart()}>Restart</button>
       </div>
       <CancelFlow

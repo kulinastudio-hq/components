@@ -77,3 +77,5 @@
 .urc :is(h1,h2,h3,h4){text-wrap:balance}
 .urc p{text-wrap:pretty}
 .urc ::selection{background:rgb(255 255 255/.2);color:var(--t1)}
+.urc [hidden]{display:none!important}
+.urc{text-wrap-style:pretty}

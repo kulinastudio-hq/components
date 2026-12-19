@@ -21,7 +21,7 @@ export default function Example() {
 
   return (
     <div style={{ display: 'grid', justifyItems: 'center', gap: 16, padding: 24 }}>
-      <div className="usr" style={{ display: 'flex', gap: 6 }}>
+      <div className="usc" style={{ display: 'flex', gap: 6 }}>
         <button className="chipb" onClick={() => { setDone([]); setCurrent('style'); setCollapsed(false); setHidden(false); setLast(''); }}>Restart</button>
       </div>
       {!hidden && <SetupChecklist

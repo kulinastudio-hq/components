@@ -106,7 +106,7 @@ export function CsvImport({ file, columns, fields, badRows = [], noun, status, a
   );
 
   return (
-    <div className="usr" style={vars}>
+    <div className="ucsv" style={vars}>
       <section className="card" aria-label={`Import ${noun}s`}>
         <div className="hd">
           <h2>{status === 'imported' ? 'Import finished' : status === 'importing' ? `Importing ${noun}s` : `Import ${noun}s`}</h2>

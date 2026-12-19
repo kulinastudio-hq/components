@@ -34,6 +34,8 @@ Use the variables, never raw hex, outside the `:root` block (`.u*` root class in
 - Card: `--canvas`, radius 28, `box-shadow: inset 0 0 0 1px var(--ring)`, 4px padding around a `--surface` panel of radius 24 (inner radius = outer − padding).
 - Overlays (menus, popovers, dialogs) are the only things with drop shadows.
 - Pills and buttons are fully round.
+- Containers hug their content. A card or panel never keeps a fixed height or an empty row (a footer with nothing in it is `display:none`), so the bottom inset always matches the sides: 4px between card and panel.
+- Empty states share one look: a 40px round tile with an 18px icon, a 16px medium title, a 12px `--t2` line of at most 30ch, 8px between each. A fixed-height table may centre it, but the parts stay the same.
 
 ## Buttons and controls
 
@@ -65,7 +67,12 @@ Use the variables, never raw hex, outside the `:root` block (`.u*` root class in
 
 - Sentence case, verb-first button labels, a real ellipsis (…), no em dashes in the UI.
 - Every component ships believable sample data, an empty state and its error states, all reachable from the demo controls.
-- Free text truncates with an ellipsis; flex children holding text have `min-width: 0` (already in the base block).
+- Free text truncates with an ellipsis; flex children holding text have `min-width: 0` (already in the base block). Never let the sample data truncate: if a sample title is cut off, let it wrap to two lines instead.
+- Placeholders are `--t2`. Counters like "1 of 3" are sans with tabular figures; mono is for addresses, codes and timestamps only.
+- One label per action across states ("Hold bill" stays "Hold bill"). Steps that haven't run read as what will happen ("Draft the email"), steps that ran in the past tense ("Drafted the email").
+- Every state has a result: a reject, cancel or approve changes the pill and the footer, so the card never looks unchanged after an action.
+- `[hidden]` always wins (`[hidden]{display:none!important}` in the base block). The demo status line is `#log`, so nothing else on the page uses that id.
+- Each React stylesheet is scoped to its own root class (`.uXX`), never shared with another component.
 
 ## Shipping a component
 

@@ -62,7 +62,7 @@ export function BalanceBreakdown({ account, available, pending, hold, verifying,
     : { tone: 'green', icon: 'shield' as const, title: 'Everything has settled', body: 'Nothing is pending or on hold.' };
 
   return (
-    <div className="usr" style={vars}>
+    <div className="ubal" style={vars}>
       <section className="card" aria-label="Balance">
         <div className="hd">
           <h2>Balance</h2>

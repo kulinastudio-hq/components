@@ -177,7 +177,7 @@ export function CancelFlow(p: CancelFlowProps) {
   }
 
   return (
-    <div className="usr" style={vars}>
+    <div className="ucf" style={vars}>
       <section className="card" aria-label="Cancel plan">
         <div className="hd"><h2>{title}</h2><span className={`pill ${pill[0]}${pill[2] ? '' : ' nd'}`}>{pill[2] && <i className="dt" />}{pill[1]}</span></div>
         <div className="panel" ref={panel}><div className="swap" key={kind}>{body}</div></div>

@@ -38,7 +38,7 @@ export default function Example() {
 
   return (
     <div style={{ display: 'grid', justifyItems: 'center', gap: 16, padding: 24 }}>
-      <div className="usr">
+      <div className="uswp">
         <button className="chipb" aria-pressed={lowBalance} onClick={() => { setLowBalance(v => !v); setPay(0.5); setQuote(makeQuote(0.5)); }}>Low balance</button>
       </div>
       <SwapReview

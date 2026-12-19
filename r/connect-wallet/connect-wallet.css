@@ -103,7 +103,7 @@
 .ucw .efield{display:flex;flex-direction:column;gap:8px}
 .ucw .efield label{font-size:12px;line-height:16px;font-weight:500}
 .ucw .efield input{width:100%;height:44px;padding:0 16px;border:0;outline:0;border-radius:14px;background:var(--raised);color:var(--t1);font-size:14px;transition:box-shadow .15s ease}
-.ucw .efield input::placeholder{color:var(--t3)}
+.ucw .efield input::placeholder{color:var(--t2)}
 .ucw .efield input:focus{box-shadow:inset 0 0 0 1px var(--t2),0 0 0 3px rgb(255 255 255/.08)}
 @media (pointer:coarse){.ucw .efield input{font-size:16px}}
 .ucw .btn[aria-busy=true]{pointer-events:none}
@@ -114,3 +114,5 @@
 .ucw :is(h1,h2,h3,h4){text-wrap:balance}
 .ucw p{text-wrap:pretty}
 .ucw ::selection{background:rgb(255 255 255/.2);color:var(--t1)}
+.ucw [hidden]{display:none!important}
+.ucw{text-wrap-style:pretty}

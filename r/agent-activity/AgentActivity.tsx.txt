@@ -132,7 +132,7 @@ export function AgentActivity({ actions, paused, onPausedChange, onUndo, onHelp,
                             <span className={`how ${cls}`}><Icon n={icon} />{label}</span></span></span>
                         <Icon n="caret-down" cls="i cv" />
                       </button>
-                      <div className={'ad' + (o ? ' open' : '')} id={`ad-${a.id}`} inert={!o || undefined}><div><div className="ain">
+                      <div className={'ad' + (o ? ' open' : '')} id={`ad-${a.id}`} ref={el => { if (el) el.inert = !o; }}><div><div className="ain">
                         {a.quote && <p className="quote">“{a.quote}”</p>}
                         <p className="why2">{a.why}</p>
                         {onReport && <button className="lnk" style={{ alignSelf: 'flex-start', color: 'var(--t2)' }} onClick={() => onReport(a.id)}>Report a problem</button>}

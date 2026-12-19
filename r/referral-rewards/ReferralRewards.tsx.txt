@@ -91,7 +91,7 @@ export function ReferralRewards({ link, goal, friends, reward, friendReward, cla
     : { tone: 'purple', icon: 'gift' as const, a: `${reward} at ${goal} friends`, b: `Each friend gets ${friendReward}.` };
 
   return (
-    <div className="usr" style={vars}>
+    <div className="urr" style={vars}>
       <section className="card" aria-label="Refer friends">
         <div className="hd">
           <h2>Refer friends</h2>

@@ -15,6 +15,8 @@ p{text-wrap:pretty}
 @media (min-resolution:2dppx){:root{--hair:.5px}}
 body{margin:0;background:var(--page);color:var(--t1);font:14px/20px Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none;overflow-x:clip}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{text-wrap-style:pretty}
 b,strong{font-weight:500}
 button,input{font:inherit;color:inherit;letter-spacing:inherit}
 button{-webkit-tap-highlight-color:transparent}
@@ -44,7 +46,7 @@ header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-wid
 .fld::placeholder{color:var(--t2)}
 .fld:focus{box-shadow:inset 0 0 0 1px var(--t2),0 0 0 3px rgb(255 255 255/.08)}
 @media (pointer:coarse){.fld{font-size:16px}}
-.log{min-height:20px;margin:0;color:var(--t3);font-size:12px;text-align:center}
+.log{min-height:20px;max-width:404px;margin:0 auto;color:var(--t3);font-size:12px;text-align:center;text-wrap:balance}
 </style>
 <style>
 .card{width:100%;max-width:404px;display:flex;flex-direction:column;gap:14px;padding:20px 4px 4px;background:var(--canvas);border-radius:28px;box-shadow:inset 0 0 0 1px var(--ring)}
@@ -275,7 +277,7 @@ function render(focus){
   if(V==='paid')h+=note('check-circle','green','Approved for payment',`${$$(c.bill)} goes out in Friday’s run, before it’s due on Jan 4.`);
   $('#panel').innerHTML=h;
   const b=(cl,l,id)=>`<button class="btn ${cl}" id="${id}">${l}</button>`;
-  $('#ft').innerHTML=V==='review'?(n&&!c.within?b('secondary','Hold bill','hold')+b('primary','Ask Northwind','ask'):b('secondary','Hold','hold')+b('primary',n?`Approve ${$$(c.bill)}`:'Approve for payment','approve'))
+  $('#ft').innerHTML=V==='review'?(n&&!c.within?b('secondary','Hold bill','hold')+b('primary','Ask Northwind','ask'):b('secondary','Hold bill','hold')+b('primary',n?`Approve ${$$(c.bill)}`:'Approve for payment','approve'))
     :V==='ask'?b('secondary','Cancel','cancel')+b('primary','Send','send')
     :V==='hold'?b('secondary','Release hold','release')+b('primary','Done','done')
     :b('secondary','Undo','release')+b('primary','Done','done');

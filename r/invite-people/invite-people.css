@@ -171,3 +171,5 @@
 /* touch: small controls keep their look but get a 44px tall hit area */
 @media (pointer:coarse){.uip .btn::before{content:"";position:absolute;inset:-6px -4px}.uip .sel-r::before{content:"";position:absolute;inset:-6px -4px}.uip .sg{position:relative}.uip .sg::before{content:"";position:absolute;inset:-2px -4px}.uip .mi2{position:relative}.uip .mi2::before{content:"";position:absolute;inset:-5px -4px}}
 .uip ::selection{background:rgb(255 255 255/.2);color:var(--t1)}
+.uip [hidden]{display:none!important}
+.uip{text-wrap-style:pretty}

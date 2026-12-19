@@ -80,3 +80,5 @@
 .uns :is(h1,h2,h3,h4){text-wrap:balance}
 .uns p{text-wrap:pretty}
 .uns ::selection{background:rgb(255 255 255/.2);color:var(--t1)}
+.uns [hidden]{display:none!important}
+.uns{text-wrap-style:pretty}

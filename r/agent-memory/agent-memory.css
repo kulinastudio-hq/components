@@ -194,3 +194,14 @@
 .umm .sugg .acts .btn::before{content:"";position:absolute;inset:-6px 0}
 .umm .addr{display:flex;gap:8px;padding:8px 0 4px}
 .umm .addr .in{flex:1}
+.umm [hidden]{display:none!important}
+.umm{text-wrap-style:pretty}
+
+/* empty state: shared */
+.umm .empty{gap:8px}
+.umm .empty>div{display:contents}
+.umm .empty>.tile,.umm .empty>.tl,.umm .empty>.ic{width:40px;height:40px;border-radius:50%;margin:0}
+.umm .empty>.tile .i,.umm .empty>.tl .i,.umm .empty>.ic svg{width:18px;height:18px}
+.umm .empty b,.umm .empty strong,.umm .empty>.t{display:block;margin:0;font-size:16px;line-height:20px;font-weight:500;color:var(--t1);text-wrap:balance}
+.umm .empty .s,.umm .empty>span:not([class]){max-width:30ch;margin:0;font-size:12px;line-height:16px;color:var(--t2)}
+.umm .empty .btn{margin-top:8px}

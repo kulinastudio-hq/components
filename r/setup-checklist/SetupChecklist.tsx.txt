@@ -66,7 +66,7 @@ export function SetupChecklist({ title = 'Get started', steps, done, current, co
   const left = steps.filter(s => !done.includes(s.id)).reduce((a, s) => a + s.minutes, 0);
 
   if (collapsed) return (
-    <div className="usr" style={vars}>
+    <div className="usc" style={vars}>
       <button className="mini swap" onClick={onExpand} aria-label="Open the setup checklist">
         <span className="x">{title}</span><span className="pill blue"><i className="dt" />{n} of {steps.length}</span><Icon n="caretDown" />
       </button>
@@ -74,7 +74,7 @@ export function SetupChecklist({ title = 'Get started', steps, done, current, co
   );
 
   return (
-    <div className="usr" style={vars}>
+    <div className="usc" style={vars}>
       <section className="card" aria-label={title}>
         <div className="hd">
           <h2>{title}</h2>

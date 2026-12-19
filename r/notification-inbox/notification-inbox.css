@@ -163,3 +163,14 @@
 
 /* any touch screen, tablets too: 16px so iOS does not zoom into the reply field */
 @media (pointer:coarse){.uni .rbox textarea{font-size:16px}}
+.uni [hidden]{display:none!important}
+.uni{text-wrap-style:pretty}
+
+/* empty state: shared */
+.uni .empty{gap:8px}
+.uni .empty>div{display:contents}
+.uni .empty>.tile,.uni .empty>.tl,.uni .empty>.ic{width:40px;height:40px;border-radius:50%;margin:0}
+.uni .empty>.tile .i,.uni .empty>.tl .i,.uni .empty>.ic svg{width:18px;height:18px}
+.uni .empty b,.uni .empty strong,.uni .empty>.t{display:block;margin:0;font-size:16px;line-height:20px;font-weight:500;color:var(--t1);text-wrap:balance}
+.uni .empty .s,.uni .empty>span:not([class]){max-width:30ch;margin:0;font-size:12px;line-height:16px;color:var(--t2)}
+.uni .empty .btn{margin-top:8px}

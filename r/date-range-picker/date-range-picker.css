@@ -32,6 +32,7 @@
 .udr .kpi{background:var(--surface);border-radius:24px;padding:16px 18px}
 .udr .kpi .l{color:var(--t2);font-size:12px}
 .udr .kpi .v{display:flex;align-items:baseline;gap:8px;margin-top:4px;font-size:24px;line-height:32px;font-weight:500;letter-spacing:-.02em}
+.udr .kpi .v>span:first-child:not(.d){margin-right:-8px}
 .udr .kpi .d{font-size:12px;font-weight:500;letter-spacing:0;transition:opacity .2s ease,color .2s ease}
 .udr .kpi .d.up{color:var(--green)}
 .udr .kpi .d.down{color:var(--red)}
@@ -176,3 +177,5 @@
 /* touch: small controls keep their look but get a 44px tall hit area */
 @media (pointer:coarse){.udr .trig::before{content:"";position:absolute;inset:-6px -4px}.udr .pr{position:relative}.udr .pr::before{content:"";position:absolute;inset:-5px -4px}.udr .nav::before{content:"";position:absolute;inset:-6px -4px}.udr .d::before{content:"";position:absolute;inset:-5px -4px}.udr .btn{position:relative}.udr .btn::before{content:"";position:absolute;inset:-6px -4px}}
 .udr ::selection{background:rgb(255 255 255/.2);color:var(--t1)}
+.udr [hidden]{display:none!important}
+.udr{text-wrap-style:pretty}

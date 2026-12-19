@@ -103,7 +103,7 @@ export function ChangeHistory({ entries, total, range, selectedId, status, note,
   };
 
   return (
-    <div className="usr" style={vars}>
+    <div className="uch" style={vars}>
       <section className="card" aria-label="Change history" onKeyDown={keys}>
         <div className="hd">
           <h2>Change history</h2>

@@ -22,6 +22,8 @@ export type StepStatus = 'todo' | 'active' | 'waiting' | 'done' | 'failed' | 'st
 export type RunStep = {
   /** past tense, shown once done: "Pulled December revenue" */
   label: string;
+  /** What the step will do, shown before it starts (e.g. "Draft the email"). Falls back to label. */
+  todo?: string;
   /** shown while it runs or waits: "Pulling December revenue" */
   doing?: string;
   /** shown if it fails: "Couldn't reach Stripe" */
@@ -87,7 +89,7 @@ export function AgentRun({ run, onStop, onReview, reviewLabel = 'Review', onRetr
     'needs-you': { title: 'Waiting for you', body: 'Nothing happens until you say so.' },
     failed: { title: `Step ${at + 1} failed`, body: `Steps ${at + 2} to ${run.steps.length} didn’t run.` },
     done: { title: 'Finished', body: `All ${run.steps.length} steps ran for ${run.cost}.` },
-    stopped: { title: 'Stopped', body: `Steps 1 to ${at} are kept. You can pick up from step ${at + 1}.` },
+    stopped: { title: 'Stopped', body: `${at === 0 ? 'Nothing had finished yet.' : at === 1 ? 'Step 1 is kept.' : `Steps 1 to ${at} are kept.`} You can pick up from step ${at + 1}.` },
     running: undefined,
   }[run.status];
   const tone = { 'needs-you': ['amber', 'hand-palm'], failed: ['red', 'warning-circle'], done: ['green', 'check-circle'], stopped: ['green', 'shield-check'], running: ['', ''] }[run.status];
@@ -109,7 +111,7 @@ export function AgentRun({ run, onStop, onReview, reviewLabel = 'Review', onRetr
             </div>
             <ul className="steps">
               {run.steps.map((s, i) => {
-                const label = s.status === 'active' || s.status === 'waiting' ? s.doing ?? s.label : s.status === 'failed' ? s.error ?? s.label : s.status === 'stopped' ? 'Stopped by you' : s.label;
+                const label = s.status === 'active' || s.status === 'waiting' ? s.doing ?? s.label : s.status === 'failed' ? s.error ?? s.label : s.status === 'stopped' ? 'Stopped by you' : s.status === 'todo' ? s.todo ?? s.label : s.label;
                 const canOpen = s.status === 'done' && !!(s.result || s.call);
                 return (
                   <li key={i}>

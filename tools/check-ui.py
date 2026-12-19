@@ -124,6 +124,22 @@ def check(f):
     if not f.endswith('.css') and f.startswith('c/'):
         for need,msg in [('text-wrap:balance','headings need text-wrap:balance'),('::selection','missing ::selection colour'),('tap-highlight','missing -webkit-tap-highlight-color'),(':focus-visible','missing :focus-visible ring')]:
             if need not in css: p.append(msg)
+    if f.startswith('c/'):
+        if len(re.findall(r'id="log"',t))>1: p.append('two elements with id="log" (say() writes into the first one)')
+        if re.search(r"'log'\)|id=\"log\"[^>]*class=\"btn",t): p.append('a button uses the id "log", which say() writes into (rename the button)')
+        if '[hidden]{display:none!important}' not in css: p.append('missing [hidden]{display:none!important} (a display rule can show hidden elements)')
+        if re.search(r'class="empty',t) and 'empty state: shared' not in t: p.append('empty state without the shared empty-state block (40px round tile, 16px title, 12px line, 8px gaps)')
+    if re.search(r'::placeholder\{color:var\(--t[34]\)',css): p.append('placeholder not in --t2 (all placeholders use --t2)')
+    if f.endswith('.css'):
+        root=re.search(r'^(\.[a-z0-9]+)\{',open(f,encoding='utf-8').read(),re.M)
+        if root:
+            others=[g for g in glob.glob('r/*/*.css') if g!=f and re.search(r'^'+re.escape(root.group(1))+r'\{',open(g,encoding='utf-8').read(),re.M)]
+            if others: p.append(f'root class {root.group(1)} is also used by {others[0]} (two components clash when installed together)')
+    if f=='index.html':
+        kinds=set(re.findall(r"kinds:\[([^\]]*)\]",t));known=set(re.findall(r"(\w+):'",re.search(r'const KIND=\{([^}]*)\}',t).group(1)))
+        for k in kinds:
+            for x in re.findall(r"'(\w+)'",k):
+                if x not in known: p.append(f'changelog kind "{x}" has no label in KIND (shows as "undefined")')
     if f=='index.html': p+=check_need(t)+check_guide(t)
     if f.startswith('c/') and re.search(r'height:(1[89]|2\d|3\d|4[0-3])px[^}]*cursor:pointer',css) and 'pointer:coarse' not in css: p.append('small controls without a touch hit area (--fix)')
     return p

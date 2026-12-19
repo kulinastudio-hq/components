@@ -133,7 +133,7 @@ export function BillMatch({ bill, limit = 0.02, currency = 'USD', onApprove, onH
           {view === 'review' && (n && !m.within
             ? <><button className="btn secondary" onClick={() => { setView('hold'); onHold?.(); }}>Hold bill</button>
                 <button className="btn primary" onClick={() => { setMsg(`Hi ${who}, ${bill.number} ${m.diffs.join(', and ')} on ${bill.po}. Could you send a corrected invoice?`); setView('ask'); }}>Ask {who}</button></>
-            : <><button className="btn secondary" onClick={() => { setView('hold'); onHold?.(); }}>Hold</button>
+            : <><button className="btn secondary" onClick={() => { setView('hold'); onHold?.(); }}>Hold bill</button>
                 <button className="btn primary" onClick={() => { setView('approved'); onApprove?.(m.total); }}>{n ? `Approve ${fmt(m.total)}` : 'Approve for payment'}</button></>)}
           {view === 'ask' && <><button className="btn secondary" onClick={() => setView('review')}>Cancel</button><button className="btn primary" disabled={!msg.trim()} onClick={() => { setAsked(true); setView('hold'); onSend?.(msg.trim()); onHold?.(); }}>Send</button></>}
           {(view === 'hold' || view === 'approved') && <><button className="btn secondary" onClick={() => { setAsked(false); setView('review'); onRelease?.(); }}>{view === 'hold' ? 'Release hold' : 'Undo'}</button><button className="btn primary">Done</button></>}

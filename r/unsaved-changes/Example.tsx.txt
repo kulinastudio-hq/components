@@ -84,12 +84,12 @@ export default function Example() {
 
   return (
     <div style={{ display: 'grid', justifyItems: 'center', gap: 16, padding: 24 }}>
-      <div className="usr" style={{ display: 'flex', gap: 6 }}>
+      <div className="uuc" style={{ display: 'flex', gap: 6 }}>
         <button className="chipb" onClick={teammate}>Maya edits the currency</button>
         <button className="chipb" onClick={() => { clearInterval(timer.current); setSaved(START); setDraft(START); setConflict(null); setStatus('edit'); setLast(''); }}>Restart</button>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 404px))', gap: 16, alignItems: 'start', justifyContent: 'center', width: '100%' }}>
-        <div className="usr">
+        <div className="uuc">
           <section className="card" aria-label="Workspace settings" aria-busy={status === 'saving'}>
             <div className="hd"><h2>Workspace settings</h2><span className="meta">Sample form</span></div>
             <div className="panel">

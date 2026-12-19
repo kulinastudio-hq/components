@@ -105,7 +105,7 @@ export function DeleteConfirm({ item, goes, stays = [], mode, restoreBy = '', bl
   if (status === 'deleted') { title = `${item.kind} deleted`; pill = <span className="pill green"><Icon n="check" />Deleted</span>; }
 
   return (
-    <div className="usr" style={vars}>
+    <div className="udc" style={vars}>
       <section className="card" aria-label={title}>
         <div className="hd"><h2>{title}</h2>{pill}</div>
         <Panel k={status + mode + (blocked ? 'b' : '')}>

@@ -85,8 +85,8 @@ export function CreditsUsage({ features, limit, resets, dayOfCycle, daysLeft, bu
   type Btn = ['primary' | 'secondary', string, (() => void) | undefined, boolean?];
   type View = { pill: [string, string]; note: [string, keyof typeof I, string, string]; ft: [Btn, Btn] };
   const V: Record<typeof state, View> = {
-    ok: { pill: ['green', 'On track'], note: ['green', 'lightning', 'On pace to last the cycle', `You use about ${fmt(perDay)} credits a day. ${daysLeft} days to go.`],
-      ft: [['secondary', 'Top up', onTopUp, true], ['secondary', 'View activity', onViewActivity]] },
+    ok: { pill: ['green', 'On track'], note: perDay ? ['green', 'lightning', 'On pace to last the cycle', `You use about ${fmt(perDay)} credits a day. ${daysLeft} days to go.`] : ['green', 'lightning', 'A fresh cycle', `${fmt(left)} credits to use by ${resets}.`],
+      ft: [['secondary', 'Top up credits', onTopUp, true], ['secondary', 'View activity', onViewActivity]] },
     low: { pill: ['amber', 'Running low'], note: ['amber', 'warning', `About ${days} day${days > 1 ? 's' : ''} left at this pace`, `You use about ${fmt(perDay)} credits a day. Resets ${resets}.`],
       ft: [['secondary', 'View activity', onViewActivity], ['primary', 'Top up credits', onTopUp, true]] },
     out: { pill: ['red', 'Limit reached'], note: ['red', 'pause', 'Generation is paused', `Credits come back ${resets}, or top up to keep going.`],
@@ -100,7 +100,7 @@ export function CreditsUsage({ features, limit, resets, dayOfCycle, daysLeft, bu
   );
 
   return (
-    <div className="usr" style={vars}>
+    <div className="ucu" style={vars}>
       <section className="card" aria-label="Credits">
         <div className="hd">
           <h2>Credits</h2>

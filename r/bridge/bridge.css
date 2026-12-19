@@ -108,3 +108,5 @@
 .ubr :is(h1,h2,h3,h4){text-wrap:balance}
 .ubr p{text-wrap:pretty}
 .ubr ::selection{background:rgb(255 255 255/.2);color:var(--t1)}
+.ubr [hidden]{display:none!important}
+.ubr{text-wrap-style:pretty}

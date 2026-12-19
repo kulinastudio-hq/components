@@ -93,7 +93,7 @@ export function CashflowForecast({ days, start, today, balance, buffer, onMoveMo
   const f = focus != null ? days[focus] : null;
 
   return (
-    <div className="usr" style={vars}>
+    <div className="ucff" style={vars}>
       <section className="card" aria-label="Cash flow">
         <div className="hd">
           <h2>Cash flow</h2>

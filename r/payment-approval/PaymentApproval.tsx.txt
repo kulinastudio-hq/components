@@ -92,7 +92,7 @@ export function PaymentApproval({ payment: p, history, needed, status, decidedAt
   const v = V[status];
 
   return (
-    <div className="usr" style={vars}>
+    <div className="upa" style={vars}>
       <section className="card" aria-label="Payment approval">
         <div className="hd">
           <h2>{v.title}</h2>

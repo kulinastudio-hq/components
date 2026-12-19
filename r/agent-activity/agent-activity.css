@@ -204,3 +204,14 @@
 .uac .ring circle{fill:none;stroke-width:2.5}
 .uac .ring .bg{stroke:var(--active)}
 .uac .ring .fg{stroke:var(--t1);stroke-linecap:round;transition:stroke-dashoffset 1s linear}
+.uac [hidden]{display:none!important}
+.uac{text-wrap-style:pretty}
+
+/* empty state: shared */
+.uac .empty{gap:8px}
+.uac .empty>div{display:contents}
+.uac .empty>.tile,.uac .empty>.tl,.uac .empty>.ic{width:40px;height:40px;border-radius:50%;margin:0}
+.uac .empty>.tile .i,.uac .empty>.tl .i,.uac .empty>.ic svg{width:18px;height:18px}
+.uac .empty b,.uac .empty strong,.uac .empty>.t{display:block;margin:0;font-size:16px;line-height:20px;font-weight:500;color:var(--t1);text-wrap:balance}
+.uac .empty .s,.uac .empty>span:not([class]){max-width:30ch;margin:0;font-size:12px;line-height:16px;color:var(--t2)}
+.uac .empty .btn{margin-top:8px}

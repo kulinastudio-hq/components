@@ -80,3 +80,5 @@
 .uts :is(h1,h2,h3,h4){text-wrap:balance}
 .uts p{text-wrap:pretty}
 .uts ::selection{background:rgb(255 255 255/.2);color:var(--t1)}
+.uts [hidden]{display:none!important}
+.uts{text-wrap-style:pretty}

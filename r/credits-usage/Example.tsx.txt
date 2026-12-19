@@ -24,7 +24,7 @@ export default function Example() {
 
   return (
     <div style={{ display: 'grid', justifyItems: 'center', gap: 16, padding: 24 }}>
-      <div className="usr" style={{ display: 'flex', gap: 6 }}>
+      <div className="ucu" style={{ display: 'flex', gap: 6 }}>
         <button className="chipb" onClick={use}>Use 400 credits</button>
         <button className="chipb" aria-pressed={unlimited} onClick={() => setUnlimited(u => !u)}>Unlimited plan</button>
         <button className="chipb" onClick={() => { setUsed({ chat: 0, images: 0, voice: 0 }); setExtra(0); setLast('New cycle. Your credits are back.'); }}>New cycle</button>

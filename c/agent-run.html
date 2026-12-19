@@ -12,6 +12,8 @@
 @media (min-resolution:2dppx){:root{--hair:.5px}}
 body{margin:0;background:var(--page);color:var(--t1);font:14px/20px Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none;overflow-x:clip}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{text-wrap-style:pretty}
 b,strong{font-weight:500}
 h1,h2,h3,h4{text-wrap:balance}
 p{text-wrap:pretty}
@@ -44,7 +46,7 @@ header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-wid
 .fld::placeholder{color:var(--t2)}
 .fld:focus{box-shadow:inset 0 0 0 1px var(--t2),0 0 0 3px rgb(255 255 255/.08)}
 @media (pointer:coarse){.fld{font-size:16px}}
-.log{min-height:20px;margin:0;color:var(--t3);font-size:12px;text-align:center}
+.log{min-height:20px;max-width:404px;margin:0 auto;color:var(--t3);font-size:12px;text-align:center;text-wrap:balance}
 </style>
 <style>
 .card{width:100%;max-width:404px;display:flex;flex-direction:column;gap:14px;padding:20px 4px 4px;background:var(--canvas);border-radius:28px;box-shadow:inset 0 0 0 1px var(--ring)}
@@ -216,12 +218,12 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 
 /* ---------- sample run: drive this from your agent's events ---------- */
 const STEPS=[
- {label:'Read last month’s update',doing:'Reading last month’s update',tool:'notion',time:'0:04',sec:4,cost:.01,did:'Read “November investor update” (1,240 words).',call:'notion.pages.get'},
- {label:'Pulled December revenue',doing:'Pulling December revenue',tool:'stripe',time:'0:21',sec:17,cost:.02,did:'MRR $84.2k, up 12%. 3 new customers, 1 churned.',call:'stripe.balance_transactions.list',fail:'Couldn’t reach Stripe'},
- {label:'Summarised 3 customer calls',doing:'Summarising 3 customer calls',tool:'drive',time:'0:48',sec:27,cost:.06,did:'Two pilots want to expand; one asked for SSO.',call:'drive.files.export ×3'},
- {label:'Drafted the email',doing:'Drafting the email',tool:null,time:'1:02',sec:14,cost:.07,did:'182 words, with the metrics sheet attached.',call:'model · draft'},
- {label:'Sent to 3 investors',doing:'Waiting for your OK',tool:'gmail',time:'1:40',sec:38,cost:.01,did:'Sent to Omar, Priya and Aisha.',call:'gmail.messages.send',approval:true},
- {label:'Logged it in the CRM',doing:'Logging it in the CRM',tool:'sheets',time:'2:14',sec:34,cost:.01,did:'Added a row to “Investor updates”.',call:'sheets.values.append'}
+ {label:'Read last month’s update',todo:'Read last month’s update',doing:'Reading last month’s update',tool:'notion',time:'0:04',sec:4,cost:.01,did:'Read “November investor update” (1,240 words).',call:'notion.pages.get'},
+ {label:'Pulled December revenue',todo:'Pull December revenue',doing:'Pulling December revenue',tool:'stripe',time:'0:21',sec:17,cost:.02,did:'MRR $84.2k, up 12%. 3 new customers, 1 churned.',call:'stripe.balance_transactions.list',fail:'Couldn’t reach Stripe'},
+ {label:'Summarised 3 customer calls',todo:'Summarise 3 customer calls',doing:'Summarising 3 customer calls',tool:'drive',time:'0:48',sec:27,cost:.06,did:'Two pilots want to expand; one asked for SSO.',call:'drive.files.export ×3'},
+ {label:'Drafted the email',todo:'Draft the email',doing:'Drafting the email',tool:null,time:'1:02',sec:14,cost:.07,did:'182 words, with the metrics sheet attached.',call:'model · draft'},
+ {label:'Sent to 3 investors',todo:'Send to 3 investors',doing:'Waiting for your OK',tool:'gmail',time:'1:40',sec:38,cost:.01,did:'Sent to Omar, Priya and Aisha.',call:'gmail.messages.send',approval:true},
+ {label:'Logged it in the CRM',todo:'Log it in the CRM',doing:'Logging it in the CRM',tool:'sheets',time:'2:14',sec:34,cost:.01,did:'Added a row to “Investor updates”.',call:'sheets.values.append'}
 ];
 const TOTAL=STEPS.reduce((a,s)=>a+s.sec,0);
 
@@ -238,12 +240,12 @@ function render(anim){
   const left=STEPS.slice(st.at).reduce((a,s)=>a+s.sec,0);
   const head={running:[`Step ${st.at+1} of 6`,left>=60?`~${Math.round(left/60)} min left`:`~${left} sec left`],needs:[`Step ${st.at+1} of 6`,'Paused'],failed:[`Stopped at step ${st.at+1}`,STEPS[st.at].time],done:['6 of 6 steps',clock(TOTAL)],stopped:[`Stopped at step ${st.at+1}`,STEPS[st.at].time]}[R];
   const segc={done:'var(--green)',active:'var(--amber)',wait:'var(--amber)',fail:'var(--red)',stop:'var(--t4)'};
-  let h=`<div class="sec rw"><span class="tl">${ic('robot')}</span><div class="gr"><span class="t">Research agent</span><span class="s">${R==='done'?'Ran 10:42 – 10:44':'Started 10:42'} · run #218</span></div><div class="val num"><span class="t">$${cost().toFixed(2)}</span><span class="s">${Math.round(cost()*233)}k tokens</span></div></div>`;
+  let h=`<div class="sec rw"><span class="tl">${ic('robot')}</span><div class="gr"><span class="t">Research agent</span><span class="s">${R==='done'?'Ran 10:42 – 10:44':'Started 10:42'} · run #218</span></div><div class="val num"><span class="t">$${cost().toFixed(2)}</span><span class="s">${Math.round(cost()*233)?Math.round(cost()*233)+'k tokens':'No tokens yet'}</span></div></div>`;
   h+=`<div class="sec prog"><div class="lb"><b>${head[0]}</b><span class="num${R==='failed'?' bad':''}">${head[1]}</span></div>
    <div class="segs" role="progressbar" aria-label="Steps done" aria-valuemin="0" aria-valuemax="6" aria-valuenow="${done}">${st.steps.map(x=>`<i style="${segc[x]?'background:'+segc[x]:''}"></i>`).join('')}</div>
    <ul class="steps">${STEPS.map((s,i)=>{const x=st.steps[i];
      const lead=x==='done'?ic('check-circle'):x==='active'?ic('circle-notch','i spin'):x==='wait'?ic('hand-palm'):x==='fail'?ic('x-circle'):x==='stop'?ic('x-circle'):'<i class="dot"></i>';
-     const label=x==='active'||x==='wait'?s.doing:x==='fail'?s.fail:x==='stop'?'Stopped by you':s.label.replace(/^Sent to/,x==='todo'?'Send to':'Sent to').replace(/^Logged/,x==='todo'?'Log':'Logged');
+     const label=x==='active'||x==='wait'?s.doing:x==='fail'?s.fail:x==='stop'?'Stopped by you':x==='todo'?s.todo:s.label;
      const time=x==='done'||x==='fail'||x==='stop'?s.time:x==='wait'?'paused':x==='active'?`~${s.sec} s`:'—';
      const tool=s.tool?`<span class="lg">${LOGO[s.tool]}</span>`:`<span class="lg" style="color:var(--purple)">${ic('sparkle')}</span>`;
      const open=openStep===i&&x==='done';
@@ -251,7 +253,7 @@ function render(anim){
   const N={needs:['hand-palm','amber','Paused before sending','It wants to email 3 investors. Nothing goes out until you say so.'],
    failed:['warning-circle','red','The Stripe key expired on Dec 18',`Steps ${st.at+2} to 6 didn’t run, and nothing was sent.`],
    done:['check-circle','green','Sent to 3 investors and logged',`Finished in ${clock(TOTAL)} for $${cost().toFixed(2)}.`],
-   stopped:['shield-check','green',st.at>=4?'Stopped before the CRM was updated':'Stopped before anything was sent',`Steps 1 to ${st.at} are kept. You can pick up from step ${st.at+1}.`]}[R];
+   stopped:['shield-check','green',st.at>=4?'Stopped before the CRM was updated':'Stopped before anything was sent',`${st.at===0?'Nothing had finished yet.':st.at===1?'Step 1 is kept.':`Steps 1 to ${st.at} are kept.`} You can pick up from step ${st.at+1}.`]}[R];
   if(N)h+=`<div class="sec note${anim===true?' enter':''}"><span class="tile ${N[1]}">${ic(N[0])}</span><div class="nt"><b>${N[2]}</b><span class="s num">${N[3]}</span></div></div>`;
   $('#panel').innerHTML=h;
   const b=(c,l,id)=>`<button class="btn ${c}" id="${id}">${l}</button>`;

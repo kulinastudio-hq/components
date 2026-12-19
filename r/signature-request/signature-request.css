@@ -96,3 +96,5 @@
 .usg :is(h1,h2,h3,h4){text-wrap:balance}
 .usg p{text-wrap:pretty}
 .usg ::selection{background:rgb(255 255 255/.2);color:var(--t1)}
+.usg [hidden]{display:none!important}
+.usg{text-wrap-style:pretty}

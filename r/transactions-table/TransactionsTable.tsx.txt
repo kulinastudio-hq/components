@@ -94,7 +94,7 @@ export function TransactionsTable({ transactions: rows, range, account, total, o
   });
 
   return (
-    <div className="usr" style={vars} ref={root}>
+    <div className="utx" style={vars} ref={root}>
       <section className="card" aria-label="Transactions">
         <div className="hd">
           <h2>Transactions</h2>

@@ -13,7 +13,7 @@ export default function Example() {
 
   return (
     <div style={{ display: 'grid', justifyItems: 'center', gap: 16, padding: 24 }}>
-      <div className="usr" style={{ display: 'flex', gap: 6 }}>
+      <div className="upa" style={{ display: 'flex', gap: 6 }}>
         <button className="chipb" onClick={() => { setStatus('needs'); setLast(''); }}>Restart</button>
         <button className="chipb" onClick={() => { if (status === 'needs') setStatus('expired'); }}>Let the deadline pass</button>
       </div>

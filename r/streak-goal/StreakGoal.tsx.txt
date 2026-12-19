@@ -101,7 +101,7 @@ export function StreakGoal({ status, week, today, streak, best, lastRun = 0, fre
   const v = V[status];
 
   return (
-    <div className="usr" style={vars}>
+    <div className="ustk" style={vars}>
       <section className="card" aria-label="Streak">
         <div className="hd"><h2>Streak</h2><span className={`pill ${v.pill[0]}`}>{v.pill[2] && <i className="dt" />}{v.pill[1]}</span></div>
         <div className="panel">
