@@ -1,0 +1,54 @@
+import { useMemo, useState } from 'react';
+import { CartApproval, type CartItem } from './CartApproval';
+
+/* Sample cart. Nothing is charged. */
+const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
+const ITEMS: CartItem[] = [
+  { id: 'salmon', icon: 'fish', name: 'Atlantic salmon fillet', unit: '1.8 lb', price: 25.18, qty: 1, why: { icon: 'arrows-left-right', text: 'Swapped: only 1.8 lb pieces left', tone: 'amber' } },
+  { id: 'tortilla', icon: 'bread', name: 'Mission corn tortillas', unit: '30 ct', price: 3.49, qty: 2, why: { icon: 'heart', text: 'Same brand you kept last time' } },
+  { id: 'avocado', icon: 'leaf', name: 'Hass avocados', unit: 'each', price: 1.25, qty: 4 },
+  { id: 'lime', icon: 'orange', name: 'Limes', unit: 'each', price: 0.4, qty: 6 },
+  { id: 'cabbage', icon: 'carrot', name: 'Red cabbage', unit: 'each', price: 2.99, qty: 1 },
+  { id: 'cotija', icon: 'cheese', name: 'Cotija cheese', unit: '10 oz', price: 5.99, qty: 1 },
+  { id: 'oil', icon: 'drop', name: 'Extra virgin olive oil', unit: '16.9 oz', price: 9.49, qty: 1 },
+];
+type Kind = 'ready' | 'price' | 'over';
+
+export default function Example() {
+  const [kind, setKind] = useState<Kind>('ready');
+  const [fail, setFail] = useState(false);
+  const [last, setLast] = useState('');
+  const items = useMemo(() => (kind === 'price' ? ITEMS.map(i => (i.id === 'oil' ? { ...i, price: 11.99, was: 9.49 } : i)) : ITEMS), [kind]);
+
+  return (
+    <div style={{ display: 'grid', justifyItems: 'center', gap: 16, padding: 24 }}>
+      <div className="uct" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 6 }}>
+        {(['ready', 'price', 'over'] as Kind[]).map(k => (
+          <button key={k} className="chipb" aria-pressed={kind === k} onClick={() => { setKind(k); setLast(''); }}>
+            {{ ready: 'Ready', price: 'Price changed', over: 'Over limit' }[k]}</button>
+        ))}
+        <button className="chipb" aria-pressed={fail} onClick={() => setFail(f => !f)}>Card declined</button>
+      </div>
+      <CartApproval
+        key={kind}
+        store={{ name: 'Instacart' /* , logo: <YourLogo /> */ }}
+        request="Get what I need for salmon tacos for 6 on Saturday"
+        requestedAt="Today, 9:12 am"
+        delivery="Sat, 4–6 pm · Home"
+        items={items}
+        fees={[['Delivery', 3.99], ['Service fee', 4.2]]}
+        askOver={50}
+        limitLeft={kind === 'over' ? 60 : 146}
+        orderedNote="Arrives Sat, 4–6 pm at Home. You can cancel until Sat 12 pm."
+        suggestions={['Cheaper salmon', 'Skip the cheese', 'Deliver Friday']}
+        // accent="#cbbcff"  ← re-theme the primary colour
+        onApprove={async (_, total) => { await wait(1200); if (fail) throw new Error('declined'); setLast(`Ordered. $${total.toFixed(2)} paid.`); }} // your payment call goes here
+        onRevise={async (note, list) => { await wait(1400); setLast('The agent updated the cart.'); return /cheese|dairy/i.test(note) ? list.filter(i => i.id !== 'cotija') : list; }}
+        onCancelOrder={() => setLast('Order cancelled. Nothing was charged.')}
+        onUseAnotherCard={() => setLast('Use another card: open your payment methods here.')}
+        onDone={() => setLast('Back to your agent.')}
+      />
+      <p style={{ color: '#85888D', fontSize: 12, margin: 0, minHeight: 20 }}>{last}</p>
+    </div>
+  );
+}

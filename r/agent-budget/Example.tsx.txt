@@ -1,0 +1,41 @@
+import { useState } from 'react';
+import { AgentBudget, type Rules } from './AgentBudget';
+
+/* Sample data. Nothing is charged. Store logos are your own <svg> or <img>. */
+const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
+const RULES: Rules = { limit: 300, askOver: 50, stores: ['instacart', 'doordash', 'ubereats'], end: 'jan', on: true };
+const SPENT = { active: 154, near: 262, hit: 300, none: 0 };
+type Kind = keyof typeof SPENT;
+
+export default function Example() {
+  const [kind, setKind] = useState<Kind>('active');
+  const [fail, setFail] = useState(false);
+  const [last, setLast] = useState('');
+
+  return (
+    <div style={{ display: 'grid', justifyItems: 'center', gap: 16, padding: 24 }}>
+      <div className="uab" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 6 }}>
+        {(['active', 'near', 'hit', 'none'] as Kind[]).map(k => (
+          <button key={k} className="chipb" aria-pressed={kind === k} onClick={() => { setKind(k); setLast(''); }}>
+            {{ active: 'Active', near: 'Near limit', hit: 'Limit reached', none: 'Not set' }[k]}</button>
+        ))}
+        <button className="chipb" aria-pressed={fail} onClick={() => setFail(f => !f)}>Save fails</button>
+      </div>
+      <AgentBudget
+        key={kind}
+        limit={kind === 'none' ? null : RULES}
+        spent={SPENT[kind]}
+        resets="Jan 1"
+        reachedOn="Dec 18"
+        stores={[
+          { id: 'instacart', name: 'Instacart' }, { id: 'doordash', name: 'DoorDash' }, { id: 'ubereats', name: 'Uber Eats' },
+          { id: 'target', name: 'Target' }, { id: 'airbnb', name: 'Airbnb' },
+        ]}
+        // accent="#cbbcff"  ← re-theme the primary colour
+        onSave={async r => { await wait(900); if (fail) throw new Error('offline'); setLast(`Saved: ${'$' + r.limit} a month at ${r.stores.length} stores.`); }} // your API call goes here
+        onPausedChange={p => setLast(p ? 'Paused. It can’t buy anything.' : 'Buying is back on.')}
+      />
+      <p style={{ color: '#85888D', fontSize: 12, margin: 0, minHeight: 20 }}>{last}</p>
+    </div>
+  );
+}

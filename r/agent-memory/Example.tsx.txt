@@ -1,0 +1,46 @@
+import { useState } from 'react';
+import { AgentMemory, type Memory, type MemorySuggestion } from './AgentMemory';
+
+/* Sample memory. In your app this comes from your agent's memory store. */
+const ITEMS: Memory[] = [
+  { id: '1', group: 'you', text: 'Lives in Austin, TX', source: 'From a chat on Nov 3' },
+  { id: '2', group: 'you', text: 'Allergic to peanuts', source: 'You added this', use: { icon: 'shield-check', text: 'Always checked on food orders' } },
+  { id: '3', group: 'you', text: 'Usually free after 6 pm on weekdays', source: 'From a chat on Dec 9' },
+  { id: '4', group: 'you', text: 'Prefers aisle seats on flights', source: 'From a booking on Dec 1' },
+  { id: '5', group: 'you', text: 'Saving for a trip to Japan in May', source: 'From a chat on Dec 14', use: { icon: 'lock-simple', text: 'Only used when you bring it up' } },
+  { id: '6', group: 'likes', text: 'Ethiopia beans from Blue Bottle', source: 'From an order on Nov 20' },
+  { id: '7', group: 'likes', text: 'Quiet restaurants, no loud music', source: 'From a chat on Oct 28' },
+  { id: '8', group: 'people', text: 'Omar, your partner, is vegetarian', source: 'From a chat on Nov 12', avatar: '/avatars/omar.webp' },
+  { id: '9', group: 'people', text: 'Priya, your sister, lives in Lisbon', source: 'From a chat on Dec 2', avatar: '/avatars/priya.webp' },
+];
+
+export default function Example() {
+  const [items, setItems] = useState(ITEMS);
+  const [learning, setLearning] = useState(true);
+  const [suggestion, setSuggestion] = useState<MemorySuggestion | null>({ text: 'Now prefers window seats on flights', source: 'From today’s chat', replaces: '4' });
+  const [last, setLast] = useState('');
+
+  return (
+    <div style={{ display: 'grid', justifyItems: 'center', gap: 16, padding: 24 }}>
+      <AgentMemory
+        items={items}
+        groups={[{ id: 'you', label: 'About you' }, { id: 'likes', label: 'Likes' }, { id: 'people', label: 'People' }]}
+        learning={learning}
+        suggestion={suggestion}
+        onLearningChange={on => { setLearning(on); setLast(on ? 'Learning from new chats again.' : 'Paused. It won’t pick up anything new.'); }}
+        onEdit={(id, text) => setItems(l => l.map(m => (m.id === id ? { ...m, text, source: 'You edited this' } : m)))}
+        onAdd={(group, text) => setItems(l => [...l, { id: String(Date.now()), group, text, source: 'You added this' }])}
+        onForget={id => setItems(l => l.filter(m => m.id !== id))} // your API call goes here
+        onRestore={(item, i) => setItems(l => [...l.slice(0, i), item, ...l.slice(i)])}
+        onForgetAll={() => setItems([])}
+        onRestoreAll={all => setItems(all)}
+        onSuggestion={accept => {
+          if (accept && suggestion) setItems(l => l.map(m => (m.id === suggestion.replaces ? { ...m, text: suggestion.text, source: suggestion.source } : m)));
+          setLast(accept ? 'Remembered.' : 'Okay, it won’t remember that.'); setSuggestion(null);
+        }}
+        // accent="#cbbcff"  ← re-theme the primary colour
+      />
+      <p style={{ color: '#85888D', fontSize: 12, margin: 0, minHeight: 20 }}>{last}</p>
+    </div>
+  );
+}

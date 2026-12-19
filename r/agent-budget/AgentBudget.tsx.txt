@@ -1,0 +1,205 @@
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import './agent-budget.css';
+
+/* ---------------------------------------------------------------------------
+   Agent spending limit
+   Answers "what can this agent do right now?" in one sentence, shows what's
+   left this month, and edits the rules behind it in place: the monthly cap,
+   when it must ask first, which stores it may use and when the limit ends.
+
+   <AgentBudget limit={rules} spent={154} stores={[…]} onSave onPausedChange />
+   limit: null shows the "not set" state. Pausing is instant (it's a kill
+   switch); every other change waits for Save. onSave may reject, in which
+   case the old rules stay and the card offers to try again.
+   ⌘/Ctrl+Enter saves, Esc undoes changes. No dependencies besides React.
+--------------------------------------------------------------------------- */
+
+const I: Record<string, string> = {"robot": "<path class=\"f\" d=\"M200,48H136V16a8,8,0,0,0-16,0V48H56A32,32,0,0,0,24,80V192a32,32,0,0,0,32,32H200a32,32,0,0,0,32-32V80A32,32,0,0,0,200,48Zm16,144a16,16,0,0,1-16,16H56a16,16,0,0,1-16-16V80A16,16,0,0,1,56,64H200a16,16,0,0,1,16,16Zm-52-56H92a28,28,0,0,0,0,56h72a28,28,0,0,0,0-56Zm-24,16v24H116V152ZM80,164a12,12,0,0,1,12-12h8v24H92A12,12,0,0,1,80,164Zm84,12h-8V152h8a12,12,0,0,1,0,24ZM72,108a12,12,0,1,1,12,12A12,12,0,0,1,72,108Zm88,0a12,12,0,1,1,12,12A12,12,0,0,1,160,108Z\"/>", "check-circle": "<path class=\"f\" d=\"M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z\"/>", "warning": "<path class=\"f\" d=\"M236.8,188.09,149.35,36.22h0a24.76,24.76,0,0,0-42.7,0L19.2,188.09a23.51,23.51,0,0,0,0,23.72A24.35,24.35,0,0,0,40.55,224h174.9a24.35,24.35,0,0,0,21.33-12.19A23.51,23.51,0,0,0,236.8,188.09ZM222.93,203.8a8.5,8.5,0,0,1-7.48,4.2H40.55a8.5,8.5,0,0,1-7.48-4.2,7.59,7.59,0,0,1,0-7.72L120.52,44.21a8.75,8.75,0,0,1,15,0l87.45,151.87A7.59,7.59,0,0,1,222.93,203.8ZM120,144V104a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,180Z\"/>", "prohibit": "<path class=\"f\" d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm88,104a87.56,87.56,0,0,1-20.41,56.28L71.72,60.4A88,88,0,0,1,216,128ZM40,128A87.56,87.56,0,0,1,60.41,71.72L184.28,195.6A88,88,0,0,1,40,128Z\"/>", "pause": "<path class=\"f\" d=\"M200,32H160a16,16,0,0,0-16,16V208a16,16,0,0,0,16,16h40a16,16,0,0,0,16-16V48A16,16,0,0,0,200,32Zm0,176H160V48h40ZM96,32H56A16,16,0,0,0,40,48V208a16,16,0,0,0,16,16H96a16,16,0,0,0,16-16V48A16,16,0,0,0,96,32Zm0,176H56V48H96Z\"/>", "circle-notch": "<path class=\"f\" d=\"M232,128a104,104,0,0,1-208,0c0-41,23.81-78.36,60.66-95.27a8,8,0,0,1,6.68,14.54C60.15,61.59,40,93.27,40,128a88,88,0,0,0,176,0c0-34.73-20.15-66.41-51.34-80.73a8,8,0,0,1,6.68-14.54C208.19,49.64,232,87,232,128Z\"/>", "check": "<path class=\"f\" d=\"M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z\"/>", "x-circle": "<path class=\"f\" d=\"M165.66,101.66,139.31,128l26.35,26.34a8,8,0,0,1-11.32,11.32L128,139.31l-26.34,26.35a8,8,0,0,1-11.32-11.32L116.69,128,90.34,101.66a8,8,0,0,1,11.32-11.32L128,116.69l26.34-26.35a8,8,0,0,1,11.32,11.32ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z\"/>", "credit-card": "<path class=\"f\" d=\"M224,48H32A16,16,0,0,0,16,64V192a16,16,0,0,0,16,16H224a16,16,0,0,0,16-16V64A16,16,0,0,0,224,48Zm0,16V88H32V64Zm0,128H32V104H224v88Zm-16-24a8,8,0,0,1-8,8H168a8,8,0,0,1,0-16h32A8,8,0,0,1,208,168Zm-64,0a8,8,0,0,1-8,8H120a8,8,0,0,1,0-16h16A8,8,0,0,1,144,168Z\"/>", "hand-palm": "<path class=\"f\" d=\"M188,88a27.75,27.75,0,0,0-12,2.71V60a28,28,0,0,0-41.36-24.6A28,28,0,0,0,80,44v6.71A27.75,27.75,0,0,0,68,48,28,28,0,0,0,40,76v76a88,88,0,0,0,176,0V116A28,28,0,0,0,188,88Zm12,64a72,72,0,0,1-144,0V76a12,12,0,0,1,24,0v44a8,8,0,0,0,16,0V44a12,12,0,0,1,24,0v68a8,8,0,0,0,16,0V60a12,12,0,0,1,24,0v68.67A48.08,48.08,0,0,0,120,176a8,8,0,0,0,16,0,32,32,0,0,1,32-32,8,8,0,0,0,8-8V116a12,12,0,0,1,24,0Z\"/>", "calendar-blank": "<path class=\"f\" d=\"M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z\"/>", "storefront": "<path class=\"f\" d=\"M232,96a7.89,7.89,0,0,0-.3-2.2L217.35,43.6A16.07,16.07,0,0,0,202,32H54A16.07,16.07,0,0,0,38.65,43.6L24.31,93.8A7.89,7.89,0,0,0,24,96h0v16a40,40,0,0,0,16,32v72a8,8,0,0,0,8,8H208a8,8,0,0,0,8-8V144a40,40,0,0,0,16-32V96ZM54,48H202l11.42,40H42.61Zm50,56h48v8a24,24,0,0,1-48,0Zm-16,0v8a24,24,0,0,1-35.12,21.26,7.88,7.88,0,0,0-1.82-1.06A24,24,0,0,1,40,112v-8ZM200,208H56V151.2a40.57,40.57,0,0,0,8,.8,40,40,0,0,0,32-16,40,40,0,0,0,64,0,40,40,0,0,0,32,16,40.57,40.57,0,0,0,8-.8Zm4.93-75.8a8.08,8.08,0,0,0-1.8,1.05A24,24,0,0,1,168,112v-8h48v8A24,24,0,0,1,204.93,132.2Z\"/>", "arrow-counter-clockwise": "<path class=\"f\" d=\"M224,128a96,96,0,0,1-94.71,96H128A95.38,95.38,0,0,1,62.1,197.8a8,8,0,0,1,11-11.63A80,80,0,1,0,71.43,71.39a3.07,3.07,0,0,1-.26.25L44.59,96H72a8,8,0,0,1,0,16H24a8,8,0,0,1-8-8V56a8,8,0,0,1,16,0V85.8L60.25,60A96,96,0,0,1,224,128Z\"/>"};
+const Icon = ({ n, cls = 'i' }: { n: string; cls?: string }) => (
+  <svg className={cls} viewBox="0 0 256 256" aria-hidden="true" dangerouslySetInnerHTML={{ __html: I[n] }} />
+);
+
+export type Store = { id: string; name: string; logo?: ReactNode };
+export type Rules = {
+  /** monthly cap in dollars */
+  limit: number;
+  /** ask first for orders over this amount; 0 means ask for every order */
+  askOver: number;
+  /** ids of the stores it may buy from */
+  stores: string[];
+  /** id of one of `ends` */
+  end: string;
+  /** false while paused */
+  on: boolean;
+};
+export type AgentBudgetProps = {
+  agentName?: string;
+  /** e.g. "Pays with Visa ··4417" */
+  paysWith?: string;
+  limit: Rules | null;
+  spent: number;
+  /** when the month resets, e.g. "Jan 1" */
+  resets: string;
+  /** e.g. "Dec 18", shown once the limit is reached */
+  reachedOn?: string;
+  stores: Store[];
+  presets?: number[];
+  askOptions?: { value: number; label: string }[];
+  ends?: { id: string; label: string; sentence: string }[];
+  defaults?: Rules;
+  onSave: (rules: Rules) => void | Promise<unknown>;
+  onPausedChange?: (paused: boolean) => void;
+  accent?: string;
+  onAccent?: string;
+};
+
+const money = (n: number) => '$' + Math.round(n).toLocaleString('en-US');
+type Draft = Rules & { custom: boolean; customText: string };
+
+export function AgentBudget({
+  agentName = 'Shopping agent', paysWith = 'Pays with Visa ··4417', limit, spent, resets, reachedOn,
+  stores, presets = [100, 300, 500],
+  askOptions = [{ value: 25, label: 'Over $25' }, { value: 50, label: 'Over $50' }, { value: 0, label: 'Every order' }],
+  ends = [{ id: 'jan', label: 'Jan 31', sentence: 'Stops on Jan 31.' }, { id: 'q', label: 'In 90 days', sentence: 'Stops on Mar 19.' }, { id: 'never', label: 'No end', sentence: '' }],
+  defaults = { limit: 300, askOver: 50, stores: stores.slice(0, 3).map(s => s.id), end: 'jan', on: true },
+  onSave, onPausedChange, accent, onAccent,
+}: AgentBudgetProps) {
+  const toDraft = (r: Rules): Draft => ({ ...r, custom: !presets.includes(r.limit), customText: presets.includes(r.limit) ? '' : String(r.limit) });
+  const [saved, setSaved] = useState<Rules | null>(limit);
+  const [draft, setDraft] = useState<Draft | null>(limit ? toDraft(limit) : null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+  const [flash, setFlash] = useState(false);
+  useEffect(() => { setSaved(limit); setDraft(limit ? toDraft(limit) : null); setError(false); }, [limit]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const lim = (d: Draft) => (d.custom ? +d.customText || 0 : d.limit);
+  const rules = (d: Draft): Rules => ({ limit: lim(d), askOver: d.askOver, stores: d.stores, end: d.end, on: d.on });
+  const dirty = !!draft && (!saved || JSON.stringify(rules(draft)) !== JSON.stringify(saved));
+  const valid = !!draft && lim(draft) >= 1 && lim(draft) <= 10000 && draft.stores.length > 0;
+
+  const save = async () => {
+    if (busy || !draft || (!dirty && !error) || !valid) return;
+    setBusy(true); setError(false);
+    try {
+      const r = rules(draft);
+      await onSave(r);
+      setSaved(r); setFlash(true); setTimeout(() => setFlash(false), 1600);
+    } catch { setError(true); }
+    setBusy(false);
+  };
+  const undo = () => { setError(false); setDraft(saved ? toDraft(saved) : null); };
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); save(); }
+      if (e.key === 'Escape' && saved && dirty && !busy) { e.preventDefault(); undo(); }
+    };
+    addEventListener('keydown', k);
+    return () => removeEventListener('keydown', k);
+  });
+
+  const set = (p: Partial<Draft>) => { setError(false); setDraft(d => (d ? { ...d, ...p } : d)); };
+  const togglePause = () => {
+    if (!draft) return;
+    const on = !draft.on;
+    set({ on });
+    if (saved) { setSaved({ ...saved, on }); onPausedChange?.(!on); }
+  };
+
+  const pill = (() => {
+    if (busy) return ['Saving', '', 'circle-notch'];
+    if (flash) return ['Saved', 'ok', 'check'];
+    if (!saved) return ['Not set', '', 'prohibit'];
+    if (!saved.on) return ['Paused', '', 'pause'];
+    if (spent >= saved.limit) return ['Limit reached', 'red', 'x-circle'];
+    if (spent / saved.limit >= 0.8) return ['Near limit', 'amber', 'warning'];
+    return ['Active', 'green', 'check-circle'];
+  })();
+
+  const sentence = (d: Draft): ReactNode => {
+    if (!d.on) return 'Paused. It can’t buy anything, but it can still find things and ask you.';
+    const l = lim(d), n = d.stores.length;
+    if (l > 0 && spent >= l) return <>Can’t buy anything until <b>{resets}</b>. It asks you about everything else.</>;
+    const end = ends.find(e => e.id === d.end)?.sentence;
+    return <>Can spend up to <b>{money(l)} a month</b> at <b>{n} {n === 1 ? 'store' : 'stores'}</b>.{' '}
+      {d.askOver ? <>Asks you first for anything over <b>{money(d.askOver)}</b>.</> : <><b>Asks you first</b> for every order.</>}{end ? ' ' + end : ''}</>;
+  };
+
+  const note = (tone: string, icon: string, title: string, sub?: string) => (
+    <div className="sec note enter"><span className={`tile ${tone}`}><Icon n={icon} /></span><div className="nt"><b>{title}</b>{sub && <span className="s">{sub}</span>}</div></div>
+  );
+  const warn = () => {
+    if (!draft) return null;
+    if (error) return note('red', 'x-circle', 'Couldn’t save', 'Your old limit still applies. Check your connection and try again.');
+    if (!draft.on) return null;
+    const l = lim(draft);
+    if (draft.custom && (l < 1 || l > 10000)) return note('amber', 'warning', 'Enter an amount from $1 to $10,000');
+    if (!draft.stores.length) return note('amber', 'storefront', 'Pick at least one store', 'Or switch off Can buy to stop it buying anything.');
+    if (dirty && saved && l <= spent) return note('amber', 'warning', `You’ve already spent ${money(spent)} this month`, `A ${money(l)} limit stops all buying until ${resets}.`);
+    if (!dirty && spent >= l) return note('red', 'hand-palm', `It reached the limit${reachedOn ? ' on ' + reachedOn : ''}`, `New orders wait for you until ${resets}. Raise the limit to let it keep going.`);
+    return null;
+  };
+
+  const seg = <T extends string | number>(label: string, opts: { v: T; t: string }[], cur: T, pick: (v: T) => void) => (
+    <div className="seg" role="radiogroup" aria-label={label}>
+      {opts.map(o => <button key={String(o.v)} role="radio" aria-checked={o.v === cur} onClick={() => pick(o.v)}>{o.t}</button>)}
+    </div>
+  );
+
+  const style = { ...(accent ? { '--accent': accent } : {}), ...(onAccent ? { '--on-accent': onAccent } : {}) } as CSSProperties;
+  const open = !draft || dirty || error;
+  const l = draft ? lim(draft) : 0, p = l ? Math.min(1, spent / l) : 1;
+  const off = draft && !draft.on ? ' dim' : '';
+  const w = warn();
+
+  return (
+    <div className="uab" style={style}>
+      <section className="card" aria-label="Agent spending limit">
+        <div className="hd"><h2>Spending limit</h2>
+          <span className={`pill ${pill[1]}`}><Icon n={pill[2]} cls={'i' + (busy ? ' spin' : '')} />{pill[0]}</span></div>
+        <div className="panel">
+          {!draft ? (
+            <div className="empty enter"><span className="tl purple"><Icon n="robot" /></span><span className="t">Your agent can’t buy anything yet</span>
+              <span className="s">Set a monthly limit and where it may shop. It asks you before anything outside those rules.</span></div>
+          ) : (<>
+            <div className="sec rw"><span className="tl purple"><Icon n="robot" /></span>
+              <div className="gr"><span className="t">{agentName}</span><span className="s">{paysWith}</span></div>
+              <button className="swt" role="switch" aria-checked={draft.on} aria-label="Let the agent buy things" onClick={togglePause} disabled={busy} /></div>
+            <div className="sec"><div className="lb"><b>{dirty && saved ? 'Once you save' : 'What it can do right now'}</b></div>
+              <p className="rule" style={{ margin: '8px 0 0' }}>{sentence(draft)}</p></div>
+            <div className={'sec' + off}>
+              <div className="lb"><b>This month</b><span>{money(spent)} spent</span></div>
+              <div className="left"><span className="big num">{money(Math.max(0, l - spent))} left</span><span className="s num">of {money(l)}</span></div>
+              <div className={`bar ${p >= 1 ? 'red' : p >= 0.8 ? 'amber' : ''}`} role="progressbar" aria-label="Spent this month" aria-valuemin={0} aria-valuemax={l} aria-valuenow={spent}>
+                <i style={{ width: `${(p * 100).toFixed(1)}%` }} /></div>
+            </div>
+            <div className={'sec ctl2' + off}><div className="lb"><b>Monthly limit</b><span>Resets {resets}</span></div>
+              {seg<string | number>('limit', [...presets.map(v => ({ v, t: money(v) })), { v: 'custom', t: 'Custom' }], draft.custom ? 'custom' : draft.limit,
+                v => (v === 'custom' ? set({ custom: true }) : set({ custom: false, limit: +v })))}
+              {draft.custom && <label className="cin"><span>$</span>
+                <input className="in num" inputMode="numeric" autoComplete="off" placeholder="Amount" autoFocus aria-label="Custom monthly limit in dollars"
+                  value={draft.customText} onChange={e => set({ customText: e.target.value.replace(/[^\d]/g, '').slice(0, 5) })} /></label>}
+            </div>
+            <div className={'sec ctl2' + off}><div className="lb"><b>Ask me first</b><span>It waits for a yes</span></div>
+              {seg('ask', askOptions.map(o => ({ v: o.value, t: o.label })), draft.askOver, v => set({ askOver: v }))}</div>
+            <div className={'sec ctl2' + off}><div className="lb"><b>Where it can buy</b><span>{draft.stores.length} of {stores.length}</span></div>
+              <div className="stores">{stores.map(s => {
+                const on = draft.stores.includes(s.id);
+                return <button key={s.id} className="st2" role="checkbox" aria-checked={on}
+                  onClick={() => set({ stores: on ? draft.stores.filter(x => x !== s.id) : stores.map(x => x.id).filter(x => x === s.id || draft.stores.includes(x)) })}>
+                  {s.logo && <span className="logo sm">{s.logo}</span>}{s.name}</button>;
+              })}</div></div>
+            <div className={'sec ctl2' + off} style={w ? undefined : { borderBottom: 0 }}><div className="lb"><b>Limit ends</b><span>Then it asks every time</span></div>
+              {seg('end', ends.map(e => ({ v: e.id, t: e.label })), draft.end, v => set({ end: v }))}</div>
+            {w}
+          </>)}
+        </div>
+        <div className={'fold' + (open ? ' open' : '')} inert={!open || undefined}><div><div className="ft">
+          {!draft ? <button className="btn primary" onClick={() => setDraft(toDraft(defaults))}>Set a limit</button>
+            : busy ? <><button className="btn secondary" disabled>Undo changes</button><button className="btn primary" aria-busy="true"><Icon n="circle-notch" cls="i spin" />Saving</button></>
+            : <><button className="btn secondary" onClick={undo}>{saved ? 'Undo changes' : 'Cancel'}</button>
+              <button className="btn primary" onClick={save} disabled={!valid}>{error ? 'Try again' : saved ? 'Save limit' : 'Turn on buying'}</button></>}
+        </div></div></div>
+      </section>
+    </div>
+  );
+}

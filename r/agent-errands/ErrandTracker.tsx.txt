@@ -1,0 +1,150 @@
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
+import './agent-errands.css';
+
+/* ---------------------------------------------------------------------------
+   Errand tracker
+   For agents that keep working after the app is closed. Each errand says
+   what it's doing, when it last checked and what happens next. Errands that
+   need a decision sort first and open on their own; a failed one says why.
+
+   <ErrandTracker errands={[…]} onAnswer onStart onStop onNotifyChange />
+   The component only shows state: your agent backend owns the errands and
+   passes new ones in as they change. Enter starts a new errand, Esc clears
+   the field. No dependencies besides React.
+--------------------------------------------------------------------------- */
+
+const I: Record<string, string> = {"fork-knife": "<path class=\"f\" d=\"M72,88V40a8,8,0,0,1,16,0V88a8,8,0,0,1-16,0ZM216,40V224a8,8,0,0,1-16,0V176H152a8,8,0,0,1-8-8,268.75,268.75,0,0,1,7.22-56.88c9.78-40.49,28.32-67.63,53.63-78.47A8,8,0,0,1,216,40ZM200,53.9c-32.17,24.57-38.47,84.42-39.7,106.1H200ZM119.89,38.69a8,8,0,1,0-15.78,2.63L112,88.63a32,32,0,0,1-64,0l7.88-47.31a8,8,0,1,0-15.78-2.63l-8,48A8.17,8.17,0,0,0,32,88a48.07,48.07,0,0,0,40,47.32V224a8,8,0,0,0,16,0V135.32A48.07,48.07,0,0,0,128,88a8.17,8.17,0,0,0-.11-1.31Z\"/>", "airplane-tilt": "<path class=\"f\" d=\"M185.33,114.21l29.14-27.42.17-.17a32,32,0,0,0-45.26-45.26c0,.06-.11.11-.17.17L141.79,70.67l-83-30.2a8,8,0,0,0-8.39,1.86l-24,24a8,8,0,0,0,1.22,12.31l63.89,42.59L76.69,136H56a8,8,0,0,0-5.65,2.34l-24,24A8,8,0,0,0,29,175.42l36.82,14.73,14.7,36.75.06.16a8,8,0,0,0,13.18,2.47l23.87-23.88A8,8,0,0,0,120,200V179.31l14.76-14.76,42.59,63.89a8,8,0,0,0,12.31,1.22l24-24a8,8,0,0,0,1.86-8.39Zm-.07,97.23-42.59-63.88A8,8,0,0,0,136.8,144c-.27,0-.53,0-.79,0a8,8,0,0,0-5.66,2.35l-24,24A8,8,0,0,0,104,176v20.69L90.93,209.76,79.43,181A8,8,0,0,0,75,176.57l-28.74-11.5L59.32,152H80a8,8,0,0,0,5.66-2.34l24-24a8,8,0,0,0-1.22-12.32L44.56,70.74l13.5-13.49,83.22,30.26a8,8,0,0,0,8.56-2L180.78,52.6A16,16,0,0,1,203.4,75.23l-32.87,30.93a8,8,0,0,0-2,8.56l30.26,83.22Z\"/>", "barbell": "<path class=\"f\" d=\"M248,120h-8V88a16,16,0,0,0-16-16H208V64a16,16,0,0,0-16-16H168a16,16,0,0,0-16,16v56H104V64A16,16,0,0,0,88,48H64A16,16,0,0,0,48,64v8H32A16,16,0,0,0,16,88v32H8a8,8,0,0,0,0,16h8v32a16,16,0,0,0,16,16H48v8a16,16,0,0,0,16,16H88a16,16,0,0,0,16-16V136h48v56a16,16,0,0,0,16,16h24a16,16,0,0,0,16-16v-8h16a16,16,0,0,0,16-16V136h8a8,8,0,0,0,0-16ZM32,168V88H48v80Zm56,24H64V64H88V192Zm104,0H168V64h24V175.82c0,.06,0,.12,0,.18s0,.12,0,.18V192Zm32-24H208V88h16Z\"/>", "coffee": "<path class=\"f\" d=\"M80,56V24a8,8,0,0,1,16,0V56a8,8,0,0,1-16,0Zm40,8a8,8,0,0,0,8-8V24a8,8,0,0,0-16,0V56A8,8,0,0,0,120,64Zm32,0a8,8,0,0,0,8-8V24a8,8,0,0,0-16,0V56A8,8,0,0,0,152,64Zm96,56v8a40,40,0,0,1-37.51,39.91,96.59,96.59,0,0,1-27,40.09H208a8,8,0,0,1,0,16H32a8,8,0,0,1,0-16H56.54A96.3,96.3,0,0,1,24,136V88a8,8,0,0,1,8-8H208A40,40,0,0,1,248,120ZM200,96H40v40a80.27,80.27,0,0,0,45.12,72h69.76A80.27,80.27,0,0,0,200,136Zm32,24a24,24,0,0,0-16-22.62V136a95.78,95.78,0,0,1-1.2,15A24,24,0,0,0,232,128Z\"/>", "receipt": "<path class=\"f\" d=\"M72,104a8,8,0,0,1,8-8h96a8,8,0,0,1,0,16H80A8,8,0,0,1,72,104Zm8,40h96a8,8,0,0,0,0-16H80a8,8,0,0,0,0,16ZM232,56V208a8,8,0,0,1-11.58,7.15L192,200.94l-28.42,14.21a8,8,0,0,1-7.16,0L128,200.94,99.58,215.15a8,8,0,0,1-7.16,0L64,200.94,35.58,215.15A8,8,0,0,1,24,208V56A16,16,0,0,1,40,40H216A16,16,0,0,1,232,56Zm-16,0H40V195.06l20.42-10.22a8,8,0,0,1,7.16,0L96,199.06l28.42-14.22a8,8,0,0,1,7.16,0L160,199.06l28.42-14.22a8,8,0,0,1,7.16,0L216,195.06Z\"/>", "eye": "<path class=\"f\" d=\"M247.31,124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57,61.26,162.88,48,128,48S61.43,61.26,36.34,86.35C17.51,105.18,9,124,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208s66.57-13.26,91.66-38.34c18.83-18.83,27.3-37.61,27.65-38.4A8,8,0,0,0,247.31,124.76ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.47,133.47,0,0,1,25,128,133.33,133.33,0,0,1,48.07,97.25C70.33,75.19,97.22,64,128,64s57.67,11.19,79.93,33.25A133.46,133.46,0,0,1,231.05,128C223.84,141.46,192.43,192,128,192Zm0-112a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Z\"/>", "hand-palm": "<path class=\"f\" d=\"M188,88a27.75,27.75,0,0,0-12,2.71V60a28,28,0,0,0-41.36-24.6A28,28,0,0,0,80,44v6.71A27.75,27.75,0,0,0,68,48,28,28,0,0,0,40,76v76a88,88,0,0,0,176,0V116A28,28,0,0,0,188,88Zm12,64a72,72,0,0,1-144,0V76a12,12,0,0,1,24,0v44a8,8,0,0,0,16,0V44a12,12,0,0,1,24,0v68a8,8,0,0,0,16,0V60a12,12,0,0,1,24,0v68.67A48.08,48.08,0,0,0,120,176a8,8,0,0,0,16,0,32,32,0,0,1,32-32,8,8,0,0,0,8-8V116a12,12,0,0,1,24,0Z\"/>", "check-circle": "<path class=\"f\" d=\"M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z\"/>", "x-circle": "<path class=\"f\" d=\"M165.66,101.66,139.31,128l26.35,26.34a8,8,0,0,1-11.32,11.32L128,139.31l-26.34,26.35a8,8,0,0,1-11.32-11.32L116.69,128,90.34,101.66a8,8,0,0,1,11.32-11.32L128,116.69l26.34-26.35a8,8,0,0,1,11.32,11.32ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z\"/>", "circle-notch": "<path class=\"f\" d=\"M232,128a104,104,0,0,1-208,0c0-41,23.81-78.36,60.66-95.27a8,8,0,0,1,6.68,14.54C60.15,61.59,40,93.27,40,128a88,88,0,0,0,176,0c0-34.73-20.15-66.41-51.34-80.73a8,8,0,0,1,6.68-14.54C208.19,49.64,232,87,232,128Z\"/>", "caret-down": "<path class=\"f\" d=\"M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z\"/>", "check": "<path class=\"f\" d=\"M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z\"/>", "bell": "<path class=\"f\" d=\"M221.8,175.94C216.25,166.38,208,139.33,208,104a80,80,0,1,0-160,0c0,35.34-8.26,62.38-13.81,71.94A16,16,0,0,0,48,200H88.81a40,40,0,0,0,78.38,0H208a16,16,0,0,0,13.8-24.06ZM128,216a24,24,0,0,1-22.62-16h45.24A24,24,0,0,1,128,216ZM48,184c7.7-13.24,16-43.92,16-80a64,64,0,1,1,128,0c0,36.05,8.28,66.73,16,80Z\"/>", "sparkle": "<path class=\"f\" d=\"M197.58,129.06,146,110l-19-51.62a15.92,15.92,0,0,0-29.88,0L78,110l-51.62,19a15.92,15.92,0,0,0,0,29.88L78,178l19,51.62a15.92,15.92,0,0,0,29.88,0L146,178l51.62-19a15.92,15.92,0,0,0,0-29.88ZM137,164.22a8,8,0,0,0-4.74,4.74L112,223.85,91.78,169A8,8,0,0,0,87,164.22L32.15,144,87,123.78A8,8,0,0,0,91.78,119L112,64.15,132.22,119a8,8,0,0,0,4.74,4.74L191.85,144ZM144,40a8,8,0,0,1,8-8h16V16a8,8,0,0,1,16,0V32h16a8,8,0,0,1,0,16H184V64a8,8,0,0,1-16,0V48H152A8,8,0,0,1,144,40ZM248,88a8,8,0,0,1-8,8h-8v8a8,8,0,0,1-16,0V96h-8a8,8,0,0,1,0-16h8V72a8,8,0,0,1,16,0v8h8A8,8,0,0,1,248,88Z\"/>", "arrow-clockwise": "<path class=\"f\" d=\"M240,56v48a8,8,0,0,1-8,8H184a8,8,0,0,1,0-16H211.4L184.81,71.64l-.25-.24a80,80,0,1,0-1.67,114.78,8,8,0,0,1,11,11.63A95.44,95.44,0,0,1,128,224h-1.32A96,96,0,1,1,195.75,60L224,85.8V56a8,8,0,1,1,16,0Z\"/>", "phone": "<path class=\"f\" d=\"M222.37,158.46l-47.11-21.11-.13-.06a16,16,0,0,0-15.17,1.4,8.12,8.12,0,0,0-.75.56L134.87,160c-15.42-7.49-31.34-23.29-38.83-38.51l20.78-24.71c.2-.25.39-.5.57-.77a16,16,0,0,0,1.32-15.06l0-.12L97.54,33.64a16,16,0,0,0-16.62-9.52A56.26,56.26,0,0,0,32,80c0,79.4,64.6,144,144,144a56.26,56.26,0,0,0,55.88-48.92A16,16,0,0,0,222.37,158.46ZM176,208A128.14,128.14,0,0,1,48,80,40.2,40.2,0,0,1,82.87,40a.61.61,0,0,0,0,.12l21,47L83.2,111.86a6.13,6.13,0,0,0-.57.77,16,16,0,0,0-1,15.7c9.06,18.53,27.73,37.06,46.46,46.11a16,16,0,0,0,15.75-1.14,8.44,8.44,0,0,0,.74-.56L168.89,152l47,21.05h0s.08,0,.11,0A40.21,40.21,0,0,1,176,208Z\"/>", "calendar-check": "<path class=\"f\" d=\"M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Zm-38.34-85.66a8,8,0,0,1,0,11.32l-48,48a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L116,164.69l42.34-42.35A8,8,0,0,1,169.66,122.34Z\"/>", "clock": "<path class=\"f\" d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm64-88a8,8,0,0,1-8,8H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48A8,8,0,0,1,192,128Z\"/>", "robot": "<path class=\"f\" d=\"M200,48H136V16a8,8,0,0,0-16,0V48H56A32,32,0,0,0,24,80V192a32,32,0,0,0,32,32H200a32,32,0,0,0,32-32V80A32,32,0,0,0,200,48Zm16,144a16,16,0,0,1-16,16H56a16,16,0,0,1-16-16V80A16,16,0,0,1,56,64H200a16,16,0,0,1,16,16Zm-52-56H92a28,28,0,0,0,0,56h72a28,28,0,0,0,0-56Zm-24,16v24H116V152ZM80,164a12,12,0,0,1,12-12h8v24H92A12,12,0,0,1,80,164Zm84,12h-8V152h8a12,12,0,0,1,0,24ZM72,108a12,12,0,1,1,12,12A12,12,0,0,1,72,108Zm88,0a12,12,0,1,1,12,12A12,12,0,0,1,160,108Z\"/>", "stop": "<path class=\"f\" d=\"M200,40H56A16,16,0,0,0,40,56V200a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V56A16,16,0,0,0,200,40Zm0,160H56V56H200V200Z\"/>"};
+const Icon = ({ n, cls = 'i' }: { n: string; cls?: string }) => (
+  <svg className={cls} viewBox="0 0 256 256" aria-hidden="true" dangerouslySetInnerHTML={{ __html: I[n] }} />
+);
+
+export type ErrandState = 'needs' | 'starting' | 'running' | 'watching' | 'failed' | 'done';
+export type Errand = {
+  id: string;
+  title: string;
+  state: ErrandState;
+  /** a Phosphor icon name from the list above */
+  icon?: string;
+  /** one line under the title, e.g. "Lowest so far $512 · checked 2 min ago" */
+  line?: string;
+  /** a longer explanation shown when the errand is open */
+  body?: string;
+  /** steps for a running errand; `step` is the index of the current one */
+  steps?: string[];
+  step?: number;
+  /** choices when the errand needs you */
+  options?: string[];
+  skipLabel?: string;
+  /** buttons in the open errand, e.g. Open booking */
+  actions?: { label: string; icon?: string; ghost?: boolean; onClick: () => void }[];
+  /** leave out to hide the notify switch */
+  notify?: boolean;
+};
+export type ErrandTrackerProps = {
+  errands: Errand[];
+  onAnswer: (id: string, option: string) => void;
+  onSkip?: (id: string) => void;
+  onStart: (text: string) => void;
+  onStop?: (id: string) => void;
+  onNotifyChange?: (id: string, on: boolean) => void;
+  placeholder?: string;
+  accent?: string;
+  onAccent?: string;
+};
+
+const ORDER: Record<ErrandState, number> = { needs: 0, starting: 1, running: 1, watching: 2, failed: 3, done: 4 };
+const ST: Record<ErrandState, [string, string, string]> = {
+  needs: ['warn', 'hand-palm', 'Needs you'], watching: ['blue', 'eye', 'Watching'], running: ['', 'circle-notch', 'Working'],
+  starting: ['', 'circle-notch', 'Starting'], failed: ['bad', 'x-circle', 'Stuck'], done: ['ok', 'check-circle', 'Done'],
+};
+type Filter = 'all' | 'needs' | 'done';
+
+export function ErrandTracker({ errands, onAnswer, onSkip, onStart, onStop, onNotifyChange, placeholder = 'Give it an errand…', accent, onAccent }: ErrandTrackerProps) {
+  const [filter, setFilter] = useState<Filter>('all');
+  const [open, setOpen] = useState<Set<string>>(() => new Set(errands.filter(e => e.state === 'needs').map(e => e.id)));
+  const [text, setText] = useState('');
+  const prev = useRef<Record<string, ErrandState>>({});
+
+  /* an errand that starts needing you opens on its own */
+  useEffect(() => {
+    const add = errands.filter(e => e.state === 'needs' && prev.current[e.id] !== 'needs').map(e => e.id);
+    if (add.length) setOpen(s => new Set([...s, ...add]));
+    prev.current = Object.fromEntries(errands.map(e => [e.id, e.state]));
+  }, [errands]);
+
+  const toggle = (id: string) => setOpen(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const submit = (e: FormEvent) => { e.preventDefault(); const v = text.trim(); if (!v) return; onStart(v); setText(''); setFilter('all'); };
+
+  const needs = errands.filter(e => e.state === 'needs').length;
+  const busy = errands.filter(e => ['running', 'watching', 'starting'].includes(e.state)).length;
+  const done = errands.filter(e => e.state === 'done').length;
+  const shown = [...errands].sort((a, b) => ORDER[a.state] - ORDER[b.state]).filter(e => filter === 'all' || (filter === 'needs' ? e.state === 'needs' : e.state === 'done'));
+  const style = { ...(accent ? { '--accent': accent } : {}), ...(onAccent ? { '--on-accent': onAccent } : {}) } as CSSProperties;
+
+  const detail = (e: Errand) => (
+    <div className="ein">
+      {e.body && <p>{e.body}</p>}
+      {e.state === 'running' && e.steps && <ol className="steps">{e.steps.map((s, i) => {
+        const at = e.step ?? 0;
+        return i < at ? <li key={i} className="ok"><Icon n="check-circle" />{s}</li>
+          : i === at ? <li key={i} className="now"><Icon n="circle-notch" cls="i spin" />{s}</li>
+          : <li key={i} className="todo"><span className="dot" />{s}</li>;
+      })}</ol>}
+      {e.state === 'needs' && e.options && <div className="opts">
+        {e.options.map(o => <button key={o} className="chip" onClick={() => onAnswer(e.id, o)}>{o}</button>)}
+        {e.skipLabel && onSkip && <button className="chip" style={{ background: 'none' }} onClick={() => onSkip(e.id)}>{e.skipLabel}</button>}
+      </div>}
+      {e.actions && e.actions.length > 0 && <div className="ebtns">{e.actions.map(a =>
+        <button key={a.label} className={`btn ${a.ghost ? 'ghost' : 'secondary'}`} onClick={a.onClick}>{a.icon && <Icon n={a.icon} />}{a.label}</button>)}</div>}
+      {e.state !== 'done' && e.state !== 'failed' && e.notify !== undefined && <div className="tg"><span><Icon n="bell" />Tell me when it changes</span>
+        <button className="swt" role="switch" aria-checked={e.notify} aria-label={`Notify me about ${e.title}`} onClick={() => onNotifyChange?.(e.id, !e.notify)} /></div>}
+      {(e.state === 'watching' || e.state === 'running') && onStop && <div className="ebtns">
+        <button className="btn ghost" style={{ paddingLeft: 0 }} onClick={() => onStop(e.id)}><Icon n="stop" />{e.state === 'watching' ? 'Stop watching' : 'Stop errand'}</button></div>}
+    </div>
+  );
+
+  const seg = (v: Filter, t: string, n: number) => (
+    <button role="radio" aria-checked={filter === v} onClick={() => setFilter(v)}>{t}<span className="n num">{n}</span></button>
+  );
+
+  return (
+    <div className="uer" style={style}>
+      <section className="card" aria-label="Errands">
+        <div className="hd"><h2>Errands</h2>
+          {errands.length > 0 && (needs ? <span className="pill amber"><Icon n="hand-palm" />{needs} need{needs === 1 ? 's' : ''} you</span>
+            : busy ? <span className="pill"><Icon n="robot" />{busy} running</span> : <span className="pill green"><Icon n="check" />All done</span>)}</div>
+        <div className="panel">
+          {!errands.length ? (
+            <div className="empty enter"><span className="tl"><Icon n="sparkle" /></span><span className="t">No errands yet</span>
+              <span className="s">Ask it to watch a price, book a table or chase a refund. It keeps going after you close the app.</span></div>
+          ) : (<>
+            <div className="seg flt" role="radiogroup" aria-label="Show">{seg('all', 'All', errands.length)}{seg('needs', 'Needs you', needs)}{seg('done', 'Done', done)}</div>
+            {shown.length ? <div>{shown.map(e => {
+              const [tone, icon, label] = ST[e.state], o = open.has(e.id);
+              const steps = e.state === 'running' && e.steps;
+              const line = e.line ?? (steps ? `Step ${(e.step ?? 0) + 1} of ${e.steps!.length} · ${e.steps![e.step ?? 0]}` : '');
+              return (
+                <div className="er" key={e.id}>
+                  <button className="eh" aria-expanded={o} aria-controls={`ed-${e.id}`} onClick={() => toggle(e.id)}>
+                    <span className="tl"><Icon n={e.icon || 'sparkle'} /></span>
+                    <span className="gr"><span className="t">{e.title}</span><span className="s" key={line}>{line}</span>
+                      {steps && <span className="bar ebar"><i style={{ width: `${((e.step ?? 0) / e.steps!.length) * 100 + 8}%` }} /></span>}</span>
+                    <span className={`st ${tone}`}><Icon n={icon} cls={'i' + (icon === 'circle-notch' ? ' spin' : '')} />{label}</span>
+                    <Icon n="caret-down" cls="i cv" />
+                  </button>
+                  <div className={'ed' + (o ? ' open' : '')} id={`ed-${e.id}`} inert={!o || undefined}><div>{detail(e)}</div></div>
+                </div>
+              );
+            })}</div> : <div className="empty"><span className="t">{filter === 'needs' ? 'Nothing needs you right now' : 'Nothing finished yet'}</span>
+              <span className="s">{filter === 'needs' ? 'It asks here when it needs a decision.' : 'Finished errands show up here.'}</span></div>}
+          </>)}
+        </div>
+        <form className="new" onSubmit={submit} autoComplete="off">
+          <input className="in" value={text} placeholder={placeholder} aria-label="New errand" onChange={e => setText(e.target.value)}
+            onKeyDown={e => { if (e.key === 'Escape' && text) { e.preventDefault(); setText(''); } }} />
+          <button className="btn primary" disabled={!text.trim()}>Start</button>
+        </form>
+      </section>
+    </div>
+  );
+}

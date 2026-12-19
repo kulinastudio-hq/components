@@ -1,0 +1,153 @@
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import './agent-activity.css';
+
+/* ---------------------------------------------------------------------------
+   Done for you
+   A receipt for everything an agent did on someone's behalf. Each line says
+   how it was allowed, what it cost and whether it went out in their name,
+   and offers an undo for as long as one exists. Once undo is gone it says so
+   and points to the next best step.
+
+   <AgentActivity actions={[…]} paused onUndo onPausedChange onHelp />
+   An action's undo can have a deadline (`undo.until`, a timestamp): the
+   button shows a countdown ring and turns into "Too late to cancel here"
+   when it runs out. onUndo may reject; the line then shows why and the
+   help link. No dependencies besides React.
+--------------------------------------------------------------------------- */
+
+const I: Record<string, string> = {"check": "<path class=\"f\" d=\"M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z\"/>", "shield-check": "<path class=\"f\" d=\"M208,40H48A16,16,0,0,0,32,56v56c0,52.72,25.52,84.67,46.93,102.19,23.06,18.86,46,25.26,47,25.53a8,8,0,0,0,4.2,0c1-.27,23.91-6.67,47-25.53C198.48,196.67,224,164.72,224,112V56A16,16,0,0,0,208,40Zm0,72c0,37.07-13.66,67.16-40.6,89.42A129.3,129.3,0,0,1,128,223.62a128.25,128.25,0,0,1-38.92-21.81C61.82,179.51,48,149.3,48,112l0-56,160,0ZM82.34,141.66a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32l-56,56a8,8,0,0,1-11.32,0Z\"/>", "user": "<path class=\"f\" d=\"M230.92,212c-15.23-26.33-38.7-45.21-66.09-54.16a72,72,0,1,0-73.66,0C63.78,166.78,40.31,185.66,25.08,212a8,8,0,1,0,13.85,8c18.84-32.56,52.14-52,89.07-52s70.23,19.44,89.07,52a8,8,0,1,0,13.85-8ZM72,96a56,56,0,1,1,56,56A56.06,56.06,0,0,1,72,96Z\"/>", "arrow-counter-clockwise": "<path class=\"f\" d=\"M224,128a96,96,0,0,1-94.71,96H128A95.38,95.38,0,0,1,62.1,197.8a8,8,0,0,1,11-11.63A80,80,0,1,0,71.43,71.39a3.07,3.07,0,0,1-.26.25L44.59,96H72a8,8,0,0,1,0,16H24a8,8,0,0,1-8-8V56a8,8,0,0,1,16,0V85.8L60.25,60A96,96,0,0,1,224,128Z\"/>", "circle-notch": "<path class=\"f\" d=\"M232,128a104,104,0,0,1-208,0c0-41,23.81-78.36,60.66-95.27a8,8,0,0,1,6.68,14.54C60.15,61.59,40,93.27,40,128a88,88,0,0,0,176,0c0-34.73-20.15-66.41-51.34-80.73a8,8,0,0,1,6.68-14.54C208.19,49.64,232,87,232,128Z\"/>", "check-circle": "<path class=\"f\" d=\"M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z\"/>", "x-circle": "<path class=\"f\" d=\"M165.66,101.66,139.31,128l26.35,26.34a8,8,0,0,1-11.32,11.32L128,139.31l-26.34,26.35a8,8,0,0,1-11.32-11.32L116.69,128,90.34,101.66a8,8,0,0,1,11.32-11.32L128,116.69l26.34-26.35a8,8,0,0,1,11.32,11.32ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z\"/>", "caret-down": "<path class=\"f\" d=\"M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z\"/>", "clock": "<path class=\"f\" d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm64-88a8,8,0,0,1-8,8H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48A8,8,0,0,1,192,128Z\"/>", "pause": "<path class=\"f\" d=\"M200,32H160a16,16,0,0,0-16,16V208a16,16,0,0,0,16,16h40a16,16,0,0,0,16-16V48A16,16,0,0,0,200,32Zm0,176H160V48h40ZM96,32H56A16,16,0,0,0,40,48V208a16,16,0,0,0,16,16H96a16,16,0,0,0,16-16V48A16,16,0,0,0,96,32Zm0,176H56V48H96Z\"/>", "play": "<path class=\"f\" d=\"M232.4,114.49,88.32,26.35a16,16,0,0,0-16.2-.3A15.86,15.86,0,0,0,64,39.87V216.13A15.94,15.94,0,0,0,80,232a16.07,16.07,0,0,0,8.36-2.35L232.4,141.51a15.81,15.81,0,0,0,0-27ZM80,215.94V40l143.83,88Z\"/>", "warning": "<path class=\"f\" d=\"M236.8,188.09,149.35,36.22h0a24.76,24.76,0,0,0-42.7,0L19.2,188.09a23.51,23.51,0,0,0,0,23.72A24.35,24.35,0,0,0,40.55,224h174.9a24.35,24.35,0,0,0,21.33-12.19A23.51,23.51,0,0,0,236.8,188.09ZM222.93,203.8a8.5,8.5,0,0,1-7.48,4.2H40.55a8.5,8.5,0,0,1-7.48-4.2,7.59,7.59,0,0,1,0-7.72L120.52,44.21a8.75,8.75,0,0,1,15,0l87.45,151.87A7.59,7.59,0,0,1,222.93,203.8ZM120,144V104a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,180Z\"/>", "chat-circle-text": "<path class=\"f\" d=\"M168,112a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,112Zm-8,24H96a8,8,0,0,0,0,16h64a8,8,0,0,0,0-16Zm72-8A104,104,0,0,1,79.12,219.82L45.07,231.17a16,16,0,0,1-20.24-20.24l11.35-34.05A104,104,0,1,1,232,128Zm-16,0A88,88,0,1,0,51.81,172.06a8,8,0,0,1,.66,6.54L40,216,77.4,203.53a7.85,7.85,0,0,1,2.53-.42,8,8,0,0,1,4,1.08A88,88,0,0,0,216,128Z\"/>", "receipt": "<path class=\"f\" d=\"M72,104a8,8,0,0,1,8-8h96a8,8,0,0,1,0,16H80A8,8,0,0,1,72,104Zm8,40h96a8,8,0,0,0,0-16H80a8,8,0,0,0,0,16ZM232,56V208a8,8,0,0,1-11.58,7.15L192,200.94l-28.42,14.21a8,8,0,0,1-7.16,0L128,200.94,99.58,215.15a8,8,0,0,1-7.16,0L64,200.94,35.58,215.15A8,8,0,0,1,24,208V56A16,16,0,0,1,40,40H216A16,16,0,0,1,232,56Zm-16,0H40V195.06l20.42-10.22a8,8,0,0,1,7.16,0L96,199.06l28.42-14.22a8,8,0,0,1,7.16,0L160,199.06l28.42-14.22a8,8,0,0,1,7.16,0L216,195.06Z\"/>", "lifebuoy": "<path class=\"f\" d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm39.1,131.79a47.84,47.84,0,0,0,0-55.58l28.5-28.49a87.83,87.83,0,0,1,0,112.56ZM96,128a32,32,0,1,1,32,32A32,32,0,0,1,96,128Zm88.28-67.6L155.79,88.9a47.84,47.84,0,0,0-55.58,0L71.72,60.4a87.83,87.83,0,0,1,112.56,0ZM60.4,71.72l28.5,28.49a47.84,47.84,0,0,0,0,55.58L60.4,184.28a87.83,87.83,0,0,1,0-112.56ZM71.72,195.6l28.49-28.5a47.84,47.84,0,0,0,55.58,0l28.49,28.5a87.83,87.83,0,0,1-112.56,0Z\"/>", "info": "<path class=\"f\" d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm16-40a8,8,0,0,1-8,8,16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176ZM112,84a12,12,0,1,1,12,12A12,12,0,0,1,112,84Z\"/>", "robot": "<path class=\"f\" d=\"M200,48H136V16a8,8,0,0,0-16,0V48H56A32,32,0,0,0,24,80V192a32,32,0,0,0,32,32H200a32,32,0,0,0,32-32V80A32,32,0,0,0,200,48Zm16,144a16,16,0,0,1-16,16H56a16,16,0,0,1-16-16V80A16,16,0,0,1,56,64H200a16,16,0,0,1,16,16Zm-52-56H92a28,28,0,0,0,0,56h72a28,28,0,0,0,0-56Zm-24,16v24H116V152ZM80,164a12,12,0,0,1,12-12h8v24H92A12,12,0,0,1,80,164Zm84,12h-8V152h8a12,12,0,0,1,0,24ZM72,108a12,12,0,1,1,12,12A12,12,0,0,1,72,108Zm88,0a12,12,0,1,1,12,12A12,12,0,0,1,160,108Z\"/>"};
+const Icon = ({ n, cls = 'i' }: { n: string; cls?: string }) => (
+  <svg className={cls} viewBox="0 0 256 256" aria-hidden="true" dangerouslySetInnerHTML={{ __html: I[n] }} />
+);
+
+export type AgentAction = {
+  id: string;
+  /** a group label, e.g. "Today" */
+  day: string;
+  title: string;
+  time: string;
+  /** the app's logo */
+  logo: ReactNode;
+  cost?: number;
+  costNote?: string;
+  /** approved: the person said yes; rule: it fit a standing rule; as: it went out in the person's name */
+  how: 'approved' | 'rule' | 'as';
+  kind: 'money' | 'message' | 'other';
+  /** what was sent, for messages */
+  quote?: string;
+  /** why the agent did it */
+  why: ReactNode;
+  undo?: { label: string; busyLabel?: string; until?: number; done: string; failHelp?: string };
+  /** shown when there is no undo, e.g. ["Can’t unsend", "Send a correction"] */
+  noUndo?: [string, string];
+};
+export type AgentActivityProps = {
+  actions: AgentAction[];
+  paused: boolean;
+  onPausedChange: (paused: boolean) => void;
+  /** reject with an Error whose message says why it couldn't be undone */
+  onUndo: (id: string) => Promise<unknown>;
+  onHelp?: (id: string) => void;
+  onReport?: (id: string) => void;
+  accent?: string;
+  onAccent?: string;
+};
+
+const usd = (n: number) => '$' + n.toFixed(2);
+const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+const HOW = { approved: ['', 'check', 'You approved'], rule: ['', 'shield-check', 'Within your rules'], as: ['as', 'user', 'Sent as you'] } as const;
+const RING = 2 * Math.PI * 5;
+type Result = { state: 'busy' | 'done' | 'failed'; reason?: string };
+
+export function AgentActivity({ actions, paused, onPausedChange, onUndo, onHelp, onReport, accent, onAccent }: AgentActivityProps) {
+  const [filter, setFilter] = useState<'all' | 'money' | 'message'>('all');
+  const [open, setOpen] = useState<Set<string>>(new Set());
+  const [res, setRes] = useState<Record<string, Result>>({});
+  const [now, setNow] = useState(Date.now());
+  const [started] = useState(Date.now());
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
+
+  const left = (a: AgentAction) => (a.undo?.until === undefined ? undefined : Math.max(0, Math.round((a.undo.until - now) / 1000)));
+  const canUndo = (a: AgentAction) => !!a.undo && !res[a.id] && left(a) !== 0;
+  const undo = async (a: AgentAction) => {
+    if (!canUndo(a)) return;
+    setRes(r => ({ ...r, [a.id]: { state: 'busy' } }));
+    try { await onUndo(a.id); setRes(r => ({ ...r, [a.id]: { state: 'done' } })); }
+    catch (e) { setRes(r => ({ ...r, [a.id]: { state: 'failed', reason: (e as Error).message } })); }
+  };
+  const toggle = (id: string) => setOpen(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
+
+  const days = [...new Set(actions.map(a => a.day))];
+  const today = actions.filter(a => a.day === days[0]);
+  const spent = today.filter(a => a.kind === 'money' && res[a.id]?.state !== 'done').reduce((s, a) => s + (a.cost || 0), 0);
+  const style = { ...(accent ? { '--accent': accent } : {}), ...(onAccent ? { '--on-accent': onAccent } : {}) } as CSSProperties;
+
+  const undoRow = (a: AgentAction) => {
+    const r = res[a.id], l = left(a);
+    if (r?.state === 'busy') return <div className="ua"><button className="ub" disabled><Icon n="circle-notch" cls="i spin" />{a.undo!.busyLabel || 'Undoing'}</button></div>;
+    if (r?.state === 'done') return <div className="ua"><span className="s ok"><Icon n="check-circle" />{a.undo!.done}</span></div>;
+    if (r?.state === 'failed') return <div className="ua"><span className="s bad"><Icon n="x-circle" />{r.reason || 'Couldn’t undo this.'}</span>{onHelp && <button className="lnk" onClick={() => onHelp(a.id)}>{a.undo!.failHelp || 'Get help'}</button>}</div>;
+    if (a.undo && l === 0) return <div className="ua"><span className="s"><Icon n="clock" />Too late to cancel here</span>{onHelp && <button className="lnk" onClick={() => onHelp(a.id)}>Get help</button>}</div>;
+    if (a.undo) {
+      const total = a.undo.until !== undefined ? Math.max(1, Math.round((a.undo.until - started) / 1000)) : 1;
+      return <div className="ua"><button className="ub" onClick={() => undo(a)}>
+        {l !== undefined ? <svg className="ring" viewBox="0 0 14 14" aria-hidden="true"><circle className="bg" cx="7" cy="7" r="5" />
+          <circle className="fg" cx="7" cy="7" r="5" strokeDasharray={RING} strokeDashoffset={RING * (1 - l / total)} /></svg> : <Icon n="arrow-counter-clockwise" />}
+        {a.undo.label}</button>{l !== undefined && <span className="s num">{mmss(l)} left</span>}</div>;
+    }
+    return a.noUndo ? <div className="ua"><span className="s">{a.noUndo[0]}</span>{onHelp && <button className="lnk" onClick={() => onHelp(a.id)}>{a.noUndo[1]}</button>}</div> : null;
+  };
+
+  return (
+    <div className="uac" style={style}>
+      <section className="card" aria-label="Done for you">
+        <div className="hd"><h2>Done for you</h2>
+          {paused ? <span className="pill amber"><Icon n="pause" />Paused</span> : actions.length > 0 && <span className="pill"><Icon n="robot" />{today.length} {days[0]?.toLowerCase()}</span>}</div>
+        <div className="panel">
+          {!actions.length ? (
+            <div className="empty enter"><span className="tl"><Icon n="receipt" /></span><span className="t">Nothing done for you yet</span>
+              <span className="s">When your agent buys, books or sends something, it shows up here with a way to undo it.</span></div>
+          ) : (<>
+            {paused && <div className="sec note enter"><span className="tile amber"><Icon n="pause" /></span><div className="nt"><b>Your agent is paused</b>
+              <span className="s">It won’t buy, book or send anything until you resume. Errands wait where they are.</span></div></div>}
+            <div className="sec"><div className="stats">
+              <div className="stat"><b className="num">{usd(spent)}</b><span>Spent {days[0]?.toLowerCase()}</span></div>
+              <div className="stat"><b className="num">{today.filter(a => a.how === 'as').length}</b><span>Sent as you</span></div>
+              <div className="stat"><b className="num">{actions.filter(canUndo).length}</b><span>Can undo</span></div></div></div>
+            <div className="sec">
+              <div className="seg flt" role="radiogroup" aria-label="Show">
+                {([['all', 'All'], ['money', 'Money'], ['message', 'Messages']] as const).map(([v, t]) =>
+                  <button key={v} role="radio" aria-checked={filter === v} onClick={() => setFilter(v)}>{t}</button>)}</div>
+              {days.map(day => {
+                const list = actions.filter(a => a.day === day && (filter === 'all' || a.kind === filter));
+                if (!list.length) return null;
+                return <div key={day}><div className="day">{day}</div><div>{list.map(a => {
+                  const [cls, icon, label] = HOW[a.how], o = open.has(a.id);
+                  return (
+                    <div className={'ac' + (res[a.id]?.state === 'done' ? ' undone' : '')} key={a.id}>
+                      <button className="ah" aria-expanded={o} aria-controls={`ad-${a.id}`} onClick={() => toggle(a.id)}>
+                        <span className="logo">{a.logo}</span>
+                        <span className="gr"><span className="t">{a.title}</span>
+                          <span className="mt"><span>{a.time}{a.cost !== undefined && <> · <span className="num">{usd(a.cost)}</span>{a.costNote}</>}</span>
+                            <span className={`how ${cls}`}><Icon n={icon} />{label}</span></span></span>
+                        <Icon n="caret-down" cls="i cv" />
+                      </button>
+                      <div className={'ad' + (o ? ' open' : '')} id={`ad-${a.id}`} inert={!o || undefined}><div><div className="ain">
+                        {a.quote && <p className="quote">“{a.quote}”</p>}
+                        <p className="why2">{a.why}</p>
+                        {onReport && <button className="lnk" style={{ alignSelf: 'flex-start', color: 'var(--t2)' }} onClick={() => onReport(a.id)}>Report a problem</button>}
+                      </div></div></div>
+                      {undoRow(a)}
+                    </div>
+                  );
+                })}</div></div>;
+              })}
+            </div>
+          </>)}
+        </div>
+        {actions.length > 0 && <div className="ft">
+          <button className="btn secondary" onClick={() => onPausedChange(!paused)}><Icon n={paused ? 'play' : 'pause'} />{paused ? 'Resume agent' : 'Pause agent'}</button></div>}
+      </section>
+    </div>
+  );
+}

@@ -1,0 +1,175 @@
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
+import './agent-memory.css';
+
+/* ---------------------------------------------------------------------------
+   Agent memory
+   Everything a personal agent remembers, in plain sentences, with where each
+   thing came from and how it gets used. Edit or forget any of it (with undo),
+   decide on a memory the agent suggests, pause learning, or forget
+   everything behind a confirm step.
+
+   <AgentMemory items={[…]} groups={[…]} learning onForget onRestore … />
+   Forgetting calls onForget at once and onRestore if the person presses Undo
+   in the toast. The toast pauses on hover and while the tab is hidden.
+   Esc cancels an edit, an add or the forget-all confirm. No dependencies
+   besides React.
+--------------------------------------------------------------------------- */
+
+const I: Record<string, string> = {"brain": "<path class=\"f\" d=\"M248,124a56.11,56.11,0,0,0-32-50.61V72a48,48,0,0,0-88-26.49A48,48,0,0,0,40,72v1.39a56,56,0,0,0,0,101.2V176a48,48,0,0,0,88,26.49A48,48,0,0,0,216,176v-1.41A56.09,56.09,0,0,0,248,124ZM88,208a32,32,0,0,1-31.81-28.56A55.87,55.87,0,0,0,64,180h8a8,8,0,0,0,0-16H64A40,40,0,0,1,50.67,86.27,8,8,0,0,0,56,78.73V72a32,32,0,0,1,64,0v68.26A47.8,47.8,0,0,0,88,128a8,8,0,0,0,0,16,32,32,0,0,1,0,64Zm104-44h-8a8,8,0,0,0,0,16h8a55.87,55.87,0,0,0,7.81-.56A32,32,0,1,1,168,144a8,8,0,0,0,0-16,47.8,47.8,0,0,0-32,12.26V72a32,32,0,0,1,64,0v6.73a8,8,0,0,0,5.33,7.54A40,40,0,0,1,192,164Zm16-52a8,8,0,0,1-8,8h-4a36,36,0,0,1-36-36V80a8,8,0,0,1,16,0v4a20,20,0,0,0,20,20h4A8,8,0,0,1,208,112ZM60,120H56a8,8,0,0,1,0-16h4A20,20,0,0,0,80,84V80a8,8,0,0,1,16,0v4A36,36,0,0,1,60,120Z\"/>", "pencil-simple": "<path class=\"f\" d=\"M227.31,73.37,182.63,28.68a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31L227.31,96a16,16,0,0,0,0-22.63ZM92.69,208H48V163.31l88-88L180.69,120ZM192,108.68,147.31,64l24-24L216,84.68Z\"/>", "x": "<path class=\"f\" d=\"M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z\"/>", "sparkle": "<path class=\"f\" d=\"M197.58,129.06,146,110l-19-51.62a15.92,15.92,0,0,0-29.88,0L78,110l-51.62,19a15.92,15.92,0,0,0,0,29.88L78,178l19,51.62a15.92,15.92,0,0,0,29.88,0L146,178l51.62-19a15.92,15.92,0,0,0,0-29.88ZM137,164.22a8,8,0,0,0-4.74,4.74L112,223.85,91.78,169A8,8,0,0,0,87,164.22L32.15,144,87,123.78A8,8,0,0,0,91.78,119L112,64.15,132.22,119a8,8,0,0,0,4.74,4.74L191.85,144ZM144,40a8,8,0,0,1,8-8h16V16a8,8,0,0,1,16,0V32h16a8,8,0,0,1,0,16H184V64a8,8,0,0,1-16,0V48H152A8,8,0,0,1,144,40ZM248,88a8,8,0,0,1-8,8h-8v8a8,8,0,0,1-16,0V96h-8a8,8,0,0,1,0-16h8V72a8,8,0,0,1,16,0v8h8A8,8,0,0,1,248,88Z\"/>", "info": "<path class=\"f\" d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm16-40a8,8,0,0,1-8,8,16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176ZM112,84a12,12,0,1,1,12,12A12,12,0,0,1,112,84Z\"/>", "shield-check": "<path class=\"f\" d=\"M208,40H48A16,16,0,0,0,32,56v56c0,52.72,25.52,84.67,46.93,102.19,23.06,18.86,46,25.26,47,25.53a8,8,0,0,0,4.2,0c1-.27,23.91-6.67,47-25.53C198.48,196.67,224,164.72,224,112V56A16,16,0,0,0,208,40Zm0,72c0,37.07-13.66,67.16-40.6,89.42A129.3,129.3,0,0,1,128,223.62a128.25,128.25,0,0,1-38.92-21.81C61.82,179.51,48,149.3,48,112l0-56,160,0ZM82.34,141.66a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32l-56,56a8,8,0,0,1-11.32,0Z\"/>", "lock-simple": "<path class=\"f\" d=\"M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Z\"/>", "plus": "<path class=\"f\" d=\"M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z\"/>", "check": "<path class=\"f\" d=\"M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z\"/>", "pause": "<path class=\"f\" d=\"M200,32H160a16,16,0,0,0-16,16V208a16,16,0,0,0,16,16h40a16,16,0,0,0,16-16V48A16,16,0,0,0,200,32Zm0,176H160V48h40ZM96,32H56A16,16,0,0,0,40,48V208a16,16,0,0,0,16,16H96a16,16,0,0,0,16-16V48A16,16,0,0,0,96,32Zm0,176H56V48H96Z\"/>", "trash": "<path class=\"f\" d=\"M216,48H176V40a24,24,0,0,0-24-24H104A24,24,0,0,0,80,40v8H40a8,8,0,0,0,0,16h8V208a16,16,0,0,0,16,16H192a16,16,0,0,0,16-16V64h8a8,8,0,0,0,0-16ZM96,40a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8v8H96Zm96,168H64V64H192ZM112,104v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Zm48,0v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Z\"/>", "arrows-left-right": "<path class=\"f\" d=\"M213.66,181.66l-32,32a8,8,0,0,1-11.32-11.32L188.69,184H48a8,8,0,0,1,0-16H188.69l-18.35-18.34a8,8,0,0,1,11.32-11.32l32,32A8,8,0,0,1,213.66,181.66Zm-139.32-64a8,8,0,0,0,11.32-11.32L67.31,88H208a8,8,0,0,0,0-16H67.31L85.66,53.66A8,8,0,0,0,74.34,42.34l-32,32a8,8,0,0,0,0,11.32Z\"/>", "chat-circle-text": "<path class=\"f\" d=\"M168,112a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,112Zm-8,24H96a8,8,0,0,0,0,16h64a8,8,0,0,0,0-16Zm72-8A104,104,0,0,1,79.12,219.82L45.07,231.17a16,16,0,0,1-20.24-20.24l11.35-34.05A104,104,0,1,1,232,128Zm-16,0A88,88,0,1,0,51.81,172.06a8,8,0,0,1,.66,6.54L40,216,77.4,203.53a7.85,7.85,0,0,1,2.53-.42,8,8,0,0,1,4,1.08A88,88,0,0,0,216,128Z\"/>", "user": "<path class=\"f\" d=\"M230.92,212c-15.23-26.33-38.7-45.21-66.09-54.16a72,72,0,1,0-73.66,0C63.78,166.78,40.31,185.66,25.08,212a8,8,0,1,0,13.85,8c18.84-32.56,52.14-52,89.07-52s70.23,19.44,89.07,52a8,8,0,1,0,13.85-8ZM72,96a56,56,0,1,1,56,56A56.06,56.06,0,0,1,72,96Z\"/>", "heart": "<path class=\"f\" d=\"M178,40c-20.65,0-38.73,8.88-50,23.89C116.73,48.88,98.65,40,78,40a62.07,62.07,0,0,0-62,62c0,70,103.79,126.66,108.21,129a8,8,0,0,0,7.58,0C136.21,228.66,240,172,240,102A62.07,62.07,0,0,0,178,40ZM128,214.8C109.74,204.16,32,155.69,32,102A46.06,46.06,0,0,1,78,56c19.45,0,35.78,10.36,42.6,27a8,8,0,0,0,14.8,0c6.82-16.67,23.15-27,42.6-27a46.06,46.06,0,0,1,46,46C224,155.61,146.24,204.15,128,214.8Z\"/>", "warning": "<path class=\"f\" d=\"M236.8,188.09,149.35,36.22h0a24.76,24.76,0,0,0-42.7,0L19.2,188.09a23.51,23.51,0,0,0,0,23.72A24.35,24.35,0,0,0,40.55,224h174.9a24.35,24.35,0,0,0,21.33-12.19A23.51,23.51,0,0,0,236.8,188.09ZM222.93,203.8a8.5,8.5,0,0,1-7.48,4.2H40.55a8.5,8.5,0,0,1-7.48-4.2,7.59,7.59,0,0,1,0-7.72L120.52,44.21a8.75,8.75,0,0,1,15,0l87.45,151.87A7.59,7.59,0,0,1,222.93,203.8ZM120,144V104a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,180Z\"/>", "circle-notch": "<path class=\"f\" d=\"M232,128a104,104,0,0,1-208,0c0-41,23.81-78.36,60.66-95.27a8,8,0,0,1,6.68,14.54C60.15,61.59,40,93.27,40,128a88,88,0,0,0,176,0c0-34.73-20.15-66.41-51.34-80.73a8,8,0,0,1,6.68-14.54C208.19,49.64,232,87,232,128Z\"/>"};
+const Icon = ({ n, cls = 'i' }: { n: string; cls?: string }) => (
+  <svg className={cls} viewBox="0 0 256 256" aria-hidden="true" dangerouslySetInnerHTML={{ __html: I[n] }} />
+);
+
+export type Memory = {
+  id: string;
+  /** id of one of `groups` */
+  group: string;
+  text: string;
+  /** where it came from, e.g. "From a chat on Nov 3" */
+  source: string;
+  /** how it's used, e.g. { icon: 'lock-simple', text: 'Only used when you bring it up' } */
+  use?: { icon: string; text: string };
+  /** an avatar image URL for people */
+  avatar?: string;
+};
+export type MemorySuggestion = { text: string; source: string; /** id of the memory it would replace */ replaces?: string };
+export type AgentMemoryProps = {
+  items: Memory[];
+  groups: { id: string; label: string }[];
+  learning: boolean;
+  suggestion?: MemorySuggestion | null;
+  onLearningChange: (on: boolean) => void;
+  onEdit: (id: string, text: string) => void;
+  onAdd: (group: string, text: string) => void;
+  onForget: (id: string) => void;
+  onRestore: (item: Memory, index: number) => void;
+  onForgetAll: () => void;
+  onRestoreAll: (items: Memory[]) => void;
+  onSuggestion?: (accept: boolean) => void;
+  accent?: string;
+  onAccent?: string;
+};
+
+type Undo = { item: Memory; index: number } | { all: Memory[] };
+
+export function AgentMemory({
+  items, groups, learning, suggestion, onLearningChange, onEdit, onAdd, onForget, onRestore, onForgetAll, onRestoreAll, onSuggestion, accent, onAccent,
+}: AgentMemoryProps) {
+  const [group, setGroup] = useState(groups[0]?.id);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [draft, setDraft] = useState('');
+  const [adding, setAdding] = useState(false);
+  const [newText, setNewText] = useState('');
+  const [confirm, setConfirm] = useState(false);
+  const [leaving, setLeaving] = useState<string | null>(null);
+  const [undo, setUndo] = useState<{ msg: string; data: Undo } | null>(null);
+  const timer = useRef(0), left = useRef(0), started = useRef(0);
+
+  /* undo toast timer: pauses on hover and while the tab is hidden */
+  const run = () => { started.current = Date.now(); clearTimeout(timer.current); timer.current = window.setTimeout(() => setUndo(null), left.current); };
+  const pause = () => { clearTimeout(timer.current); left.current -= Date.now() - started.current; };
+  useEffect(() => {
+    if (!undo) return;
+    left.current = 5000; run();
+    const v = () => (document.hidden ? pause() : run());
+    document.addEventListener('visibilitychange', v);
+    return () => { clearTimeout(timer.current); document.removeEventListener('visibilitychange', v); };
+  }, [undo]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (editing) { e.preventDefault(); setEditing(null); }
+      else if (adding) { e.preventDefault(); setAdding(false); }
+      else if (confirm) { e.preventDefault(); setConfirm(false); }
+      else if (undo) setUndo(null);
+    };
+    addEventListener('keydown', k);
+    return () => removeEventListener('keydown', k);
+  }, [editing, adding, confirm, undo]);
+
+  const forget = (m: Memory) => {
+    setLeaving(m.id);
+    setTimeout(() => {
+      const index = items.findIndex(x => x.id === m.id);
+      onForget(m.id); setLeaving(null);
+      setUndo({ msg: `Forgot “${m.text.length > 28 ? m.text.slice(0, 27) + '…' : m.text}”`, data: { item: m, index } });
+    }, 220);
+  };
+  const restore = () => {
+    if (!undo) return;
+    'all' in undo.data ? onRestoreAll(undo.data.all) : onRestore(undo.data.item, undo.data.index);
+    setUndo(null);
+  };
+  const saveEdit = (e: FormEvent) => { e.preventDefault(); if (editing && draft.trim()) onEdit(editing, draft.trim()); setEditing(null); };
+  const add = (e: FormEvent) => { e.preventDefault(); const v = newText.trim(); if (!v || !group) return; onAdd(group, v); setNewText(''); setAdding(false); };
+
+  const style = { ...(accent ? { '--accent': accent } : {}), ...(onAccent ? { '--on-accent': onAccent } : {}) } as CSSProperties;
+  const list = items.filter(m => m.group === group);
+  const replaced = suggestion?.replaces ? items.find(m => m.id === suggestion.replaces) : undefined;
+
+  return (
+    <div className="umm" style={style}>
+      <section className="card" aria-label="Agent memory">
+        <div className="hd"><h2>What it remembers</h2>
+          {!learning ? <span className="pill"><Icon n="pause" />Paused</span> : items.length > 0 && <span className="pill green"><Icon n="brain" />Learning</span>}</div>
+        <div className="panel">
+          {confirm ? (
+            <div className="sec note enter"><span className="tile red"><Icon n="trash" /></span><div className="nt"><b>Forget all {items.length} things?</b>
+              <span className="s">It starts from zero, and this can’t be undone. Orders and bookings it already made stay as they are.</span></div></div>
+          ) : !items.length && !adding ? (
+            <div className="empty enter"><span className="tl purple"><Icon n="brain" /></span><span className="t">Nothing remembered yet</span>
+              <span className="s">{learning ? 'It picks things up from your chats, or you can add something yourself.' : 'Learning is paused. Add something yourself, or turn learning back on.'}</span></div>
+          ) : (<>
+            <div className="sec rw"><span className="tl purple"><Icon n="brain" /></span>
+              <div className="gr"><span className="t num">{items.length} things</span><span className="s">{learning ? 'Learns from your chats' : 'Not learning from new chats'}</span></div>
+              <button className="swt" role="switch" aria-checked={learning} aria-label="Learn from new chats" onClick={() => onLearningChange(!learning)} /></div>
+            {!learning && <div className="sec note"><span className="tile"><Icon n="pause" /></span><div className="nt"><b>Learning is paused</b>
+              <span className="s">It won’t pick up anything new. What’s below is still used until you forget it.</span></div></div>}
+            {suggestion && onSuggestion && <div className="sec"><div className="sugg enter">
+              <span className="s"><Icon n="sparkle" />Remember this?</span><span className="q">{suggestion.text}</span>
+              {replaced && <span className="s"><Icon n="arrows-left-right" />Replaces “{replaced.text}”</span>}
+              <div className="acts"><button className="btn primary" onClick={() => onSuggestion(true)}>Remember</button>
+                <button className="btn ghost" onClick={() => onSuggestion(false)}>Don’t</button></div></div></div>}
+            <div className="sec">
+              <div className="seg tabs" role="radiogroup" aria-label="Group">{groups.map(g => (
+                <button key={g.id} role="radio" aria-checked={group === g.id} onClick={() => { setGroup(g.id); setEditing(null); }}>
+                  {g.label}<span className="n num">{items.filter(m => m.group === g.id).length}</span></button>))}</div>
+              {adding && <form className="addr" onSubmit={add}>
+                <input className="in" autoFocus value={newText} onChange={e => setNewText(e.target.value)} placeholder="Something it should know"
+                  aria-label={`Add to ${groups.find(g => g.id === group)?.label}`} />
+                <button className="btn primary" style={{ flex: 'none', height: 40 }} disabled={!newText.trim()}>Add</button></form>}
+              {list.length ? <div className="mems">{list.map(m => editing === m.id ? (
+                <div className="mem" key={m.id}><div><form className="edit" onSubmit={saveEdit}>
+                  <input className="in" autoFocus value={draft} onChange={e => setDraft(e.target.value)} aria-label="Edit memory" />
+                  <div className="row"><button type="button" className="lnk" style={{ color: 'var(--t2)' }} onClick={() => setEditing(null)}>Cancel</button><button className="lnk">Save</button></div>
+                </form></div></div>
+              ) : (
+                <div className={'mem' + (leaving === m.id ? ' out' : '')} key={m.id}><div><div className="mr">
+                  {m.avatar && <img className="av" src={m.avatar} alt="" />}
+                  <div className="gr"><span className="tx">{m.text}</span>
+                    {m.use && <span className="src use"><Icon n={m.use.icon} />{m.use.text}</span>}
+                    <span className="src">{m.source}</span></div>
+                  <button className="ib" aria-label={`Edit “${m.text}”`} onClick={() => { setEditing(m.id); setDraft(m.text); }}><Icon n="pencil-simple" /></button>
+                  <button className="ib" aria-label={`Forget “${m.text}”`} onClick={() => forget(m)}><Icon n="x" /></button>
+                </div></div></div>
+              ))}</div> : <div className="empty" style={{ padding: '20px 12px' }}><span className="s">Nothing here yet.</span></div>}
+            </div>
+            <div className="sec note"><span className="tile"><Icon n="info" /></span><div className="nt"><b>Forgetting is for the future</b>
+              <span className="s">It stops using what you forget. Orders and bookings it already made stay as they are.</span></div></div>
+          </>)}
+        </div>
+        <div className="ft">
+          {confirm ? <><button className="btn secondary" autoFocus onClick={() => setConfirm(false)}>Cancel</button>
+            <button className="btn danger" onClick={() => { const all = items; setConfirm(false); onForgetAll(); setUndo({ msg: `Forgot all ${all.length} things`, data: { all } }); }}>Forget all {items.length}</button></>
+            : adding ? <button className="btn secondary" onClick={() => setAdding(false)}>Cancel</button>
+            : <><button className="btn secondary" onClick={() => { setAdding(true); setConfirm(false); }}><Icon n="plus" />Add something</button>
+              {items.length > 0 && <button className="btn ghost" onClick={() => setConfirm(true)}>Forget everything</button>}</>}
+        </div>
+      </section>
+      <div className={'toast' + (undo ? ' on' : '')} role="status" onMouseEnter={pause} onMouseLeave={() => undo && run()}>
+        <span>{undo?.msg}</span><button className="btn secondary" onClick={restore} tabIndex={undo ? 0 : -1}>Undo</button>
+      </div>
+    </div>
+  );
+}

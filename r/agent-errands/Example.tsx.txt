@@ -1,0 +1,55 @@
+import { useEffect, useState } from 'react';
+import { ErrandTracker, type Errand } from './ErrandTracker';
+
+/* Sample errands. In your app these come from your agent backend.
+   The flight fare drops on a timer so you can watch an errand change state. */
+const SAMPLE: Errand[] = [
+  { id: 'dinner', icon: 'fork-knife', title: 'Book dinner for 4 on Saturday', state: 'needs', line: 'Found 2 tables at Nopa', notify: true,
+    body: 'Found 2 tables at Nopa for 4 people. It holds them until 6 pm today.', options: ['7:30 pm', '8:15 pm'], skipLabel: 'Neither, keep looking' },
+  { id: 'flight', icon: 'airplane-tilt', title: 'Watch flights to Lisbon under $450', state: 'watching', line: 'Lowest so far $512 · checked 2 min ago', notify: true,
+    body: 'Stops on Jan 10, or as soon as it finds a fare under $450. It won’t book without asking you.' },
+  { id: 'refund', icon: 'receipt', title: 'Get a refund for the broken blender', state: 'running', step: 1, notify: false,
+    steps: ['Found the Nov 28 order at Target', 'Waiting for Target support to reply', 'Email you the return label', 'Confirm the $39.99 refund'] },
+  { id: 'gym', icon: 'barbell', title: 'Cancel my gym membership', state: 'failed', line: 'PureGym only cancels by phone',
+    body: 'It tried the website and the app chat. Both said to call 0330 123 4567, Monday to Friday, 9 am to 5 pm.' },
+  { id: 'coffee', icon: 'coffee', title: 'Order more coffee beans', state: 'done', line: 'Ordered from Blue Bottle · $22.00',
+    body: 'Arrives Tue, Dec 23. The same Ethiopia beans as last time.' },
+];
+
+export default function Example() {
+  const [errands, setErrands] = useState<Errand[]>(SAMPLE);
+  const [last, setLast] = useState('');
+  const patch = (id: string, p: Partial<Errand>) => setErrands(l => l.map(e => (e.id === id ? { ...e, ...p } : e)));
+
+  useEffect(() => { /* demo: the fare drops, then drops under $450 */
+    const fares = [489, 471, 442];
+    let n = 0;
+    const t = setInterval(() => {
+      const f = fares[n++];
+      if (f === undefined) return clearInterval(t);
+      if (f < 450) patch('flight', { state: 'needs', line: `Found $${f} on TAP Air Portugal`, options: [`Book for $${f}`], skipLabel: 'Keep watching',
+        body: `Lisbon, Jan 14 to 21, nonstop, 1 carry-on. The fare holds for about an hour.` });
+      else patch('flight', { line: `Lowest so far $${f} · checked just now` });
+    }, 5000);
+    return () => clearInterval(t);
+  }, []);
+
+  return (
+    <div style={{ display: 'grid', justifyItems: 'center', gap: 16, padding: 24 }}>
+      <ErrandTracker
+        errands={errands.map(e => (e.state === 'done' ? { ...e, actions: [{ label: 'Open', onClick: () => setLast(`Open: ${e.title}`) }] }
+          : e.state === 'failed' ? { ...e, actions: [{ label: 'Write me a call script', icon: 'phone', onClick: () => setLast('Call script: “Hi, I’d like to cancel my membership from today.”') }] } : e))}
+        onAnswer={(id, option) => {
+          patch(id, { state: 'running', line: `Booking ${option}`, options: undefined, steps: undefined });
+          setTimeout(() => patch(id, { state: 'done', line: id === 'flight' ? 'Booked TAP · Jan 14 to 21 · $442' : `Booked Nopa · Sat ${option}, 4 people`, body: 'Added to your calendar.' }), 1400); // your agent books here
+        }}
+        onSkip={id => patch(id, { state: id === 'flight' ? 'watching' : 'running', line: 'Still looking', options: undefined })}
+        onStart={text => setErrands(l => [{ id: 'e' + Date.now(), icon: 'sparkle', title: text, state: 'starting', line: 'Starting', notify: true }, ...l])}
+        onStop={id => patch(id, { state: 'failed', line: 'You stopped it', body: 'Nothing was booked or paid for.' })}
+        onNotifyChange={(id, on) => patch(id, { notify: on })}
+        // accent="#cbbcff"  ← re-theme the primary colour
+      />
+      <p style={{ color: '#85888D', fontSize: 12, margin: 0, minHeight: 20 }}>{last}</p>
+    </div>
+  );
+}

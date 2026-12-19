@@ -1,0 +1,42 @@
+import { useMemo, useState } from 'react';
+import { AgentActivity, type AgentAction } from './AgentActivity';
+
+/* Sample activity. In your app this is your agent's action log.
+   Logos are your own <svg> or <img>; letters stand in for them here. */
+const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
+const L = (c: string) => <span style={{ font: '500 12px Inter', color: '#111' }}>{c}</span>;
+
+export default function Example() {
+  const [paused, setPaused] = useState(false);
+  const [fail, setFail] = useState(false);
+  const [last, setLast] = useState('');
+  const actions = useMemo<AgentAction[]>(() => [
+    { id: 'groc', day: 'Today', logo: L('IC'), title: 'Ordered groceries for Saturday', time: '2:14 pm', cost: 66.22, how: 'approved', kind: 'money',
+      why: 'You approved the cart at 2:13 pm. Delivery Sat, 4–6 pm.',
+      undo: { label: 'Cancel order', busyLabel: 'Cancelling', until: Date.now() + 10 * 60_000, done: 'Cancelled. $66.22 goes back to Visa ··4417 in 3 to 5 days.', failHelp: 'Contact Instacart' } },
+    { id: 'wa', day: 'Today', logo: L('WA'), title: 'Told Omar dinner is at 7:30', time: '1:52 pm', how: 'as', kind: 'message',
+      quote: 'Booked Nopa for 7:30 on Saturday, see you there!', why: 'You asked it to let Omar know once dinner was booked.', noUndo: ['Can’t unsend', 'Send a correction'] },
+    { id: 'cal', day: 'Today', logo: L('GC'), title: 'Added Nopa, Sat 7:30 pm to your calendar', time: '1:51 pm', how: 'rule', kind: 'other',
+      why: <>Your rule: <b>add bookings to my calendar</b>.</>, undo: { label: 'Remove event', busyLabel: 'Removing', done: 'Removed from your calendar.' } },
+    { id: 'dd', day: 'Today', logo: L('DD'), title: 'Ordered lunch: Thai basil chicken', time: '12:10 pm', cost: 18.4, how: 'rule', kind: 'money',
+      why: <>Your rule: <b>lunch under $25 doesn’t need asking</b>.</>, noUndo: ['Delivered at 12:41 pm, too late to cancel', 'Get help'] },
+    { id: 'ab', day: 'Yesterday', logo: L('AB'), title: 'Requested to book a flat in Alfama, Lisbon', time: '5:40 pm', cost: 642, costNote: ' if accepted', how: 'approved', kind: 'money',
+      why: 'You approved it at 5:39 pm. Nothing is charged unless the host accepts.', undo: { label: 'Withdraw request', busyLabel: 'Withdrawing', done: 'Request withdrawn. Nothing was charged.' } },
+  ], []);
+
+  return (
+    <div style={{ display: 'grid', justifyItems: 'center', gap: 16, padding: 24 }}>
+      <div className="uac"><button className="chipb" aria-pressed={fail} onClick={() => setFail(f => !f)}>Undo fails</button></div>
+      <AgentActivity
+        actions={actions}
+        paused={paused}
+        onPausedChange={p => { setPaused(p); setLast(p ? 'Paused. It won’t buy, book or send anything.' : 'Resumed.'); }}
+        onUndo={async () => { await wait(1100); if (fail) throw new Error('Instacart already started shopping, so it can’t be cancelled here.'); }} // your cancel call goes here
+        onHelp={id => setLast(`Help for ${id}: open it here.`)}
+        onReport={() => setLast('Report a problem: open a form with this action attached.')}
+        // accent="#cbbcff"  ← re-theme the primary colour
+      />
+      <p style={{ color: '#85888D', fontSize: 12, margin: 0, minHeight: 20 }}>{last}</p>
+    </div>
+  );
+}

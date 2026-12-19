@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agent memory prototype</title>
+<meta name="claude:search" content="A working prototype of memory controls for a consumer AI agent. Lists what the agent remembers about you, your likes and the people in your life, where each thing came from and how it is used. Edit or forget any item with undo, confirm a new memory it suggests from a chat, pause learning, and forget everything with a confirm step. Says plainly that forgetting does not undo what the agent already did.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--accent:#fff;--on-accent:#111;--accent-h:color-mix(in oklab,var(--accent) 90%,#000);--page:#08090A;--canvas:#0D0E10;--surface:#161719;--raised:#212326;--hover:#2A2C30;--active:#33363A;--line:rgb(255 255 255/.1);--div:rgb(255 255 255/.07);--hair:1px;--mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,monospace;--ring:rgb(255 255 255/.09);--ring2:rgb(255 255 255/.16);--t1:#F4F5F7;--t2:#94979C;--t3:#85888D;--t4:#5E6065;--strong:#C4C6CA;--red:#F4858A;--redbg:#3B1C1D;--redbg2:#4A2325;--green:#44C77E;--greenbg:#152C1E;--amber:#D89F3C;--amberbg:#302413;--blue:#83ABF3;--bluebg:#19263F;--purple:#B896F3;--purplebg:#2A203B;--out:cubic-bezier(.22,1,.36,1);--pop:cubic-bezier(.24,1.34,.38,1)}
+@media (min-resolution:2dppx){:root{--hair:.5px}}
+body{margin:0;background:var(--page);color:var(--t1);font:14px/20px Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none;overflow-x:clip}
+*{box-sizing:border-box;min-width:0}
+b,strong{font-weight:500}
+h1,h2,h3,h4{text-wrap:balance}
+p{text-wrap:pretty}
+::selection{background:rgb(255 255 255/.2);color:var(--t1)}
+button,input{font:inherit;color:inherit;letter-spacing:inherit}
+button{-webkit-tap-highlight-color:transparent}
+.num{font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid rgb(255 255 255/.55);outline-offset:2px}
+svg.i{width:16px;height:16px;flex:none;display:block;fill:none;stroke:currentColor;stroke-width:16;stroke-linecap:round;stroke-linejoin:round}
+svg.i .f{fill:currentColor;stroke:none}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-property:opacity,background-color,color,box-shadow!important;transition-delay:0s!important}}
+</style>
+<!--lib-embed--><script>{const h=location.hash,r=document.documentElement,set=(a,o)=>{r.style.setProperty('--accent',a);r.style.setProperty('--on-accent',o)};if(h.startsWith('#embed')){r.classList.add('embed');const m=h.match(/#embed-([0-9a-f]{6})-([0-9a-f]{6})/i);if(m)set('#'+m[1],'#'+m[2]);addEventListener('message',e=>{if(e.source===parent&&e.data&&e.data.libAccent)set(...e.data.libAccent)})}}</script><style>.embed main>header{display:none}.embed main{padding:24px 20px 40px!important}</style><!--/lib-embed-->
+</head>
+<body>
+
+<style>
+main{max-width:860px;margin:0 auto;padding:48px 24px 120px}
+header h1{margin:0;font-size:32px;line-height:1.1;font-weight:500;letter-spacing:-.02em}
+header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-width:68ch}
+.try{display:flex;flex-wrap:wrap;gap:8px 18px;margin:16px 0 32px;color:var(--t2)}
+.try span{display:inline-flex;align-items:center;gap:6px}
+.kbd{display:inline-block;min-width:20px;height:18px;padding:0 5px;border-radius:6px;background:var(--active);font:500 12px/18px var(--mono);color:var(--t2);text-align:center;flex:none}
+@media (pointer:coarse){.try .k{display:none}}
+.demo{display:flex;flex-direction:column;align-items:center;gap:16px}
+.ctl{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.fld{width:100%;max-width:404px;height:40px;padding:0 16px;border:0;outline:0;border-radius:999px;background:var(--raised);color:var(--t1);font:12px var(--mono);transition:box-shadow .15s ease}
+.fld::placeholder{color:var(--t2)}
+.fld:focus{box-shadow:inset 0 0 0 1px var(--t2),0 0 0 3px rgb(255 255 255/.08)}
+@media (pointer:coarse){.fld{font-size:16px}}
+.log{min-height:20px;margin:0;color:var(--t3);font-size:12px;text-align:center}
+</style>
+<style>
+.card{width:100%;max-width:404px;display:flex;flex-direction:column;gap:14px;padding:20px 4px 4px;background:var(--canvas);border-radius:28px;box-shadow:inset 0 0 0 1px var(--ring)}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:22px;padding:0 16px}
+.hd h2{margin:0;font-size:16px;line-height:20px;font-weight:500;letter-spacing:-.011em}
+.meta{display:inline-flex;align-items:center;gap:6px;color:var(--t2);font-size:12px;line-height:16px;white-space:nowrap}
+.panel{background:var(--surface);border-radius:24px;padding:4px 16px}
+.sec{padding:14px 0;border-bottom:var(--hair) solid var(--div)}
+.sec:last-child{border-bottom:0}
+.rw{display:flex;align-items:center;gap:12px}
+.gr{flex:1;display:flex;flex-direction:column;gap:3px}
+.t{font-size:16px;line-height:20px;font-weight:500;letter-spacing:-.011em}
+.s{color:var(--t2);font-size:12px;line-height:16px}
+.lb{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;line-height:16px}
+.lb b{font-weight:500}
+.lb span{color:var(--t2);text-align:right}
+.nt b{display:block;font-size:14px;line-height:18px;font-weight:500}
+.pill{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px 0 7px;border-radius:999px;background:var(--raised);color:var(--t2);font-size:12px;font-weight:500;white-space:nowrap}
+.pill .i{width:12px;height:12px}
+.pill .dt{width:6px;height:6px;border-radius:50%;background:currentColor}
+.tile{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex:none;background:var(--raised);color:var(--t2)}
+.green{background:var(--greenbg);color:var(--green)}
+.amber{background:var(--amberbg);color:var(--amber)}
+.red{background:var(--redbg);color:var(--red)}
+.blue{background:var(--bluebg);color:var(--blue)}
+.coin{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:14px;line-height:1;font-weight:500;color:#111;background:var(--c,var(--strong));overflow:hidden;outline:1px solid var(--ring);outline-offset:-1px}
+.coin svg{display:block;width:100%;height:100%}
+.coin.sm{width:16px;height:16px;font-size:10px}
+.ft{display:flex;gap:8px;padding:2px 4px 4px}
+.btn{position:relative;flex:1;height:44px;padding:0 18px;border:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out,scale .1s ease-out}
+.btn:active{scale:.97}
+.primary{background:var(--accent);color:var(--on-accent)}
+@media (hover:hover) and (pointer:fine){.primary:hover{background:var(--accent-h)}}
+.secondary{background:var(--raised);color:var(--t1)}
+@media (hover:hover) and (pointer:fine){.secondary:hover{background:var(--hover)}}
+.ghost{background:none;color:var(--t2)}
+@media (hover:hover) and (pointer:fine){.ghost:hover{background:var(--raised);color:var(--t1)}}
+.danger{background:var(--redbg);color:var(--red)}
+@media (hover:hover) and (pointer:fine){.danger:hover{background:var(--redbg2)}}
+.btn:disabled{background:var(--raised);color:var(--t4);pointer-events:none}
+.chipb{position:relative;height:32px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
+.chipb::before{content:"";position:absolute;inset:-4px 0}
+.chipb[aria-pressed=true],.chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}@media (hover:hover) and (pointer:fine){.chipb:hover{background:var(--hover);color:var(--t1)}}
+.chipb .i{width:14px;height:14px}
+.spin{animation:w3-spin .9s linear infinite}
+@keyframes w3-spin{to{rotate:360deg}}
+.tl{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--raised);color:var(--t2)}
+.tl svg{width:20px;height:20px;display:block}
+.tl .i{width:16px;height:16px}
+.tl.purple{background:var(--purplebg);color:var(--purple)}
+.av{width:34px;height:34px;border-radius:50%;flex:none;object-fit:cover;outline:1px solid rgb(255 255 255/.1);outline-offset:-1px}
+.stack{display:inline-flex;align-items:center;gap:6px;font-weight:500}
+.stack span{display:inline-flex}
+.stack img{width:20px;height:20px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px var(--surface)}
+.stack img+img{margin-left:-6px}
+.lg{display:inline-grid;place-items:center;width:14px;height:14px;flex:none}
+.lg svg{width:14px;height:14px;display:block}
+.st{display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;font-weight:500;white-space:nowrap;flex:none;color:var(--t2)}
+.st .i{width:12px;height:12px}
+.st.ok{color:var(--green)}.st.warn{color:var(--amber)}.st.bad{color:var(--red)}
+.kv{display:flex;flex-direction:column;gap:10px;margin:10px 0 0;padding:0;list-style:none}
+.kv li{display:flex;align-items:center;gap:8px;font-size:14px;line-height:18px}
+.kv li>.i{color:var(--t2)}
+.kv .k{flex:1}
+.kv b{font-weight:500;text-align:right}
+.kv .m{font:400 14px/18px var(--mono)}
+.kv .bad{color:var(--red)}.kv .warn{color:var(--amber)}.kv .mut{color:var(--t2)}
+.lb .ok{color:var(--green)}.lb .warn{color:var(--amber)}.lb .bad{color:var(--red)}
+.lb .app{display:inline-flex;align-items:center;gap:6px}
+.note{display:flex;align-items:center;gap:12px}
+.nt{flex:1;display:flex;flex-direction:column;gap:2px}
+.purple{background:var(--purplebg);color:var(--purple)}
+.chk{display:flex;align-items:center;gap:8px;width:100%;padding:0;border:0;background:none;color:var(--t1);font-size:14px;line-height:18px;text-align:left;cursor:pointer}
+.chk .bx{position:relative;width:16px;height:16px;border-radius:5px;box-shadow:inset 0 0 0 1.5px var(--t4);display:grid;place-items:center;flex:none;transition:background-color .15s ease-out,box-shadow .15s ease-out}
+.chk .bx::before{content:"";position:absolute;inset:-8px}
+.chk .bx .i{width:12px;height:12px;color:var(--on-accent);opacity:0;scale:.6;transition:opacity .15s ease-out,scale .2s var(--out)}
+@media (hover:hover) and (pointer:fine){.chk:hover .bx{box-shadow:inset 0 0 0 1.5px var(--t2)}}
+.chk[aria-checked=true] .bx{background:var(--accent);box-shadow:none}
+.chk[data-tone=green][aria-checked=true] .bx{background:var(--green)}
+.chk[data-tone=red][aria-checked=true] .bx{background:var(--red)}
+.chk[data-tone] .bx .i{color:#111}
+.chk[aria-checked=true] .bx .i{opacity:1;scale:1}
+.chk:disabled{cursor:default}
+.in{display:block;width:100%;height:40px;padding:0 14px;border:0;outline:0;border-radius:12px;background:var(--raised);color:var(--t1);font-size:14px;line-height:18px;transition:box-shadow .15s ease-out}
+.in::placeholder{color:var(--t2)}
+.in:focus{box-shadow:inset 0 0 0 1px var(--t2),0 0 0 3px rgb(255 255 255/.06)}
+textarea.in{height:auto;min-height:76px;padding:11px 14px;resize:none;font-family:inherit}
+@media (pointer:coarse){.in{font-size:16px}}
+.seg{display:flex;padding:3px;border-radius:999px;background:var(--canvas)}
+.seg button{position:relative;flex:1;height:30px;padding:0 10px;border:0;border-radius:999px;background:none;color:var(--t2);font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap;transition:background-color .15s ease-out,color .15s ease-out}
+@media (hover:hover) and (pointer:fine){.seg button:hover{color:var(--t1)}}
+.seg button[aria-checked=true]{background:var(--raised);color:var(--t1)}
+.chip{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);font-size:12px;line-height:16px;font-weight:500;white-space:nowrap}
+.chip .i{width:12px;height:12px}
+button.chip{cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
+@media (hover:hover) and (pointer:fine){button.chip:hover{background:var(--hover);color:var(--t1)}}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.segs{display:flex;gap:3px}
+.segs i{flex:1;height:8px;border-radius:4px;background:var(--raised);transition:background-color .3s ease-out}
+.box{padding:12px;border-radius:14px;background:var(--raised);color:var(--t2);font-size:12px;line-height:16px}
+.hdr{display:flex;align-items:center;gap:8px}
+.x{position:relative;width:22px;height:22px;padding:0;border:0;border-radius:50%;background:var(--raised);color:var(--t2);display:grid;place-items:center;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
+.x::before{content:"";position:absolute;inset:-9px}
+@media (hover:hover) and (pointer:fine){.x:hover{background:var(--hover);color:var(--t1)}}
+.x .i{width:12px;height:12px}
+.enter{animation:ai-in .26s var(--out) both}
+@keyframes ai-in{from{opacity:0;translate:0 4px}}
+.prev{display:flex;flex-direction:column;gap:6px}
+.prev p{margin:0}
+.more{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s var(--out)}
+.more.open{grid-template-rows:1fr}
+.more>div{overflow:hidden;display:flex;flex-direction:column;gap:6px}
+.tog{align-self:flex-start;margin-top:2px;padding:0;border:0;background:none;color:var(--t1);font-size:12px;line-height:16px;font-weight:500;cursor:pointer}
+@media (hover:hover) and (pointer:fine){.tog:hover{text-decoration:underline;text-underline-offset:.2em}}
+.gone{font:400 12px/16px var(--mono);color:var(--t2);text-decoration:line-through;text-decoration-color:var(--red)}
+.box .sm{color:var(--t3)}
+.reply{display:flex;flex-direction:column;gap:10px}
+
+.swt{position:relative;width:36px;height:22px;padding:0;border:0;border-radius:999px;background:var(--active);flex:none;cursor:pointer;transition:background-color .2s ease-out}
+.swt::before{content:"";position:absolute;inset:-11px -4px}
+.swt::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--t2);transition:translate .25s var(--out),background-color .2s ease-out}
+.swt[aria-checked=true]{background:var(--accent)}
+.swt[aria-checked=true]::after{translate:14px 0;background:var(--on-accent)}
+.swt:disabled{opacity:.5;cursor:default}
+.bar{position:relative;height:6px;border-radius:3px;background:var(--raised);overflow:hidden}
+.bar i{position:absolute;inset:0 auto 0 0;border-radius:3px;background:var(--t1);transition:width .35s var(--out),background-color .2s ease-out}
+.bar.amber i{background:var(--amber)}
+.bar.red i{background:var(--red)}
+.logo{width:34px;height:34px;border-radius:10px;background:#fff;display:grid;place-items:center;flex:none}
+.logo svg{width:18px;height:18px;display:block}
+.logo.sm{width:20px;height:20px;border-radius:6px}
+.logo.sm svg{width:12px;height:12px}
+.big{font-size:24px;line-height:28px;font-weight:500;letter-spacing:-.02em}
+.toast{position:fixed;left:50%;bottom:24px;z-index:120;display:flex;align-items:center;gap:10px;height:44px;padding:0 6px 0 18px;background:var(--raised);border-radius:999px;box-shadow:inset 0 0 0 1px var(--ring),0 16px 40px -8px rgb(0 0 0/.6);translate:-50% 12px;opacity:0;pointer-events:none;transition:opacity .15s ease-out,translate .2s var(--out);white-space:nowrap}
+.toast.on{opacity:1;translate:-50% 0;pointer-events:auto}
+.toast .btn{flex:none;height:32px;padding:0 14px}
+.empty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:28px 12px;text-align:center}
+.empty .tl{width:40px;height:40px}
+.empty .s{max-width:30ch}
+.lnk{padding:0;border:0;background:none;color:var(--t1);font-size:12px;line-height:16px;font-weight:500;cursor:pointer;white-space:nowrap}
+@media (hover:hover) and (pointer:fine){.lnk:hover{text-decoration:underline;text-underline-offset:.2em}}
+.lnk.red{background:none;color:var(--red)}
+/* agent memory */
+.tabs{margin:0 0 6px}
+.tabs button .n{margin-left:4px;color:var(--t3)}
+.tabs button[aria-checked=true] .n{color:var(--t2)}
+.mems{display:flex;flex-direction:column}
+.mem{display:grid;grid-template-rows:1fr;transition:grid-template-rows .25s var(--out),opacity .2s ease-out;border-bottom:var(--hair) solid var(--div)}
+.mem:last-child{border-bottom:0}
+.mem.out{grid-template-rows:0fr;opacity:0}
+.mem>div{overflow:hidden}
+.mr{display:flex;align-items:center;gap:10px;padding:10px 0}
+.mr .gr{gap:2px}
+.mr .tx{font-size:14px;line-height:18px}
+.mr .src{display:flex;align-items:center;gap:4px;color:var(--t3);font-size:12px;line-height:16px}
+.mr .src .i{width:12px;height:12px;flex:none}
+.mr .src.use{color:var(--t2)}
+.mr .av{width:28px;height:28px}
+.ib{position:relative;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:none;color:var(--t3);display:grid;place-items:center;flex:none;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out,opacity .15s ease-out}
+.ib::before{content:"";position:absolute;inset:-8px -2px}
+.ib .i{width:14px;height:14px}
+@media (hover:hover) and (pointer:fine){.ib:hover{background:var(--raised);color:var(--t1)}.mr .ib{opacity:0}.mr:hover .ib,.mr:focus-within .ib{opacity:1}}
+.edit{display:flex;flex-direction:column;gap:8px;padding:10px 0}
+.edit .row{display:flex;justify-content:flex-end;gap:12px}
+.sugg{padding:12px;border-radius:16px;background:var(--raised);display:flex;flex-direction:column;gap:8px}
+.sugg .q{font-size:14px;line-height:18px}
+.sugg .s{display:flex;align-items:center;gap:4px}
+.sugg .s .i{width:12px;height:12px}
+.sugg .acts{display:flex;gap:8px}
+.sugg .acts .btn{flex:none;height:32px;padding:0 14px;font-size:12px}
+.sugg .acts .btn::before{content:"";position:absolute;inset:-6px 0}
+.addr{display:flex;gap:8px;padding:8px 0 4px}
+.addr .in{flex:1}
+
+</style>
+<main>
+<header>
+  <h1>Agent memory</h1>
+  <p>Everything a personal agent remembers, in plain sentences, with where it came from and how it gets used. Fix or forget any of it, decide on what it wants to remember next, or pause learning. It also says the honest part: forgetting something doesn’t undo what the agent already did with it. Everything below works.</p>
+  <div class="try">
+    <span>Forget something, then press Undo</span>
+    <span>Edit a line and press Enter</span>
+    <span>Open New suggestion and decide</span>
+    <span>Press Forget everything</span>
+    <span><kbd class="kbd k">Esc</kbd> cancel an edit</span>
+  </div>
+</header>
+<div class="demo">
+  <div class="ctl" id="kinds" role="group" aria-label="Sample state">
+    <button class="chipb" data-kind="sample">Sample</button>
+    <button class="chipb" data-kind="suggest">New suggestion</button>
+    <button class="chipb" data-kind="paused">Paused</button>
+    <button class="chipb" data-kind="empty">Empty</button>
+  </div>
+  <section class="card" id="card" aria-label="Agent memory">
+    <div class="hd"><h2>What it remembers</h2><span id="pill"></span></div>
+    <div class="panel" id="panel"></div>
+    <div class="ft" id="ft"></div>
+  </section>
+  <p class="log" id="log" aria-live="polite"></p>
+</div>
+</main>
+<div class="toast" id="toast" role="status"><span id="tmsg"></span><button class="btn secondary" id="tundo">Undo</button></div>
+
+<script>
+{
+/* Phosphor icons (regular) and sample avatars, inlined so the file works offline */
+const I={"brain": "<path class=\"f\" d=\"M248,124a56.11,56.11,0,0,0-32-50.61V72a48,48,0,0,0-88-26.49A48,48,0,0,0,40,72v1.39a56,56,0,0,0,0,101.2V176a48,48,0,0,0,88,26.49A48,48,0,0,0,216,176v-1.41A56.09,56.09,0,0,0,248,124ZM88,208a32,32,0,0,1-31.81-28.56A55.87,55.87,0,0,0,64,180h8a8,8,0,0,0,0-16H64A40,40,0,0,1,50.67,86.27,8,8,0,0,0,56,78.73V72a32,32,0,0,1,64,0v68.26A47.8,47.8,0,0,0,88,128a8,8,0,0,0,0,16,32,32,0,0,1,0,64Zm104-44h-8a8,8,0,0,0,0,16h8a55.87,55.87,0,0,0,7.81-.56A32,32,0,1,1,168,144a8,8,0,0,0,0-16,47.8,47.8,0,0,0-32,12.26V72a32,32,0,0,1,64,0v6.73a8,8,0,0,0,5.33,7.54A40,40,0,0,1,192,164Zm16-52a8,8,0,0,1-8,8h-4a36,36,0,0,1-36-36V80a8,8,0,0,1,16,0v4a20,20,0,0,0,20,20h4A8,8,0,0,1,208,112ZM60,120H56a8,8,0,0,1,0-16h4A20,20,0,0,0,80,84V80a8,8,0,0,1,16,0v4A36,36,0,0,1,60,120Z\"/>", "pencil-simple": "<path class=\"f\" d=\"M227.31,73.37,182.63,28.68a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31L227.31,96a16,16,0,0,0,0-22.63ZM92.69,208H48V163.31l88-88L180.69,120ZM192,108.68,147.31,64l24-24L216,84.68Z\"/>", "x": "<path class=\"f\" d=\"M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z\"/>", "sparkle": "<path class=\"f\" d=\"M197.58,129.06,146,110l-19-51.62a15.92,15.92,0,0,0-29.88,0L78,110l-51.62,19a15.92,15.92,0,0,0,0,29.88L78,178l19,51.62a15.92,15.92,0,0,0,29.88,0L146,178l51.62-19a15.92,15.92,0,0,0,0-29.88ZM137,164.22a8,8,0,0,0-4.74,4.74L112,223.85,91.78,169A8,8,0,0,0,87,164.22L32.15,144,87,123.78A8,8,0,0,0,91.78,119L112,64.15,132.22,119a8,8,0,0,0,4.74,4.74L191.85,144ZM144,40a8,8,0,0,1,8-8h16V16a8,8,0,0,1,16,0V32h16a8,8,0,0,1,0,16H184V64a8,8,0,0,1-16,0V48H152A8,8,0,0,1,144,40ZM248,88a8,8,0,0,1-8,8h-8v8a8,8,0,0,1-16,0V96h-8a8,8,0,0,1,0-16h8V72a8,8,0,0,1,16,0v8h8A8,8,0,0,1,248,88Z\"/>", "info": "<path class=\"f\" d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm16-40a8,8,0,0,1-8,8,16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176ZM112,84a12,12,0,1,1,12,12A12,12,0,0,1,112,84Z\"/>", "shield-check": "<path class=\"f\" d=\"M208,40H48A16,16,0,0,0,32,56v56c0,52.72,25.52,84.67,46.93,102.19,23.06,18.86,46,25.26,47,25.53a8,8,0,0,0,4.2,0c1-.27,23.91-6.67,47-25.53C198.48,196.67,224,164.72,224,112V56A16,16,0,0,0,208,40Zm0,72c0,37.07-13.66,67.16-40.6,89.42A129.3,129.3,0,0,1,128,223.62a128.25,128.25,0,0,1-38.92-21.81C61.82,179.51,48,149.3,48,112l0-56,160,0ZM82.34,141.66a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32l-56,56a8,8,0,0,1-11.32,0Z\"/>", "lock-simple": "<path class=\"f\" d=\"M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Z\"/>", "plus": "<path class=\"f\" d=\"M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z\"/>", "check": "<path class=\"f\" d=\"M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z\"/>", "pause": "<path class=\"f\" d=\"M200,32H160a16,16,0,0,0-16,16V208a16,16,0,0,0,16,16h40a16,16,0,0,0,16-16V48A16,16,0,0,0,200,32Zm0,176H160V48h40ZM96,32H56A16,16,0,0,0,40,48V208a16,16,0,0,0,16,16H96a16,16,0,0,0,16-16V48A16,16,0,0,0,96,32Zm0,176H56V48H96Z\"/>", "trash": "<path class=\"f\" d=\"M216,48H176V40a24,24,0,0,0-24-24H104A24,24,0,0,0,80,40v8H40a8,8,0,0,0,0,16h8V208a16,16,0,0,0,16,16H192a16,16,0,0,0,16-16V64h8a8,8,0,0,0,0-16ZM96,40a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8v8H96Zm96,168H64V64H192ZM112,104v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Zm48,0v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Z\"/>", "arrows-left-right": "<path class=\"f\" d=\"M213.66,181.66l-32,32a8,8,0,0,1-11.32-11.32L188.69,184H48a8,8,0,0,1,0-16H188.69l-18.35-18.34a8,8,0,0,1,11.32-11.32l32,32A8,8,0,0,1,213.66,181.66Zm-139.32-64a8,8,0,0,0,11.32-11.32L67.31,88H208a8,8,0,0,0,0-16H67.31L85.66,53.66A8,8,0,0,0,74.34,42.34l-32,32a8,8,0,0,0,0,11.32Z\"/>", "chat-circle-text": "<path class=\"f\" d=\"M168,112a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,112Zm-8,24H96a8,8,0,0,0,0,16h64a8,8,0,0,0,0-16Zm72-8A104,104,0,0,1,79.12,219.82L45.07,231.17a16,16,0,0,1-20.24-20.24l11.35-34.05A104,104,0,1,1,232,128Zm-16,0A88,88,0,1,0,51.81,172.06a8,8,0,0,1,.66,6.54L40,216,77.4,203.53a7.85,7.85,0,0,1,2.53-.42,8,8,0,0,1,4,1.08A88,88,0,0,0,216,128Z\"/>", "user": "<path class=\"f\" d=\"M230.92,212c-15.23-26.33-38.7-45.21-66.09-54.16a72,72,0,1,0-73.66,0C63.78,166.78,40.31,185.66,25.08,212a8,8,0,1,0,13.85,8c18.84-32.56,52.14-52,89.07-52s70.23,19.44,89.07,52a8,8,0,1,0,13.85-8ZM72,96a56,56,0,1,1,56,56A56.06,56.06,0,0,1,72,96Z\"/>", "heart": "<path class=\"f\" d=\"M178,40c-20.65,0-38.73,8.88-50,23.89C116.73,48.88,98.65,40,78,40a62.07,62.07,0,0,0-62,62c0,70,103.79,126.66,108.21,129a8,8,0,0,0,7.58,0C136.21,228.66,240,172,240,102A62.07,62.07,0,0,0,178,40ZM128,214.8C109.74,204.16,32,155.69,32,102A46.06,46.06,0,0,1,78,56c19.45,0,35.78,10.36,42.6,27a8,8,0,0,0,14.8,0c6.82-16.67,23.15-27,42.6-27a46.06,46.06,0,0,1,46,46C224,155.61,146.24,204.15,128,214.8Z\"/>", "warning": "<path class=\"f\" d=\"M236.8,188.09,149.35,36.22h0a24.76,24.76,0,0,0-42.7,0L19.2,188.09a23.51,23.51,0,0,0,0,23.72A24.35,24.35,0,0,0,40.55,224h174.9a24.35,24.35,0,0,0,21.33-12.19A23.51,23.51,0,0,0,236.8,188.09ZM222.93,203.8a8.5,8.5,0,0,1-7.48,4.2H40.55a8.5,8.5,0,0,1-7.48-4.2,7.59,7.59,0,0,1,0-7.72L120.52,44.21a8.75,8.75,0,0,1,15,0l87.45,151.87A7.59,7.59,0,0,1,222.93,203.8ZM120,144V104a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,180Z\"/>", "circle-notch": "<path class=\"f\" d=\"M232,128a104,104,0,0,1-208,0c0-41,23.81-78.36,60.66-95.27a8,8,0,0,1,6.68,14.54C60.15,61.59,40,93.27,40,128a88,88,0,0,0,176,0c0-34.73-20.15-66.41-51.34-80.73a8,8,0,0,1,6.68-14.54C208.19,49.64,232,87,232,128Z\"/>"};
+const AV={"omar": "data:image/webp;base64,UklGRjwDAABXRUJQVlA4IDADAAAQEgCdASpQAFAAPpFAm0ilo6KhKlQMOLASCWUA0XiNvr0Yotn+HvEXOKCgUvXHeOMGxKUyDlr4lv7Rvm08w//QpwHP8kDSw8FADR6MeCGi9+66o1T1FmpgqJehmwboUKmVvnTaqDiqdiTcj8CEgiYvaV5RdmDqFgPJbE3rxDB4m3IDzyzYQ0CFmSL8LFJig4FuOBF/wDeqoAAA/v1QyJz5nuRC/9cgT0+JwBPufpyOGJaZmwKmmzeDm+TXXtqD5pn9+xUSLj9vZv2bv9G/SIdPe35CI4D9nRIb8ZmeBWIftKUKeZNgfBO+weYcMUHaw69KB35vvhSxxjwghxkaIwPveNnVQvnGH8RdU1i5NXzf4Y5Z5PW7unJlvfKV/9aXXJA6zOGVEc9VLbi7Y4gKx+zYv90Xp83uEMTscYdYIjQNw1LV+XYfqJCt36PcrlV2lE9sIm8WHtMm9oKh9J0mAAtdJ+YT/xaXOhRx93LIDTxjfu8d0iOnidB7UWoCvvkmsSOLXyy6Tt0mq8CUIWsm8vfHVsOumioOsfmjxkNL3ZZhh0rFMdh4K1I2bqAT6qxjCaAYVJ5pJHhZ/BD4mdpmYxDCu/EXc5ykmvM6pMNlmM4aT+fuinPIUZt/XIHfXTyInTwC25XUjAQl6X2HeJ4f5fk84Rp3pe+nuyFBkQzUPThqxiovLC1Y89GpDtgkKaWk9P2cdIneHN/nkadqPPMatP9N4haPp8t4kSYzbBqW9lCT96qO5l4bMaDwoCbxeO3f6MjCz/eUOdrL5epl7kae0o2HdVn5jfusblHFsuNKkAk5PGVLi5YNxw8QNB9fKW88Fx+Y+v4LdibuQNciBixz2OS7TnMtOjEn1tRorzX0JsYTRyEXtg5OiARIwMN57lcn/GlNwy//7BjF7CmRMDunF0hSZHl4iiAuhndDLbW/SmQLu0NnIPz4cx2WJD7gdGA+GJceViLSHzTRDyQ+hr6WiHefXeL/6vjqorUfIFt5/ht0mmz3skV2r6sIyNwUbETOnKo+ee+vX4Zp3UFE5WjwXDaFbCfMratD+ZRHkYdn6jE8h6OQsKpT713Ml4sRUud0AAA=", "priya": "data:image/webp;base64,UklGRvgDAABXRUJQVlA4IOwDAACwFQCdASpQAFAAPpE4lkeloyIhMLdt+LASCUAX5fE6PClhRYCIwvp38xzEUVBpuAKwvnRaoPM3YXoEjBnwF/zQnAgK9HqJOvaJ6iFix+B8FeoBdZkeKz9+Q1z7JzUcL8Sr0J5ctmJ97U9twaeK4vBGQU9cXT6lZP5+Jbiuq5GHxYdN94ti30xKaSaEmUgyOlx+y9LwZYskudj+ummsz0dVQy9PdXjRtEwOCuYUAFerh4CQVW6iQAD+/JEZuXWyDzIsLaZ38wm7XkWJ2LmEfTGd0c0CanLMLtwuWtp2s2hMjGKr2E55KCe3xZpmH7HAY0nnpWecvMAbgYjiQeLmNGWO2MjpZ6Is/qf6qB5oug8BOVN2zK3gzQWbRtd4Y2mCaGneWG17LwTkgMQOGxN1mOfx+CzaVlkNn5QOa+UaNzawFv+bQuZrFPUiGl9MKx3CmV9J0bGDOfSCYne3oisU5Bvt9CacvTaOQOE/uwxSJUTtcCaT5cl63YH5sQuZ0r6lgaThU0R7rTYJ5XOhn5BPp5d7oREkDQswBMLpvH+HOFvqzQpyD3+30AHBcNu20LcCuZjkT82H3DoL1iTisrhgkf/VnOnfU6m4PLHdwf7W0Khfcu+IanLg/TSHJSed14/2UByHAbzAM1+UrQpUl2z9MIHv2C09CtCZVyfAOs4k7GEA/6MWbQLJXlJY2qoFGFcywEwOoM/D99AT3Nbadpc4l+TJOfFAeHSCH3iJjT8keyNUfX0XlxP5vqrUONo8YWHY0ncILjstlq+an0U1pM1HaUNZx8sCUWM48YNlhwsBZppALuHQ3iZbi0FsoAbgIqinSsKgjW+Jp3N+9nYu0of9R1lnNzUcBb2zes0ZvVCc6d8Mb4t9jLpI7zpbu1PXcbxFaqvibxyQ3S266fQsrDPippUyRutNRNFtRExTc1TAGWlqKlPUEaka6e/biPX+VaaLDr2MEAw6WHWMMnpeFki2gHEPfVYX0BG6tKXOqWgDwdim1aZelMvnMvdAe8adYFW4J0i5oVShrc/SGbt8Mo8geUSenEuoqRyvLqGZRJa1fuORLeViIJzczbm2qoyvnubbWcU9FMxXo8EnWo+0Dw/kaqw/evDqxBbP1x0j9mefOWEfBNDpc9w0utJaJoirvbJZyjCXlImRfoKsi6U71JGn9/A+8Sm7U5r2NEwFKFvhrX2rlpHNbFagn8mhME9FbkRU3KDNYoLyZNGed3nRm1puiejgOjP1PPYJ7VOESRa1R78qwHAWr4YI8i9dSctk9yl+wvlDty4WnKSnLi7eAytCbT4NXtMYKnxsthpt0x1ZCkOZ39kxM/mTc/Fk4egAAA==", "aisha": "data:image/webp;base64,UklGRoAEAABXRUJQVlA4IHQEAADQFgCdASpQAFAAPpE+mkmloyIhKlQLwLASCUAYVneyStfBCoqtXgZKhaNjV32A1/wEMWeRN8WE7/S5NGkaYOyn7cVy0nCN51qTiMO0W74rlwjpP5oMhcb1lhOi3IxYCcbzV6xJ4+tdkDKtqvQxhv7kGb5ejLe3/78RbbaPoz2o2vjNeFJurSpGpSbW0C/F9MYioTrcw7KZXpqIM68oJv8mHrairrdcw6k/7x54RS3vxOy61TU5TxlUHdkhYQu1qAD+959c6MhGnBRXjwDiwYokmIDfahdWXGOH/VujDXY29PtQqlQMcbAK8WUJkr8CIsL0Op9bo2gFc5Af++P/d3DuXWww6rnXZ1j6mLiauu59OeH5TL1KQ/Lv+962LcHZ2WM4GWfAULx9q0JPxMqu53plnZMycRA4QH30IlQoCdIPRuT7SiRS4xvf8QzVMG61gLHsu28UI1akD6g8fbxVsu1f8CRQ5SQrIihvBEYPt6bO05FaWlFLzfcNATfdn9kJrE3wf9Z0yWuhu6elOJXUT1Ia9jQ3K44LAEVWKILZNbYj32hxWouBzSlUpyYzVWZpNKXRcXLMnpJW+ZQc7HO/cXmjBGDWQu9NeWZ8i7fJn9oipOGE0cQxNkV9FXJytM151scu0EqmKBmbqdyujGyrjdQWVY7ZNyj7hhdBiWien2D0oT6580DdFCZv52b+6f3O4DInNmoZ752MF8NWKi6ue+61i9rWMhtnE41WsUJqr3bRcFfH/D4rIGYZrix/Bpf9GIp6LVy8a6yEw7MEtqqLRu+C/CXqFk5PqXRN5a+b+fhyElGxkWhzve0ER3jTWco5AEiaE2yG0Xzh6kpBcyumNKUnPbvLAZxBXQf23rGCUr5xlkJxPefngvCNUNa4jxpAO1h6Cm1B+GsT0D0n383dSI1m8Umn8axny2oIA2MDADSz+8IrR1ei5WHIX7Ji0QaYGKR4F6+YtcZ8FobqhO4z/gHLAQllI2erlwKRl2WYXfhP+6rbH+2DC3iYc49g2DHRl3vfdEKhBHgHWGPXlZgfwPYJzle7VxtLnTMLflS/rxeVnNLMxjm9Vlo5BNQs2grLg6dB59CqwY1BqRtgLa7zPrTYXnpHBU0FUUrnM1GgPb0iiHiHQDGQ3UNHMJuO1Uwt7YINiZ+l00WOKm8Ki1W8KE0XiS+VBP0Sb9XnO1aAgS3nTFsvxXn+i0rJ1toaNRjiGFxXrWMzcyxFRWoxrBRklgx5nB8Fk4xMdU1qtNmVTGl+60AVSYDeAwB0+FL00DGd67JCCRTnBsuBDIMEBgyZ5tXh2QPe9BDeKo+TKNVerD7c/PQU7dFXYt3//8dt9Sb92yTZ09OduNC6yqyWuIleGlMUx9U8S5Lwq2KeZZ+TpkDliTGN8RwjuRe0dGcnFwiEnzgM8+prW8pUnb7otgANjccCK34lyeNDbVCHz4edT39FyAVL7W82KmrzIGRNoFkZDhBEHt9+4xBVvTYSp0CGAxb6HIaeyf0zquo8jQSXaeV2xyd+AAA="};
+const ic=(n,c='i')=>`<svg class="${c}" viewBox="0 0 256 256" aria-hidden="true">${I[n]}</svg>`;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- sample memory: swap for what your agent stores ---------- */
+const TABS=[['you','About you'],['likes','Likes'],['people','People']];
+const SAMPLE=()=>[
+ {id:1,tab:'you',text:'Lives in Austin, TX',src:'From a chat on Nov 3'},
+ {id:2,tab:'you',text:'Allergic to peanuts',src:'You added this',use:['shield-check','Always checked on food orders']},
+ {id:3,tab:'you',text:'Usually free after 6 pm on weekdays',src:'From a chat on Dec 9'},
+ {id:4,tab:'you',text:'Prefers aisle seats on flights',src:'From a booking on Dec 1'},
+ {id:5,tab:'you',text:'Saving for a trip to Japan in May',src:'From a chat on Dec 14',use:['lock-simple','Only used when you bring it up']},
+ {id:6,tab:'likes',text:'Ethiopia beans from Blue Bottle',src:'From an order on Nov 20'},
+ {id:7,tab:'likes',text:'Mission corn tortillas',src:'From an order on Dec 6'},
+ {id:8,tab:'likes',text:'Quiet restaurants, no loud music',src:'From a chat on Oct 28'},
+ {id:9,tab:'likes',text:'Nonstop flights, even at up to $80 more',src:'You added this'},
+ {id:10,tab:'people',text:'Omar, your partner, is vegetarian',src:'From a chat on Nov 12',av:'omar'},
+ {id:11,tab:'people',text:'Priya, your sister, lives in Lisbon',src:'From a chat on Dec 2',av:'priya'},
+ {id:12,tab:'people',text:'Aisha’s birthday is Mar 14',src:'From a chat on Sep 30',av:'aisha'}
+];
+const SUGGEST={text:'Now prefers window seats on flights',src:'From today’s chat',replaces:4};
+
+let mem=[],tab='you',on=true,sugg=null,editing=null,adding=false,confirm=false,last=null,tTimer=0,tLeft=0,tStart=0,nextId=100;
+const say=t=>{$('#log').textContent=t;};
+const pill=(t,c,i)=>`<span class="pill ${c}">${ic(i)}${esc(t)}</span>`;
+
+function item(m){
+  if(editing===m.id)return `<div class="mem"><div><form class="edit" data-editform="${m.id}"><input class="in" id="editin" value="${esc(m.text)}" aria-label="Edit memory"><div class="row"><button type="button" class="lnk" style="color:var(--t2)" id="ecancel">Cancel</button><button class="lnk">Save</button></div></form></div></div>`;
+  return `<div class="mem" data-mem="${m.id}"><div><div class="mr">${m.av?`<img class="av" src="${AV[m.av]}" alt="">`:''}<div class="gr"><span class="tx">${esc(m.text)}</span>${m.use?`<span class="src use">${ic(m.use[0])}${esc(m.use[1])}</span>`:''}<span class="src">${esc(m.src)}</span></div><button class="ib" data-edit="${m.id}" aria-label="Edit “${esc(m.text)}”">${ic('pencil-simple')}</button><button class="ib" data-forget="${m.id}" aria-label="Forget “${esc(m.text)}”">${ic('x')}</button></div></div></div>`;
+}
+function render(anim){
+  $('#pill').innerHTML=!on?pill('Paused','','pause'):mem.length?pill('Learning','green','brain'):'';
+  let h='';
+  if(confirm){
+    h=`<div class="sec note enter"><span class="tile red">${ic('trash')}</span><div class="nt"><b>Forget all ${mem.length} things?</b><span class="s">It starts from zero, and this can’t be undone. Orders and bookings it already made stay as they are.</span></div></div>`;
+  }else if(!mem.length&&!adding){
+    h=`<div class="empty enter"><span class="tl purple">${ic('brain')}</span><span class="t">Nothing remembered yet</span><span class="s">${on?'It picks things up from your chats, or you can add something yourself.':'Learning is paused. Add something yourself, or turn learning back on.'}</span></div>`;
+  }else{
+    const n=TABS.map(([k])=>mem.filter(m=>m.tab===k).length);
+    h+=`<div class="sec rw"><span class="tl purple">${ic('brain')}</span><div class="gr"><span class="t num">${mem.length} things</span><span class="s">${on?'Learns from your chats':'Not learning from new chats'}</span></div><button class="swt" id="on" role="switch" aria-checked="${on}" aria-label="Learn from new chats"></button></div>`;
+    if(!on)h+=`<div class="sec note"><span class="tile">${ic('pause')}</span><div class="nt"><b>Learning is paused</b><span class="s">It won’t pick up anything new. What’s below is still used until you forget it.</span></div></div>`;
+    if(sugg){const r=mem.find(m=>m.id===sugg.replaces);h+=`<div class="sec"><div class="sugg enter"><span class="s">${ic('sparkle')}Remember this?</span><span class="q">${esc(sugg.text)}</span>${r?`<span class="s">${ic('arrows-left-right')}Replaces “${esc(r.text)}”</span>`:''}<div class="acts"><button class="btn primary" id="keep">Remember</button><button class="btn ghost" id="nope">Don’t</button></div></div></div>`;}
+    const list=mem.filter(m=>m.tab===tab);
+    h+=`<div class="sec"><div class="seg tabs" role="radiogroup" aria-label="Group">${TABS.map(([k,t],i)=>`<button role="radio" data-tab="${k}" aria-checked="${tab===k}">${t}<span class="n num">${n[i]}</span></button>`).join('')}</div>`;
+    if(adding)h+=`<form class="addr" id="addform"><input class="in" id="addin" placeholder="Something it should know" aria-label="Add to ${esc(TABS.find(t=>t[0]===tab)[1])}"><button class="btn primary" style="flex:none;height:40px" id="addgo" disabled>Add</button></form>`;
+    h+=list.length?`<div class="mems">${list.map(item).join('')}</div>`:`<div class="empty" style="padding:20px 12px"><span class="s">Nothing here yet.</span></div>`;
+    h+=`</div><div class="sec note"><span class="tile">${ic('info')}</span><div class="nt"><b>Forgetting is for the future</b><span class="s">It stops using what you forget. Orders and bookings it already made stay as they are.</span></div></div>`;
+  }
+  $('#panel').innerHTML=h;
+  if(anim)$('#panel').querySelectorAll(':scope>.sec,:scope>.empty').forEach((el,i)=>{el.classList.add('enter');el.style.animationDelay=i*30+'ms';});
+  footer();
+}
+function footer(){
+  $('#ft').innerHTML=confirm?`<button class="btn secondary" id="cno">Cancel</button><button class="btn danger" id="cyes">Forget all ${mem.length}</button>`
+    :adding?`<button class="btn secondary" id="addx">Cancel</button>`
+    :`<button class="btn secondary" id="add">${ic('plus')}Add something</button>${mem.length?`<button class="btn ghost" id="all">Forget everything</button>`:''}`;
+}
+/* undo toast: pauses on hover and while the tab is hidden */
+function toast(msg){
+  clearTimeout(tTimer);$('#tmsg').textContent=msg;$('#toast').classList.add('on');tLeft=5000;run();
+}
+function run(){tStart=Date.now();clearTimeout(tTimer);tTimer=setTimeout(hide,tLeft);}
+function pause(){if(!$('#toast').classList.contains('on'))return;clearTimeout(tTimer);tLeft-=Date.now()-tStart;}
+function hide(){$('#toast').classList.remove('on');last=null;}
+$('#toast').addEventListener('mouseenter',pause);$('#toast').addEventListener('mouseleave',()=>{if($('#toast').classList.contains('on'))run();});
+document.addEventListener('visibilitychange',()=>document.hidden?pause():$('#toast').classList.contains('on')&&run());
+$('#tundo').addEventListener('click',()=>{
+  if(!last)return;
+  if(last.all){mem=last.all;}else mem.splice(last.idx,0,last.m);
+  say(last.all?'Everything is back.':`Remembered “${last.m.text}” again.`);hide();render();
+});
+
+function forget(id){
+  const idx=mem.findIndex(m=>m.id===id),m=mem[idx],el=document.querySelector(`[data-mem="${id}"]`);
+  last={m,idx};el.classList.add('out');
+  setTimeout(()=>{mem=mem.filter(x=>x!==m);if(sugg&&sugg.replaces===id)sugg.replaces=null;render();toast(`Forgot “${m.text.length>28?m.text.slice(0,27)+'…':m.text}”`);say(`Forgot “${m.text}”.`);},220);
+}
+function setKind(k){
+  mem=k==='empty'?[]:SAMPLE();on=k!=='paused';sugg=k==='suggest'?{...SUGGEST}:null;tab='you';editing=null;adding=false;confirm=false;hide();
+  document.querySelectorAll('#kinds [data-kind]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.kind===k));
+  render(true);say('');
+}
+$('#kinds').addEventListener('click',e=>{const b=e.target.closest('[data-kind]');if(b)setKind(b.dataset.kind);});
+$('#card').addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+  if(d.tab){tab=d.tab;editing=null;render();$(`[data-tab="${tab}"]`).focus();return;}
+  if(d.forget)return forget(+d.forget);
+  if(d.edit){editing=+d.edit;render();const i=$('#editin');i.focus();i.setSelectionRange(i.value.length,i.value.length);return;}
+  switch(t.id){
+    case 'on':on=!on;render();$('#on').focus();say(on?'Learning from new chats again.':'Paused. It won’t pick up anything new.');break;
+    case 'ecancel':{const id=editing;editing=null;render();$(`[data-edit="${id}"]`)?.focus();break;}
+    case 'keep':{const r=mem.find(m=>m.id===sugg.replaces);if(r){r.text=sugg.text;r.src=sugg.src;}else mem.unshift({id:nextId++,tab:'you',text:sugg.text,src:sugg.src});say(`Remembered: ${sugg.text}.`);sugg=null;tab='you';render();break;}
+    case 'nope':say('Okay, it won’t remember that.');sugg=null;render();break;
+    case 'add':adding=true;confirm=false;render();$('#addin').focus();break;
+    case 'addx':adding=false;render();$('#add').focus();break;
+    case 'all':confirm=true;adding=false;render();$('#cno').focus();break;
+    case 'cno':confirm=false;render();$('#all').focus();break;
+    case 'cyes':last={all:mem};const n=mem.length;mem=[];sugg=null;confirm=false;render();toast(`Forgot all ${n} things`);say(`Forgot all ${n} things.`);break;
+  }
+});
+$('#card').addEventListener('submit',e=>{
+  e.preventDefault();
+  if(e.target.id==='addform'){const v=$('#addin').value.trim();if(!v)return;mem.push({id:nextId++,tab,text:v,src:'You added this'});adding=false;render();say(`Added: ${v}.`);$('#add').focus();return;}
+  if(e.target.dataset.editform){const id=+e.target.dataset.editform,v=$('#editin').value.trim();const m=mem.find(x=>x.id===id);if(v&&m){m.text=v;m.src='You edited this';}editing=null;render();say(v?'Saved.':'Nothing changed.');$(`[data-edit="${id}"]`)?.focus();}
+});
+$('#card').addEventListener('input',e=>{if(e.target.id==='addin')$('#addgo').disabled=!e.target.value.trim();});
+addEventListener('keydown',e=>{
+  if(e.key!=='Escape')return;
+  if(editing!==null){e.preventDefault();const id=editing;editing=null;render();$(`[data-edit="${id}"]`)?.focus();}
+  else if(adding){e.preventDefault();adding=false;render();$('#add').focus();}
+  else if(confirm){e.preventDefault();confirm=false;render();$('#all').focus();}
+  else if($('#toast').classList.contains('on')){hide();}
+});
+setKind('sample');
+
+}
+</script>
+</body>
+</html>
