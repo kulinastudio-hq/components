@@ -1,0 +1,21 @@
+name: Component request
+description: Suggest a component the library should have
+labels: [component request]
+body:
+  - type: textarea
+    id: moment
+    attributes:
+      label: What do you need to do?
+      description: Describe the moment in your product, not just the widget. For example, "I need to let people undo a bulk delete".
+    validations:
+      required: true
+  - type: textarea
+    id: states
+    attributes:
+      label: States and edge cases
+      description: What can go wrong or vary? Loading, empty, errors, long names, many items…
+  - type: input
+    id: examples
+    attributes:
+      label: Products that do this well
+      placeholder: Linear, Stripe, Rainbow wallet
