@@ -73,3 +73,9 @@ Use the variables, never raw hex, outside the `:root` block (`.u*` root class in
 2. An entry in `C` and a thumbnail in `M` in `index.html`, with its internal `cat`, and its id added to every moment it fits in `NEED` (the "I need to…" filter on the components page; at least one, most fit two or three). Add a new moment only when a component fits none of them.
 3. A `LOG` entry at the top of the changelog for visitor-facing changes. Internal work (tooling, refactors, audits like this one) stays out of the public changelog.
 4. `python3 tools/check-ui.py` prints `ok`.
+
+## Site themes
+
+- The site (not the components) follows a theme picked from the top bar: Light, Dark and seven pastels, the same set as upni.design. The choice is stored as `cmp:skin`.
+- Component previews always stay on the dark ramp: anything that shows a component (card previews `.pv`, the workbench stage) carries the `dark` class, which resets every token to the component values.
+- Site styles use the tokens and roles only (`--bg`, `--ink`, `--muted`, `--faint`, `--card`, `--panel`, `--fill`, `--line`, `--btn` and the ramp), never raw colours, so every theme keeps working. Body text stays at 4.5:1 or more in every theme; check new colours in Light and one pastel before shipping.

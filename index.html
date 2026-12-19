@@ -4,29 +4,58 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#08090A">
+<meta name="theme-color" content="#111111">
+<script>{let s="dark";try{s=localStorage.getItem("cmp:skin")||"dark"}catch{}const r=document.documentElement;r.dataset.skin=s;if(s!=="dark"&&s!=="light")r.dataset.tone="pastel"}</script>
 <title>Components</title>
 <meta name="claude:search" content="A component library site for plain HTML and React interface components. Browse large cards with looping previews, open a component on a workbench to try it live, switch its accent colour and preview width, read the HTML or React source and copy it. Similar to Bencho, shadcn/ui and Origin UI.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;
-/* the same ramp the components use */
+:root{--hair:1px;--z-top:50;--z-modal:100;--z-toast:120;--z-tip:130;
+--accent:#fff;--on-accent:#111;
+--out:cubic-bezier(.23,1,.32,1);--io:cubic-bezier(.77,0,.175,1);
+--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+/* component ramp: previews and the workbench stage (.dark) always use it, whatever the site theme */
+:root,.dark{color-scheme:dark;
 --page:#08090A;--canvas:#0D0E10;--surface:#161719;--raised:#212326;--hover:#2A2C30;--active:#33363A;
 --ring:rgb(255 255 255/.09);--ring2:rgb(255 255 255/.16);
 --t1:#F4F5F7;--t2:#94979C;--t3:#85888D;--t4:#5E6065;--strong:#C4C6CA;
 --amber:#D89F3C;--amberbg:#302413;--red:#F4858A;--redbg:#3B1C1D;--green:#44C77E;--greenbg:#152C1E;--blue:#83ABF3;--purple:#B896F3;
-/* site roles, named for what they do */
 --bg:var(--page);--ink:var(--t1);--muted:var(--t2);--faint:var(--t3);
 --card:var(--canvas);--card-h:#111214;--panel:var(--surface);
 --fill:var(--surface);--fill-h:var(--raised);
 --line:rgb(255 255 255/.07);--line-2:rgb(255 255 255/.1);
---hair:1px;--z-top:50;--z-modal:100;--z-toast:120;--z-tip:130;
---btn:#F2F3F5;--btn-h:#E2E4E7;--on-btn:#111213;
---accent:#fff;--on-accent:#111;
---out:cubic-bezier(.23,1,.32,1);--io:cubic-bezier(.77,0,.175,1);
---mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+--btn:#F2F3F5;--btn-h:#E2E4E7;--on-btn:#111213;--sel:rgb(255 255 255/.2)}
+/* site themes, the same set as upni.design: Light, Dark and seven pastels */
+:root[data-skin=dark]{
+--page:#111111;--canvas:#181818;--surface:#1C1C1C;--raised:#262626;--hover:#2E2E2E;--active:#363636;
+--t1:#FFFFFF;--t2:#B0B0B0;--t3:#A0A0A0;--t4:#6B6B6B;--strong:#D4D4D4;
+--card-h:#1D1D1D;--line:rgb(255 255 255/.07);--line-2:rgb(255 255 255/.12)}
+:root[data-skin=light],:root[data-tone=pastel]{color-scheme:light;
+--page:#FFFFFF;--canvas:#F4F4F4;--surface:#FFFFFF;--raised:#EBEBEB;--hover:#E2E2E2;--active:#D8D8D8;
+--ring:rgb(0 0 0/.07);--ring2:rgb(0 0 0/.14);
+--t1:#171717;--t2:#5C5C5C;--t3:#666666;--t4:#A3A3A3;--strong:#262626;
+--amber:#8A5300;--amberbg:#FDF0D8;--red:#B42335;--redbg:#FDE8EB;--green:#13723F;--greenbg:#E1F4E8;--blue:#1D5BB8;--purple:#6A3FC0;
+--card-h:#EFEFEF;--fill:#F2F2F2;--fill-h:#E8E8E8;
+--line:rgb(0 0 0/.08);--line-2:rgb(0 0 0/.12);
+--btn:#171717;--btn-h:#000000;--on-btn:#FFFFFF;--sel:rgb(0 0 0/.12)}
+:root[data-tone=pastel]{
+--page:color-mix(in oklab,var(--x3) 66%,var(--sw));--canvas:color-mix(in oklab,#fff 42%,var(--page));--surface:color-mix(in oklab,#fff 72%,var(--page));
+--raised:color-mix(in oklab,var(--page) 84%,var(--a));--hover:color-mix(in oklab,var(--page) 78%,var(--a));--active:color-mix(in oklab,var(--page) 70%,var(--a));
+--ring:color-mix(in oklab,var(--a) 14%,transparent);--ring2:color-mix(in oklab,var(--a) 26%,transparent);
+--t1:color-mix(in oklab,#171717 86%,var(--a));--t2:color-mix(in oklab,var(--a) 50%,#333);--t3:color-mix(in oklab,var(--a) 44%,#555);--t4:color-mix(in oklab,var(--a) 34%,var(--page));--strong:var(--t1);
+--card-h:color-mix(in oklab,#fff 52%,var(--page));--fill:color-mix(in oklab,#fff 46%,var(--page));--fill-h:color-mix(in oklab,#fff 66%,var(--page));
+--line:color-mix(in oklab,var(--a) 13%,transparent);--line-2:color-mix(in oklab,var(--a) 20%,transparent);
+--btn:var(--a);--btn-h:color-mix(in oklab,var(--a) 84%,#000);--on-btn:#FFFFFF;--sel:color-mix(in oklab,var(--a) 22%,transparent)}
+:root[data-skin=sky]{--x3:#eaf5ff;--sw:#a8d8ff;--a:#0b5c99}
+:root[data-skin=lilac]{--x3:#f3f0ff;--sw:#cfc2ff;--a:#5b48b0}
+:root[data-skin=rose]{--x3:#fff0f5;--sw:#ffc2d9;--a:#a8285e}
+:root[data-skin=peach]{--x3:#fff3ea;--sw:#ffcfae;--a:#9a4a12}
+:root[data-skin=butter]{--x3:#fffae0;--sw:#ffe590;--a:#7a5a00}
+:root[data-skin=mint]{--x3:#edfbf3;--sw:#b5ecd0;--a:#1d6e4a}
+:root[data-skin=aqua]{--x3:#ebfafa;--sw:#aeeaea;--a:#0e6767}
+body{transition:background-color .3s ease,color .3s ease}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{scroll-padding-top:88px;-webkit-text-size-adjust:100%}
@@ -36,7 +65,7 @@ button,input{font:inherit;color:inherit;letter-spacing:inherit}
 button{-webkit-tap-highlight-color:transparent}
 h1,h2,h3{margin:0;font-weight:500;text-wrap:balance}
 p{text-wrap:pretty}
-::selection{background:rgb(255 255 255/.2);color:var(--ink)}
+::selection{background:var(--sel);color:var(--ink)}
 b,strong{font-weight:500}
 .num{font-variant-numeric:tabular-nums}
 :focus-visible{outline:2px solid color-mix(in oklab,var(--ink) 70%,transparent);outline-offset:2px}
@@ -70,13 +99,34 @@ svg.i{width:16px;height:16px;fill:currentColor;flex:none;display:block}
 .lnk{height:40px;padding:0 14px;border-radius:999px;display:inline-flex;align-items:center;font-size:14px;font-weight:500;color:var(--muted);transition:background-color .15s ease,color .15s ease}
 .lnk[aria-current]{color:var(--ink);background:var(--fill)}@media (hover:hover) and (pointer:fine){.lnk:hover{color:var(--ink);background:var(--fill)}}
 .lnk{white-space:nowrap}
+.top{position:sticky}
+.thb{width:40px;height:40px;margin-left:4px;border:0;border-radius:999px;display:grid;place-items:center;background:none;color:var(--muted);cursor:pointer;transition:background-color .15s ease,color .15s ease,scale .1s var(--out)}
+.thb svg{width:18px;height:18px}
+.thb:active{scale:.94}
+.thb[aria-expanded=true]{background:var(--fill);color:var(--ink)}
+@media (hover:hover) and (pointer:fine){.thb:hover{background:var(--fill);color:var(--ink)}}
+.thp{position:absolute;top:58px;right:max(16px,calc((100vw - 1240px)/2 + 20px));z-index:var(--z-modal);padding:10px 10px 8px;border-radius:18px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--ring),0 16px 40px -12px rgb(0 0 0/.35);opacity:0;translate:0 -4px;scale:.97;transform-origin:top right;transition:opacity .14s ease,translate .14s var(--out),scale .14s var(--out)}
+.thp[data-on]{opacity:1;translate:0 0;scale:1;transition-duration:.22s}
+.thsw{display:flex;align-items:center;flex-wrap:wrap;max-width:calc(100vw - 52px)}
+.thsw .ts{position:relative;width:40px;height:40px;border:0;border-radius:12px;background:none;display:grid;place-items:center;cursor:pointer}
+.thsw .ts i{width:20px;height:20px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px rgb(0 0 0/.12);transition:scale .2s var(--out),box-shadow .2s var(--out)}
+:root[data-skin=dark] .thsw .ts i{box-shadow:inset 0 0 0 1px rgb(255 255 255/.16)}
+.thsw .ts[aria-checked=true] i{box-shadow:0 0 0 2px var(--panel),0 0 0 3.5px var(--ink)}
+.thsw .ts:active i{scale:.9}
+@media (hover:hover) and (pointer:fine){.thsw .ts:hover i{scale:1.08}}
+.thsw .ts:focus-visible{outline:2px solid color-mix(in oklab,var(--ink) 70%,transparent);outline-offset:-2px}
+.thsw .sep{width:1px;height:20px;margin:0 4px;background:var(--line-2)}
+.thn{padding:4px 10px 2px;font-size:12px;color:var(--faint)}
+@media (max-width:480px){.thsw .ts{width:36px;height:36px}.thp{right:12px}}
+@media (max-width:720px){.thb{margin-left:0}}
 @media (max-width:480px){.nav{gap:0}.lnk{padding:0 10px}#usageLnk{display:none}}
 @media (max-width:720px){.top{grid-template-columns:auto 1fr auto;padding:0 12px 0 16px}.find{width:40px;padding:0;justify-content:center;justify-self:end}.find span,.find .kbd{display:none}.logo b{display:none}}
 </style>
 <header class="top" id="top">
   <a class="logo" href="#" aria-label="Components home"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><b>Components</b></a>
   <button class="find" id="findBtn" aria-label="Search components"><svg class="i" viewBox="0 0 256 256" aria-hidden="true"><path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"/></svg><span>Search components</span><kbd class="kbd">⌘K</kbd></button>
-  <nav class="nav"><a class="lnk" href="#components" id="allLnk">Components</a><a class="lnk" href="#usage" id="usageLnk">How to use</a><a class="lnk" href="#changelog" id="logLnk">Changelog</a></nav>
+  <nav class="nav"><a class="lnk" href="#components" id="allLnk">Components</a><a class="lnk" href="#usage" id="usageLnk">How to use</a><a class="lnk" href="#changelog" id="logLnk">Changelog</a><button class="thb" id="thBtn" aria-label="Theme" aria-haspopup="true" aria-expanded="false" aria-controls="thPop" data-tip="Theme"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 4.5a5.5 5.5 0 0 1 0 11z" fill="currentColor"/></svg></button></nav>
+  <div class="thp" id="thPop" role="dialog" aria-label="Theme" hidden><div class="thsw" id="thSw" role="radiogroup" aria-label="Theme"></div><div class="thn" id="thName" aria-hidden="true"></div></div>
 </header>
 <main id="view" tabindex="-1"></main>
 
@@ -84,12 +134,7 @@ svg.i{width:16px;height:16px;fill:currentColor;flex:none;display:block}
 .wrap{max-width:1240px;margin:0 auto;padding:0 24px}
 @media (max-width:640px){.wrap{padding:0 16px}}
 /* hero */
-.hero{position:relative;isolation:isolate;display:grid;justify-items:center;gap:20px;padding:104px 0 72px;text-align:center}
-/* hero light: a slow shader field behind the headline, tinted by the accent */
-.glow{position:absolute;z-index:-1;top:-64px;bottom:-40px;left:50%;width:100vw;translate:-50% 0;pointer-events:none;-webkit-mask-image:radial-gradient(ellipse 58% 50% at 50% 46%,#000 20%,transparent 100%);mask-image:radial-gradient(ellipse 58% 50% at 50% 46%,#000 20%,transparent 100%);opacity:0;transition:opacity 1.2s ease}
-.glow[data-on]{opacity:1}
-.glow canvas{display:block;width:100%;height:100%}
-.glow.css{background:radial-gradient(40% 50% at 35% 40%,color-mix(in oklab,var(--accent) 14%,transparent),transparent),radial-gradient(40% 50% at 65% 50%,color-mix(in oklab,var(--accent) 9%,transparent),transparent);transition:opacity 1.2s ease,background .6s ease}
+.hero{display:grid;justify-items:center;gap:20px;padding:104px 0 72px;text-align:center}
 .hero h1{max-width:20ch;font-size:clamp(40px,5.6vw,68px);line-height:1.04;letter-spacing:-.035em;text-wrap:balance;margin:0}
 .hero .side{display:grid;justify-items:center}
 .hero p{margin:0;max-width:46ch;font-size:18px;line-height:1.55;color:var(--muted);text-wrap:balance}
@@ -121,7 +166,7 @@ svg.i{width:16px;height:16px;fill:currentColor;flex:none;display:block}
 @media (max-width:760px){.grid{grid-template-columns:1fr}}
 .card{position:relative;display:block;height:400px;border-radius:28px;background:var(--card);box-shadow:inset 0 0 0 1px var(--ring);overflow:hidden;isolation:isolate;transition:background-color .25s ease,box-shadow .25s ease}
 @media (hover:hover) and (pointer:fine){.card:hover{background:var(--card-h);box-shadow:inset 0 0 0 1px var(--ring2)}}
-.card .pv{position:absolute;inset:0 0 72px;display:grid;place-items:center}
+.card .pv{position:absolute;inset:6px 6px 72px;display:grid;place-items:center;border-radius:22px;background:var(--canvas);overflow:hidden}
 .card .pv>.m{scale:1.3;transition:scale .3s var(--out)}
 @media (hover:hover){.card:hover .pv>.m{scale:1.34}}
 .card .lab{position:absolute;left:24px;right:24px;bottom:20px;display:flex;align-items:flex-end;gap:12px}
@@ -131,7 +176,8 @@ svg.i{width:16px;height:16px;fill:currentColor;flex:none;display:block}
 .card .go{width:36px;height:36px;border-radius:50%;background:var(--raised);display:grid;place-items:center;box-shadow:inset 0 0 0 1px var(--ring);opacity:0;translate:-4px 0;transition:opacity .2s ease,translate .25s var(--out)}
 .card:focus-visible .go{opacity:1;translate:0 0}@media (hover:hover) and (pointer:fine){.card:hover .go{opacity:1;translate:0 0}}
 @media (hover:none){.card .go{opacity:1;translate:0 0}}
-@media (max-width:640px){.card{height:340px;border-radius:24px}.card .pv>.m{scale:1.12}.card .lab{left:20px;right:20px}}
+.dark .pv,.pv.dark{color:var(--t1)}
+@media (max-width:640px){.card{height:340px;border-radius:24px}.card .pv{border-radius:18px}.card .pv>.m{scale:1.12}.card .lab{left:20px;right:20px}}
 </style>
 
 <style>
@@ -1293,7 +1339,9 @@ const RX={
  'notification-inbox':[['NotificationInbox.tsx','tsx'],['notification-inbox.css','css'],['Example.tsx','tsx']]
 };
 C.forEach(c=>{c.react??=RX[c.id];});
-const TH=[['Mono','#ffffff'],['Lilac','#cbbcff'],['Sky','#a9d6ff'],['Mint','#a6ecd2'],['Butter','#f9e49a'],['Peach','#ffc6a8'],['Rose','#ffb9d2']];
+const TH=[['Mono','#ffffff'],['Lilac','#cbbcff'],['Sky','#a9d6ff'],['Mint','#a6ecd2'],['Butter','#f9e49a'],['Peach','#ffc6a8'],['Rose','#ffb9d2'],['Aqua','#aeeaea']];
+/* site themes, as on upni.design; a pastel also sets the components' accent */
+const SKINS=[['light','Light','#ffffff','#ffffff'],['dark','Dark','#111111','#ffffff'],['sky','Sky','#a8d8ff','#a9d6ff'],['lilac','Lilac','#cfc2ff','#cbbcff'],['rose','Rose','#ffc2d9','#ffb9d2'],['peach','Peach','#ffcfae','#ffc6a8'],['butter','Butter','#ffe590','#f9e49a'],['mint','Mint','#b5ecd0','#a6ecd2'],['aqua','Aqua','#aeeaea','#aeeaea']];
 const ON='#111111';
 const TOK=[['--page','#08090A','Page'],['--canvas','#0D0E10','Shell'],['--surface','#161719','Panel'],['--raised','#212326','Raised'],['--active','#33363A','Active'],['--line','rgb(255 255 255/.1)','Border'],['--t1','#F4F5F7','Text'],['--t2','#94979C','Muted text'],['--accent','#ffffff','Accent'],['--green','#44C77E','Success'],['--red','#F4858A','Danger']];
 const byId=Object.fromEntries(C.map(c=>[c.id,c]));
@@ -1329,7 +1377,6 @@ let io;
 function home(){
   return `<div class="wrap">
 <section class="hero">
-  <div class="glow" id="glow" aria-hidden="true"></div>
   <h1>Product components with the hard parts done</h1>
   <div class="side">
     <p>Filter bars, date pickers, wallet flows, banking cards and more, with undo, keyboard paths and honest errors already built in.</p>
@@ -1337,7 +1384,7 @@ function home(){
     <ul class="facts"><li>HTML and React</li><li>No dependencies</li><li>Free to use</li></ul>
   </div>
 </section>
-<div class="gh" id="all"><h2>A few to start with</h2>${swatches('Accent')}</div>
+<div class="gh" id="all"><h2>A few to start with</h2></div>
 ${grid(FEAT.map(id=>byId[id]).filter(Boolean))}
 <div class="more"><a class="btn lt" href="#components">See all ${C.length} components</a></div>
 ${faq()}
@@ -1347,7 +1394,7 @@ const QA=[
  ['Is it free?','Yes. Every component is released under the MIT License, so you can use it in personal and commercial projects. There is no account and nothing to pay.'],
  ['Do I need to install anything?','No. The HTML version is one file you can open in a browser. The React version is one component and one CSS file. It needs React 18 or newer and nothing else.'],
  ['Should I pick HTML or React?','Pick HTML if you are not on React, or you want to read how a component works: markup, styles and script sit in one file. Pick React if your app is built in React. You get a typed component, its CSS and an example that shows how to render it.'],
- ['Can I change the colours?','Yes. One variable, <code class="c">--accent</code>, drives buttons, selections and progress. Pick an accent on this site and it is already set in the code you copy. The greys are variables too, listed at the top of each file.'],
+ ['Can I change the colours?','Yes. One variable, <code class="c">--accent</code>, drives buttons, selections and progress. Pick a pastel theme from the top bar, or an accent on any component page, and it is already set in the code you copy. The greys are variables too, listed at the top of each file.'],
  ['Will the styles clash with Tailwind or my own CSS?','Not in React: every rule is scoped to the component. The HTML file is written as a standalone page, so put its styles under a class of your own when you move it into a project.'],
  ['Do they work on phones and with a keyboard?','Yes. Every component has visible focus rings, keyboard paths and Escape to close. Inputs are 16px so iOS doesn’t zoom, and motion is off for people who turn it off.'],
  ['Is the data real?','No. Each component ships with sample data so you can judge it working, and nothing is sent anywhere. Swap in your own names, numbers and photos. Token and network icons come from web3icons.']
@@ -1385,7 +1432,7 @@ function all(){
 <p>Finish the sentence to see only what fits. ${C.length} components, each in HTML and React.</p>
 <div class="npop" id="needPop"><div class="hd" aria-hidden="true"><span>I need to…</span></div><div class="nlist" id="needList" role="listbox" aria-label="I need to" tabindex="-1">${needOpts()}</div></div>
 </section>
-<div class="gh"><div class="nhint" id="needHead">${needHead()}${need==='all'?'':`<button class="clr" data-clear>${ic('x')}Show all</button>`}</div>${swatches('Accent')}</div>
+<div class="gh"><div class="nhint" id="needHead">${needHead()}${need==='all'?'':`<button class="clr" data-clear>${ic('x')}Show all</button>`}</div></div>
 <div id="needGrid">${grid(needList(need))}</div>
 </div>
 <div class="nscrim" id="needScrim"></div>`;
@@ -1521,8 +1568,11 @@ function usage(){
 /* ---------- changelog: add one entry at the top for every component or major site change ---------- */
 /* kind: 'new' (components added), 'gone' (components removed), 'site' (a change to the website itself) */
 const LOG=[
- {date:'2026-12-19',kinds:['site'],title:'A quieter home page and a new footer',
-  body:'A slow light now moves behind the home page headline and takes the colour of the accent you pick. The footer lists what the site is built with and how the components are licensed.',
+ {date:'2026-12-19',kinds:['site'],title:'Themes for the site',
+  body:'A theme button in the top bar switches the whole site between Light, Dark and seven pastels. The components themselves stay dark, so you always judge them as they ship.',
+  points:['A pastel theme also sets the components’ accent to match; every component page still has its own accent picker for the code you copy.','Your choice is remembered on this device.']},
+ {date:'2026-12-19',kinds:['site'],title:'A new footer and a license',
+  body:'The footer lists what the site is built with and how the components are licensed.',
   points:['Components are released under the MIT License.']},
  {date:'2026-12-19',kinds:['site'],title:'A centred home page',
   body:'The home page opens with a centred headline and a single, plainer Browse components button.'},
@@ -1577,46 +1627,6 @@ ${days.length?`<ol class="cld">${days.map(d=>`<li class="day"><div class="dd"><t
 document.addEventListener('click',e=>{const b=e.target.closest('[data-lf]');if(!b||b.dataset.lf===lf)return;lf=b.dataset.lf;const y=scrollY;$('#view').innerHTML=changelog()+footer();scrollTo({top:y});requestAnimationFrame(()=>{knobs();$('[data-lf][aria-checked=true]')?.focus({preventScroll:true});});});
 
 
-/* ---------- hero light: WebGL field, accent-tinted, follows the pointer a little ---------- */
-const Glow=(()=>{let gl,cv,prog,u={},raf=0,host=null,t0=0,last=0,col=[1,1,1],to=[1,1,1],mx=.5,my=.4,tx=.5,ty=.4,vis=true,io=null;
-  const FS=`precision mediump float;uniform vec2 r;uniform float t;uniform vec3 c;uniform vec2 m;
-float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*n(p);p*=2.02;a*=.5;}return v;}
-void main(){vec2 uv=gl_FragCoord.xy/r;vec2 p=uv*vec2(r.x/r.y,1.)*1.6;float s=t*.035;
-vec2 q=vec2(fbm(p+vec2(0.,s)),fbm(p+vec2(5.2,1.3)-s));float f=fbm(p+2.2*q+vec2(1.7,9.2)+s*.6);
-vec2 d=uv-m;float pm=exp(-dot(d*vec2(r.x/r.y,1.),d*vec2(r.x/r.y,1.))*3.5);
-float band=smoothstep(.3,.95,f)+pm*.45;
-float a=clamp(band*.24+q.x*.05,0.,.34);
-float g=(h(gl_FragCoord.xy+fract(t))-.5)*.02;
-float l=dot(c,vec3(.299,.587,.114));vec3 k=clamp(mix(vec3(l),c,2.2),0.,1.);
-gl_FragColor=vec4(k*(a+g),a+g);}`;
-  const VS='attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
-  const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
-  function mk(){cv=document.createElement('canvas');gl=cv.getContext('webgl',{antialias:false,alpha:true,premultipliedAlpha:true,powerPreference:'low-power'});if(!gl)return false;
-    const sh=(ty,src)=>{const s=gl.createShader(ty);gl.shaderSource(s,src);gl.compileShader(s);return gl.getShaderParameter(s,gl.COMPILE_STATUS)?s:null;};
-    const v=sh(gl.VERTEX_SHADER,VS),f=sh(gl.FRAGMENT_SHADER,FS);if(!v||!f)return false;
-    prog=gl.createProgram();gl.attachShader(prog,v);gl.attachShader(prog,f);gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))return false;gl.useProgram(prog);
-    const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
-    const a=gl.getAttribLocation(prog,'a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
-    for(const k of ['r','t','c','m'])u[k]=gl.getUniformLocation(prog,k);
-    cv.addEventListener('webglcontextlost',e=>{e.preventDefault();stop();});return true;}
-  function size(){if(!cv||!host)return;const s=.5,w=Math.max(1,Math.round(host.clientWidth*s)),h=Math.max(1,Math.round(host.clientHeight*s));if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;gl.viewport(0,0,w,h);}}
-  const still=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
-  function frame(now){raf=requestAnimationFrame(frame);if(now-last<33)return;last=now;
-    for(let i=0;i<3;i++)col[i]+=(to[i]-col[i])*.08;mx+=(tx-mx)*.04;my+=(ty-my)*.04;
-    gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.uniform2f(u.r,cv.width,cv.height);gl.uniform1f(u.t,(now-t0)/1000);gl.uniform3f(u.c,...col);gl.uniform2f(u.m,mx,1-my);gl.drawArrays(gl.TRIANGLES,0,3);}
-  function play(){cancelAnimationFrame(raf);if(!gl||!vis||document.hidden)return;if(still()){col=to.slice();frame(performance.now()+1e4);cancelAnimationFrame(raf);return;}raf=requestAnimationFrame(frame);}
-  function stop(){cancelAnimationFrame(raf);raf=0;}
-  function mount(el){host=el;if(!host)return stop();to=hex(theme);col=to.slice();
-    if(!gl&&!mk()){host.classList.add('css');host.setAttribute('data-on','');return;}
-    host.append(cv);size();t0=performance.now()-2e4;io?.disconnect();io=new IntersectionObserver(([e])=>{vis=e.isIntersecting;vis?play():stop();});io.observe(host);
-    requestAnimationFrame(()=>host.setAttribute('data-on',''));play();}
-  addEventListener('resize',()=>{size();});
-  addEventListener('pointermove',e=>{if(!host||e.pointerType==='touch')return;const r=host.getBoundingClientRect();tx=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width));ty=Math.min(1,Math.max(0,(e.clientY-r.top)/r.height));},{passive:true});
-  document.addEventListener('visibilitychange',()=>document.hidden?stop():host&&play());
-  return {mount,stop,tint:h=>{to=hex(h);if(still()&&gl&&host)play();}};
-})();
 /* ---------- router ---------- */
 let cur=null,fromList=false,histNav=true;
 const POS={};try{Object.assign(POS,JSON.parse(sessionStorage.getItem('cmp:pos')||'{}'))}catch{}
@@ -1642,7 +1652,6 @@ function route(){
   document.title=c?`${c.name} · Components`:r==='usage'?'How to use · Components':r==='components'?'All components · Components':r==='changelog'?'Changelog · Components':'Components';
   if(c){rfile=0;pane(c);fillMeta(c);track('Open component',{component:c.id});}else io?.disconnect();
   if(isList(r))playCards();
-  r===''?Glow.mount($('#glow')):Glow.stop();
   requestAnimationFrame(knobs);
   // back/forward (or reload) to a list: return to where they were; a fresh click: start at the top
   const y=(histNav||prev==null)&&isList(r)?POS[r]||0:0;
@@ -1657,7 +1666,6 @@ addEventListener('hashchange',route);
 function setTheme(h){
   theme=h;store.set('theme',h);
   document.documentElement.style.setProperty('--accent',h);
-  Glow.tint(h);
   for(const b of document.querySelectorAll('[data-th]'))b.setAttribute('aria-checked',b.dataset.th===h);
   $('#ifr')?.contentWindow?.postMessage({libAccent:[h,ON]},'*');
   if(tab==='code'&&byId[cur])pane(byId[cur]);
@@ -1696,6 +1704,28 @@ addEventListener('resize',()=>{showW();knobs();});
 addEventListener('scroll',()=>$('#top').toggleAttribute('data-scrolled',scrollY>4),{passive:true});
 document.documentElement.style.setProperty('--accent',theme);
 
+
+/* ---------- site theme: a popover of swatches in the top bar ---------- */
+let skin=document.documentElement.dataset.skin||'dark';if(!SKINS.some(s=>s[0]===skin))skin='dark';
+const thBtn=$('#thBtn'),thPop=$('#thPop'),thSw=$('#thSw');
+thSw.innerHTML=SKINS.map(([id,n,c],i)=>(i===2?'<span class="sep" aria-hidden="true"></span>':'')+`<button class="ts" role="radio" data-skin="${id}" aria-label="${n}" aria-checked="${id===skin}" tabindex="${id===skin?0:-1}" style="--c:${c}"><i></i></button>`).join('');
+function setSkin(id,fromUser){const s=SKINS.find(x=>x[0]===id);if(!s)return;skin=id;const r=document.documentElement;r.dataset.skin=id;id==='dark'||id==='light'?delete r.dataset.tone:r.dataset.tone='pastel';
+  try{localStorage.setItem('cmp:skin',id)}catch{}
+  for(const b of thSw.querySelectorAll('[data-skin]')){const on=b.dataset.skin===id;b.setAttribute('aria-checked',on);b.tabIndex=on?0:-1;}
+  $('#thName').textContent=s[1];
+  requestAnimationFrame(()=>{$('meta[name=theme-color]').content=getComputedStyle(document.body).backgroundColor;});
+  if(fromUser)setTheme(s[3]);}
+function thOpen(){thPop.hidden=false;thBtn.setAttribute('aria-expanded','true');requestAnimationFrame(()=>{thPop.setAttribute('data-on','');thSw.querySelector('[aria-checked=true]')?.focus({preventScroll:true});});}
+function thClose(focus){if(thPop.hidden)return;thPop.removeAttribute('data-on');thBtn.setAttribute('aria-expanded','false');setTimeout(()=>{if(!thPop.hasAttribute('data-on'))thPop.hidden=true;},160);if(focus)thBtn.focus({preventScroll:true});}
+thBtn.addEventListener('click',e=>{e.stopPropagation();thPop.hidden?thOpen():thClose();});
+thSw.addEventListener('click',e=>{const b=e.target.closest('[data-skin]');if(b)setSkin(b.dataset.skin,true);});
+document.addEventListener('click',e=>{if(!thPop.hidden&&!thPop.contains(e.target)&&e.target!==thBtn)thClose();});
+thPop.addEventListener('keydown',e=>{const all=[...thSw.querySelectorAll('[data-skin]')],i=all.findIndex(b=>b.dataset.skin===skin);
+  if(['ArrowRight','ArrowLeft','ArrowDown','ArrowUp','Home','End'].includes(e.key)){e.preventDefault();const n=e.key==='Home'?0:e.key==='End'?all.length-1:(i+(/Right|Down/.test(e.key)?1:-1)+all.length)%all.length;all[n].focus();setSkin(all[n].dataset.skin,true);}
+  else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();thClose(true);}
+  else if(e.key==='Enter'){e.preventDefault();thClose(true);}
+  else if(e.key==='Tab')thClose();},true);
+setSkin(skin,false);
 /* ---------- toast ---------- */
 let tt;function toast(m){const el=$('#toast');el.innerHTML='<i></i>'+esc(m);el.setAttribute('data-show','');clearTimeout(tt);tt=setTimeout(()=>el.removeAttribute('data-show'),2400);}
 
