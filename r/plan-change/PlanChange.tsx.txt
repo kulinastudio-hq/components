@@ -1,0 +1,180 @@
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import './plan-change.css';
+
+/* ---------------------------------------------------------------------------
+   Plan change review
+   Review a plan change before it happens: what is charged today (proration
+   worked out), what is charged from the next bill, what you gain or lose,
+   and when it takes effect. Confirms the change and lets you take back a
+   scheduled one.
+
+   <PlanChange change="upgrade" … />
+   change: "upgrade" charges the difference now, "downgrade" waits for the
+   renewal date, "yearly" starts at the next bill. No dependencies besides React.
+--------------------------------------------------------------------------- */
+
+const I = {
+  sparkle: '<path d="M84.27,171.73l-55.09-20.3a7.92,7.92,0,0,1,0-14.86l55.09-20.3,20.3-55.09a7.92,7.92,0,0,1,14.86,0l20.3,55.09,55.09,20.3a7.92,7.92,0,0,1,0,14.86l-55.09,20.3-20.3,55.09a7.92,7.92,0,0,1-14.86,0Z"/><line x1="176" y1="16" x2="176" y2="64"/><line x1="200" y1="40" x2="152" y2="40"/>',
+  checkCircle: '<circle cx="128" cy="128" r="96"/><polyline points="88 136 112 160 168 104"/>',
+  check: '<polyline points="40 144 96 200 224 72"/>',
+  lightning: '<polygon points="160 16 144 96 208 120 96 240 112 160 48 136 160 16"/>',
+  receipt: '<line x1="80" y1="104" x2="176" y2="104"/><line x1="80" y1="136" x2="176" y2="136"/><path d="M32,208V56a8,8,0,0,1,8-8H216a8,8,0,0,1,8,8V208l-32-16-32,16-32-16L96,208,64,192Z"/>',
+  calendar: '<rect x="40" y="40" width="176" height="176" rx="8"/><line x1="176" y1="24" x2="176" y2="56"/><line x1="80" y1="24" x2="80" y2="56"/><line x1="40" y1="88" x2="216" y2="88"/>',
+  x: '<line x1="200" y1="56" x2="56" y2="200"/><line x1="200" y1="200" x2="56" y2="56"/>',
+  warning: '<path d="M142.41,40.22l87.46,151.87C236,202.79,228.08,216,215.46,216H40.54C27.92,216,20,202.79,26.13,192.09L113.59,40.22C119.89,29.26,136.11,29.26,142.41,40.22Z"/><line x1="128" y1="136" x2="128" y2="104"/><circle class="f" cx="128" cy="176" r="12"/>',
+  undo: '<polyline points="24 56 24 104 72 104"/><path d="M67.59,192A88,88,0,1,0,65.77,65.77L24,104"/>',
+  tag: '<path d="M42.34,138.34A8,8,0,0,1,40,132.69V40h92.69a8,8,0,0,1,5.65,2.34l99.32,99.32a8,8,0,0,1,0,11.31L153,237.66a8,8,0,0,1-11.31,0Z"/><circle class="f" cx="84" cy="84" r="12"/>',
+  notch: '<path d="M168,40a97,97,0,0,1,56,88,96,96,0,0,1-192,0A97,97,0,0,1,88,40"/>',
+} as const;
+const Icon = ({ n, cls = 'i' }: { n: keyof typeof I; cls?: string }) => (
+  <svg className={cls} viewBox="0 0 256 256" aria-hidden="true" dangerouslySetInnerHTML={{ __html: I[n] }} />
+);
+
+export type Plan = { name: string; price: number; credits?: string };
+export type PlanChangeProps = {
+  change: 'upgrade' | 'downgrade' | 'yearly';
+  current: Plan;
+  /** the plan you upgrade or downgrade to */
+  target: Plan;
+  /** days left in this billing cycle, and its length */
+  daysLeft: number;
+  cycleDays?: number;
+  /** next bill date, e.g. "Jan 4" */
+  renews: string;
+  /** price for a year of the current plan */
+  yearlyPrice?: number;
+  /** credits added right away on upgrade, e.g. "8,000" */
+  extraCredits?: string;
+  /** what goes away on downgrade */
+  losses?: string[];
+  /** a warning for the downgrade, e.g. projects over the limit */
+  downgradeWarning?: { title: string; sub: string };
+  card: string;
+  email: string;
+  /** true once the change went through (or was scheduled) */
+  confirmed: boolean;
+  onConfirm: () => Promise<void>;
+  onUndo: () => Promise<void>;
+  onKeep: () => void;
+  onViewReceipt?: () => void;
+  onDone?: () => void;
+  accent?: string;
+  onAccent?: string;
+};
+
+const money = (n: number) => (n < 0 ? '−$' : '$') + Math.abs(n).toFixed(2);
+const r2 = (n: number) => Math.round(n * 100) / 100;
+
+function useGlide(dep: unknown) {
+  const ref = useRef<HTMLElement>(null), h = useRef(0);
+  useLayoutEffect(() => {
+    const el = ref.current; if (!el) return;
+    const h1 = el.getBoundingClientRect().height, h0 = h.current; h.current = h1;
+    if (!h0 || Math.abs(h1 - h0) < 1 || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+    el.animate([{ height: h0 + 'px', overflow: 'hidden' }, { height: h1 + 'px', overflow: 'hidden' }], { duration: 340, easing: 'cubic-bezier(.22,1,.36,1)' });
+  }, [dep]);
+  return ref;
+}
+/* money counts to its new value instead of jumping */
+function Roll({ n }: { n: number }) {
+  const [v, setV] = useState(n); const from = useRef(n);
+  useEffect(() => {
+    const a = from.current; from.current = n;
+    if (a === n || matchMedia('(prefers-reduced-motion:reduce)').matches) { setV(n); return; }
+    let id = 0; const t0 = performance.now();
+    const step = (t: number) => { const p = Math.min(1, (t - t0) / 450); setV(a + (n - a) * (1 - Math.pow(1 - p, 3))); if (p < 1) id = requestAnimationFrame(step); };
+    id = requestAnimationFrame(step); return () => cancelAnimationFrame(id);
+  }, [n]);
+  return <>{money(v)}</>;
+}
+const Lead = ({ icon, tone = '', title, sub, value }: { icon: keyof typeof I; tone?: string; title: string; sub: string; value?: [ReactNode, string] }) => (
+  <div className="sec rw"><span className={'tile ' + tone}><Icon n={icon} /></span><div className="gr"><span className="t">{title}</span><span className="s">{sub}</span></div>
+    {value && <div className="val"><span className="t num">{value[0]}</span><span className="s">{value[1]}</span></div>}</div>
+);
+const Rows = ({ label, right, children }: { label: string; right?: string; children: ReactNode }) => (
+  <div className="sec"><div className="lb"><b>{label}</b>{right && <span>{right}</span>}</div><ul className="list">{children}</ul></div>
+);
+const Note = ({ icon, tone = '', title, sub }: { icon: keyof typeof I; tone?: string; title: string; sub: string }) => (
+  <div className="sec note"><span className={'tile ' + tone}><Icon n={icon} /></span><div className="nt"><b>{title}</b><span className="s">{sub}</span></div></div>
+);
+const Done = ({ items }: { items: string[] }) => <>{items.map(k => <li key={k} className="ok"><Icon n="check" /><span className="k">{k}</span></li>)}</>;
+
+export function PlanChange(p: PlanChangeProps) {
+  const { change, current, target, daysLeft, cycleDays = 30, renews, yearlyPrice = current.price * 10, confirmed, losses = [] } = p;
+  const vars = { ...(p.accent ? { '--accent': p.accent } : {}), ...(p.onAccent ? { '--on-accent': p.onAccent } : {}) } as CSSProperties;
+  const [busy, setBusy] = useState(false);
+  const ref = useGlide(change + confirmed);
+  const charge = r2((target.price * daysLeft) / cycleDays), credit = r2((current.price * daysLeft) / cycleDays), due = r2(charge - credit);
+  const dd = `${daysLeft} ${daysLeft === 1 ? 'day' : 'days'}`, save = current.price * 12 - yearlyPrice;
+  const run = (fn: () => Promise<void>) => async () => { setBusy(true); await fn(); setBusy(false); };
+  const spin = busy && <Icon n="notch" cls="i spin" />;
+  const view = change + (confirmed ? '-done' : '');
+
+  const pill = {
+    upgrade: <span className="pill blue nd">{current.name} to {target.name}</span>,
+    'upgrade-done': <span className="pill green"><i className="dt" />{target.name} active</span>,
+    downgrade: <span className="pill nd">{current.name} to {target.name}</span>,
+    'downgrade-done': <span className="pill nd">Changes {renews}</span>,
+    yearly: <span className="pill green"><i className="dt" />Save {money(save).replace('.00', '')}</span>,
+    'yearly-done': <span className="pill green"><i className="dt" />Yearly from {renews}</span>,
+  }[view];
+
+  return (
+    <section ref={ref} className="upc card" style={vars} aria-label="Change plan">
+      <div className="hd"><h2>Change plan</h2><span key={view} className="pop">{pill}</span></div>
+      <div className="panel"><div className="sw" key={view}>
+        {view === 'upgrade' && <>
+          <Lead icon="sparkle" tone="purple" title={target.name} sub={`${target.credits ? target.credits + ' credits a month · ' : ''}${money(target.price)}`} value={[<Roll n={due} />, 'due today']} />
+          <Rows label="Today’s charge">
+            <li><span className="k">{target.name}, {dd} left</span><b className="num"><Roll n={charge} /></b></li>
+            <li><span className="k">Unused {current.name}, {dd}</span><b className="num mut"><Roll n={-credit} /></b></li>
+            <li className="sum"><span className="k">Due today</span><b className="num"><Roll n={due} /></b></li>
+          </Rows>
+          <Rows label={`From ${renews}`}><li><span className="k">Every month</span><b className="num">{money(target.price)}</b></li></Rows>
+          {p.extraCredits && <Note icon="lightning" tone="green" title="Extra credits arrive right away" sub={`${p.extraCredits} credits are added as soon as you upgrade.`} />}
+        </>}
+        {view === 'upgrade-done' && <>
+          <Lead icon="checkCircle" tone="green" title={`You’re on ${target.name}`} sub={`Charged ${money(due)} to ${p.card}`} />
+          <Rows label="What changed"><Done items={[...(p.extraCredits ? [`${p.extraCredits} credits added`] : []), `Next bill ${money(target.price)} on ${renews}`]} /></Rows>
+          <Note icon="receipt" title={`Receipt sent to ${p.email}`} sub="You can also find it in Billing." />
+        </>}
+        {view === 'downgrade' && <>
+          <Lead icon="calendar" title={`${target.name} from ${renews}`} sub={`${current.name} stays until then`} value={['$0.00', 'due today']} />
+          <Rows label={`You lose on ${renews}`} right={`${losses.length} things`}>{losses.map(l => <li key={l} className="mut"><Icon n="x" /><span className="k">{l}</span></li>)}</Rows>
+          {p.downgradeWarning && <Note icon="warning" tone="amber" title={p.downgradeWarning.title} sub={p.downgradeWarning.sub} />}
+        </>}
+        {view === 'downgrade-done' && <>
+          <Lead icon="calendar" title={`Switching to ${target.name} on ${renews}`} sub={`You keep ${current.name} until then`} />
+          <Rows label="What happens next">
+            <li className="ok"><Icon n="checkCircle" /><span className="k">Switch scheduled</span><time>Today</time></li>
+            <li className="mut"><i className="ring" /><span className="k">{current.name} ends, {target.name} starts</span><time>{renews}</time></li>
+            <li className="mut"><i className="ring" /><span className="k">No more charges</span><time>—</time></li>
+          </Rows>
+          <Note icon="undo" tone="blue" title="Changed your mind?" sub={`Cancel the switch any time before ${renews}.`} />
+        </>}
+        {view === 'yearly' && <>
+          <Lead icon="tag" tone="green" title={`${current.name}, yearly`} sub={`${money(yearlyPrice / 12).replace('.00', '')} a month, billed once`} value={[money(yearlyPrice), `due ${renews}`]} />
+          <Rows label="Compared to monthly">
+            <li><span className="k">12 × {money(current.price)}</span><b className="num mut">{money(current.price * 12)}</b></li>
+            <li><span className="k">Yearly</span><b className="num">{money(yearlyPrice)}</b></li>
+            <li className="sum"><span className="k">You save</span><b className="num ok">{money(save)}</b></li>
+          </Rows>
+          <Note icon="calendar" title="Starts at your next bill" sub="Nothing is charged today." />
+        </>}
+        {view === 'yearly-done' && <>
+          <Lead icon="checkCircle" tone="green" title="Switched to yearly" sub={`Starts ${renews} · ${money(yearlyPrice)} on ${p.card}`} />
+          <Rows label="What changed"><Done items={[`You save ${money(save)} a year`, `Same ${current.name} features and credits`, `Next bill ${money(yearlyPrice)} on ${renews}`]} /></Rows>
+          <Note icon="undo" tone="blue" title="Changed your mind?" sub={`Switch back to monthly any time before ${renews}.`} />
+        </>}
+      </div></div>
+      <div className="ft sw" key={'f' + view}>
+        {view === 'upgrade' && <><button className="btn secondary" onClick={p.onKeep}>Keep {current.name}</button><button className="btn primary" aria-busy={busy || undefined} onClick={run(p.onConfirm)}>{spin}Upgrade for&nbsp;<Roll n={due} /></button></>}
+        {view === 'downgrade' && <><button className="btn secondary" onClick={p.onKeep}>Keep {current.name}</button><button className="btn primary" aria-busy={busy || undefined} onClick={run(p.onConfirm)}>{spin}Switch on {renews}</button></>}
+        {view === 'yearly' && <><button className="btn secondary" onClick={p.onKeep}>Stay monthly</button><button className="btn primary" aria-busy={busy || undefined} onClick={run(p.onConfirm)}>{spin}Switch to yearly</button></>}
+        {view === 'upgrade-done' && <><button className="btn secondary" onClick={p.onViewReceipt}>View receipt</button><button className="btn primary" onClick={p.onDone}>Done</button></>}
+        {view === 'downgrade-done' && <><button className="btn secondary" aria-busy={busy || undefined} onClick={run(p.onUndo)}>{spin}Cancel switch</button><button className="btn primary" onClick={p.onDone}>Done</button></>}
+        {view === 'yearly-done' && <><button className="btn secondary" aria-busy={busy || undefined} onClick={run(p.onUndo)}>{spin}Stay monthly</button><button className="btn primary" onClick={p.onDone}>Done</button></>}
+      </div>
+    </section>
+  );
+}

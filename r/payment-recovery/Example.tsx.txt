@@ -1,0 +1,50 @@
+import { useState } from 'react';
+import { PaymentRecovery, type SavedCard } from './PaymentRecovery';
+
+/* Sample data. Nothing is charged. */
+const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
+type Status = 'expiring' | 'declined' | 'paused' | 'recovered';
+
+export default function Example() {
+  const [status, setStatus] = useState<Status>('declined');
+  const [from, setFrom] = useState<Status>('declined');
+  const [card, setCard] = useState<SavedCard>({ brand: 'Visa', last4: '4417', exp: '12/26' });
+  const [attempts, setAttempts] = useState<string[]>([]);
+  const [decline, setDecline] = useState(false);
+  const [last, setLast] = useState('');
+  const go = (s: Status) => { setStatus(s); setFrom(s); setAttempts([]); setCard({ brand: 'Visa', last4: '4417', exp: '12/26' }); };
+
+  return (
+    <div style={{ display: 'grid', justifyItems: 'center', gap: 16, padding: 24 }}>
+      <div className="upr" style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+        {(['expiring', 'declined', 'paused'] as Status[]).map(s => <button key={s} className="chipb" aria-pressed={from === s} onClick={() => go(s)}>{s}</button>)}
+        <button className="chipb" aria-pressed={decline} onClick={() => setDecline(d => !d)}>Decline the next card</button>
+      </div>
+      <PaymentRecovery
+        status={status}
+        card={card}
+        plan="Pro"
+        amount={20}
+        billDate="Jan 4"
+        nextBill="Feb 4"
+        retries={['Jan 7', 'Jan 11']}
+        pauseOn="Jan 14"
+        losses={['4,000 monthly credits', 'Image and voice generation', 'Priority speed at peak hours']}
+        attempts={attempts}
+        savedOnly={from === 'expiring'}
+        // accent="#cbbcff"  ← re-theme the primary colour
+        onRetry={async () => { await wait(1000); setAttempts(a => [...a, 'Now']); setLast('Declined again.'); }}
+        onPay={async c => {
+          await wait(1100); // your payment provider goes here
+          if (decline) { setDecline(false); throw new Error('That card was declined too. Try a different card.'); }
+          setCard({ brand: c.brand, last4: c.number.slice(-4), exp: c.exp }); setStatus('recovered'); setLast('Paid. Pro carries on.');
+        }}
+        onRemind={() => setLast('We’ll remind you again on Dec 28.')}
+        onSwitchToFree={() => setLast('Switch to Free: confirm the downgrade here.')}
+        onViewReceipt={() => setLast('View receipt: open the receipt here.')}
+        onDone={() => setLast('Back to Billing.')}
+      />
+      <p style={{ color: '#85888D', fontSize: 12, margin: 0, minHeight: 20 }}>{last}</p>
+    </div>
+  );
+}

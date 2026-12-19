@@ -352,6 +352,48 @@ svg.i{width:16px;height:16px;fill:currentColor;flex:none;display:block}
 @keyframes sday{0%,30%{background:transparent;box-shadow:inset 0 0 0 1px var(--t2)}40%,90%{background:var(--greenbg);box-shadow:inset 0 0 0 1px transparent}98%,100%{background:transparent;box-shadow:inset 0 0 0 1px var(--t2)}}
 .mst .r{display:flex;justify-content:space-between;height:16px}
 .mst .r b{color:var(--t1);font-weight:500}
+/* B2C set 2 */
+.mai.mgq .pl,.mai.mdx .pl{background:var(--amberbg);color:var(--amber)}
+.mgq .sg{display:flex;gap:2px;margin-bottom:8px}
+.mgq .sg i{flex:1;height:5px;border-radius:3px;background:var(--raised);animation-name:gqseg;animation-delay:calc(var(--n)*1.2s)}
+@keyframes gqseg{0%,8%{background:var(--raised)}14%,90%{background:var(--green)}96%,100%{background:var(--raised)}}
+.mgq .jr{display:flex;align-items:center;gap:6px;height:19px}
+.mgq .jr .pv{width:13px;height:13px;border-radius:4px;flex:none;background:var(--raised);position:relative;overflow:hidden}
+.mgq .jr .pv::after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,var(--a),var(--b));opacity:0;animation:inherit;animation-name:gqpv;animation-delay:calc(var(--n)*1.2s)}
+@keyframes gqpv{0%,8%{opacity:0;scale:.6}14%,90%{opacity:1;scale:1}96%,100%{opacity:0}}
+.mgq .jr em{margin-left:auto;font-style:normal;color:var(--t3);font-size:8px}
+.mai.mpr .pl{background:var(--redbg);color:var(--red);animation-name:prok}
+@keyframes prok{0%,55%{background:var(--redbg);color:var(--red)}62%,92%{background:var(--greenbg);color:var(--green)}98%,100%{background:var(--redbg);color:var(--red)}}
+.mpr .rl span{animation-name:airoll}
+.mpr .ps{display:flex;align-items:center;gap:6px;height:16px}
+.mpr .ps i{width:7px;height:7px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--t4);flex:none}
+.mpr .ps:first-of-type i{box-shadow:none;background:var(--red)}
+.mpr .ps em{margin-left:auto;font:normal 8px "Geist Mono",ui-monospace,monospace;color:var(--t3)}
+.mpr .pb{animation-name:aipress}
+.mwr .pg{display:flex;gap:2px;margin-bottom:8px}
+.mwr .pg i{flex:1;height:3px;border-radius:2px;background:var(--raised)}
+.mwr .pg i:first-child{background:var(--t1)}
+.mwr .big{font-size:16px;line-height:18px;color:var(--t1);font-weight:500;margin-bottom:6px}
+.mwr .big i{font-style:normal;color:var(--t2)}
+.mwr .ch{display:flex;align-items:flex-end;justify-content:space-between;height:34px;gap:5px}
+.mwr .ch i{flex:1;height:var(--h);border-radius:3px;background:var(--raised);transform-origin:bottom;animation-name:wrbar;animation-delay:calc(var(--n)*.08s)}
+.mwr .ch i.b{background:var(--strong)}
+@keyframes wrbar{0%,4%{scale:1 0}20%,92%{scale:1 1}100%{scale:1 0}}
+.mdx .ck{display:flex;align-items:center;gap:6px;height:17px}
+.mdx .ck i{width:9px;height:9px;border-radius:3px;background:var(--t1);flex:none}
+.mdx .ck i.o{background:none;box-shadow:inset 0 0 0 1px var(--t4)}
+.mdx .ck b{margin-left:auto;font:normal 8px "Geist Mono",ui-monospace,monospace;color:var(--t3)}
+.mdx .bar{height:4px;margin-top:7px;border-radius:2px;background:var(--raised);overflow:hidden}
+.mdx .bar b{display:block;height:100%;width:0;border-radius:2px;background:var(--amber);animation-name:dxbar}
+@keyframes dxbar{0%,10%{width:0;background:var(--amber)}60%{width:100%;background:var(--amber)}66%,92%{width:100%;background:var(--green)}100%{width:0}}
+.mai.mdx .pl{animation-name:dxpl}
+@keyframes dxpl{0%,60%{background:var(--amberbg);color:var(--amber)}66%,92%{background:var(--greenbg);color:var(--green)}98%,100%{background:var(--amberbg);color:var(--amber)}}
+.mdx .rl span{animation-name:dxroll}
+@keyframes dxroll{0%,60%{translate:0 0}66%,92%{translate:0 -14px}98%,100%{translate:0 0}}
+.mai.mpc .pl{background:#19263F;color:var(--blue)}
+.mai.mpc .kr.t{margin-top:3px;padding-top:4px;border-top:1px solid rgb(255 255 255/.07);height:21px}
+.mpc .kr b .roll{height:14px}
+.mpc .pb .roll span{color:inherit}
 @media (prefers-reduced-motion:reduce){.ms .bl i:nth-child(-n+4){background:var(--green)}.mcf .cur{display:none}.mb .s2,.mb .s3{display:none}.mf .c2,.mi .mc,.mi .fix,.mb .bar,.mn .nw{opacity:1!important}.cx::after{opacity:1;scale:1}}
 /* delete confirmation */
 .mdl .pl{background:var(--redbg);color:var(--red)}
@@ -786,6 +828,11 @@ const M={
 'setup-checklist':`<div class="m mp ms mck"><div class="h">Get started<span class="pl">2 of 5</span></div><div class="sg"><i></i><i></i><i class="n"></i><i class="b"></i><i class="b"></i></div><div class="st"><i></i><span class="sk" style="background:var(--hover)"></span></div><div class="st"><i></i><span class="sk"></span></div><div class="st w"><i></i><span class="sk" style="width:40%;flex:none"></span></div><div class="f"><span class="pb">Connect</span></div></div>`,
 'referral-rewards':`<div class="m mp ms mrf"><div class="h">Refer friends<span class="pl">2 of 3</span></div><div class="lk">lumen.app/r/alex-7k2x</div><div class="sg"><i></i><i></i><i class="n"></i></div><div class="st"><i></i><span class="sk" style="background:var(--hover)"></span></div><div class="st w"><i></i><span class="sk" style="width:40%;flex:none"></span></div><div class="f"><span class="pb">Copy link</span></div></div>`,
 'streak-goal':`<div class="m mp mst"><div class="big">12<i> days</i></div><div class="wk"><i class="d"></i><i class="d"></i><i class="d"></i><i class="t"></i><i></i><i></i><i></i></div><div class="r">Freezes left<b>2</b></div><div class="r">Reward at 14 days<b>100</b></div><div class="f"><span class="pb">Start lesson</span></div></div>`,
+'generation-queue':`<div class="m mp mai mgq"><div class="h">Generations<span class="pl">Running</span></div><div class="sg">${[0,1,2,3].map(n=>`<i style="--n:${n}"></i>`).join('')}</div>${[['#F4858A','#B896F3','62%','Done'],['#D89F3C','#F4858A','48%','Next'],['#83ABF3','#42B8ED','70%','2nd'],['#B896F3','#83ABF3','40%','3rd']].map(([a,b,w,t],n)=>`<div class="jr"><span class="pv" style="--a:${a};--b:${b};--n:${n}"></span><span class="sk" style="width:${w}"></span><em>${t}</em></div>`).join('')}</div>`,
+'payment-recovery':`<div class="m mp mai mpr"><div class="h">Billing<span class="pl"><span class="rl"><span>Payment failed</span><span>Paid</span></span></span></div><div class="kr" style="margin-bottom:5px"><span class="sk" style="width:38%"></span><b>$20.00</b></div>${[['Declined','Jan 4'],['Retry','Jan 7'],['Pro pauses','Jan 14']].map(([k,t])=>`<div class="ps"><i></i>${k}<em>${t}</em></div>`).join('')}<div class="f"><span class="gb">Retry</span><span class="pb">Update card</span></div></div>`,
+'weekly-recap':`<div class="m mp mai mwr"><div class="h">Your week<span class="pl">Dec 8 – 14</span></div><div class="pg"><i></i><i></i><i></i></div><div class="big">6h 40m<i> focused</i></div><div class="ch">${[40,32,56,100,64,26,46].map((h,n)=>`<i class="${n===3?'b':''}" style="--h:${h}%;--n:${n}"></i>`).join('')}</div><div class="f"><span class="pb">Next</span></div></div>`,
+'data-export':`<div class="m mp mai mdx"><div class="h">Export your data<span class="pl"><span class="rl"><span>Preparing</span><span>Ready</span></span></span></div>${[['Projects','1.2 GB',''],['Chats','84 MB',''],['Account','2 MB',''],['Uploads','3.4 GB','o']].map(([k,v,o])=>`<div class="ck"><i class="${o}"></i>${k}<b>${v}</b></div>`).join('')}<div class="bar"><b></b></div><div class="f"><span class="pb">Download</span></div></div>`,
+'plan-change':`<div class="m mp mai mpc"><div class="h">Change plan<span class="pl">Pro to Max</span></div><div class="kr">Max, 15 days<b>$20.00</b></div><div class="kr">Unused Pro<b style="color:var(--t2)">−$10.00</b></div><div class="kr t">Due today<b>$10.00</b></div><div class="f"><span class="gb">Keep Pro</span><span class="pb">Upgrade for $10</span></div></div>`,
 'agent-approval':`<div class="m mp mai mapr"><div class="h">Send email?<span class="pl"><span class="rl"><span>Can’t undo</span><span>Sent</span></span></span></div><div class="kr"><i></i><span class="sk" style="width:26%"></span><b>3 investors</b></div><div class="pz"><span class="sk" style="width:92%"></span><span class="sk" style="width:74%"></span><span class="sk" style="width:84%"></span></div><div class="f"><span class="gb">Deny</span><span class="pb">Approve</span></div></div>`,
 'agent-run':`<div class="m mp mai mrun"><div class="h">Investor update<span class="pl">Running</span></div><div class="sg">${[0,1,2,3,4,5].map(n=>`<i style="--n:${n}"></i>`).join('')}</div>${[['62%','0:04'],['48%','0:21'],['70%','0:48'],['40%','1:02'],['56%','1:40']].map(([w,t],n)=>`<div class="st"><i style="--n:${n}"></i><span class="sk" style="flex:none;width:${w}"></span><em style="margin-left:auto">${t}</em></div>`).join('')}</div>`,
 'agent-questions':`<div class="m mp mai mqs"><div class="h">A few questions<span class="pl">1 of 3</span></div><div class="sg"><i></i><i></i><i></i></div><div class="q">Which month?</div><div class="o"><i></i>December 2026<em>1</em></div><div class="o on"><i></i>Q4 2026<em>2</em></div><div class="o"><i></i>Last 30 days<em>3</em></div><div class="f"><span class="gh">Best guess</span><span class="pb">Next</span></div></div>`,
@@ -946,6 +993,31 @@ const C=[
   like:'Duolingo, Babbel, Emergent',tags:['Habits','Rewards'],react:[['StreakGoal.tsx','tsx'],['streak-goal.css','css'],['Example.tsx','tsx']],
   try:[['','Press Start lesson to finish today'],['','Press Next day a few times without a lesson to spend freezes, then lose the streak'],['','Turn on 9 PM to see the at-risk state'],['','Keep a streak to 14 days to unlock the reward']],
   beh:['Seven circles show the week: done, covered by a freeze, missed, today and still to come.','Today is a dashed ring until it is done, and turns amber only when the day is nearly over.','Once today is done the loud button goes away. The card does not push for more.','A missed day spends a freeze and says so the next morning.','When the streak ends it shows the last run and best streak, and the next step is simply to start again.','Freezes and the next reward are shown only while they affect what you do next.']},
+ {id:'generation-queue',cat:'b2c',name:'Generation queue',line:'Each AI job in line, its progress and where the credits went.',
+  sum:'A queue for AI generations that is honest about credits. Each job shows where it is in line and how far along it is. Credits are held while a job waits, spent when it finishes, and handed back when it fails or you cancel it, and the card says so.',
+  like:'Midjourney, Krea, Leonardo',tags:['AI','Credits'],react:[['GenerationQueue.tsx','tsx'],['generation-queue.css','css'],['Example.tsx','tsx']],
+  try:[['','Point at a queued job and cancel it'],['','Turn on Fail the portrait, then Edit and retry'],['','Restart with 80 credits, then Top up credits'],['','Clear the list to see the empty state']],
+  beh:['One job runs at a time; the rest show their place in line.','A bar on top shows every job at a glance: done, running, waiting or failed.','Credits are held while a job waits and spent only when it finishes.','A failed or cancelled job hands its credits back, and the card says how many.','Jobs that can’t be paid for wait with Needs credits, and Top up starts them right away.','Results pop in as they finish; finished ones stay put.']},
+ {id:'payment-recovery',cat:'b2c',name:'Payment recovery',line:'Card expiring, declined, paused and paid, on one card.',
+  sum:'One billing card for the whole failed-payment timeline. It warns before a card expires, shows the retry dates after a decline, lets you fix the card in place, and always says what still works and until when, so nobody loses their plan by surprise.',
+  like:'Spotify, Notion, Duolingo',tags:['Billing','Recovery'],react:[['PaymentRecovery.tsx','tsx'],['payment-recovery.css','css'],['Example.tsx','tsx']],
+  try:[['','Press Payment failed, then Retry this card'],['','Press Update card, then Fill test card and Pay'],['','Turn on Decline the next card and pay again'],['','Press Card expiring, then Remind me later']],
+  beh:['Before a card expires the card says so, with the date of the bill it would miss.','After a decline it lists the automatic retries and the day the plan pauses.','Each state says what still works and until when.','The card form spaces the number, adds the slash to the date and spots the brand.','Pay stays off until the card is valid; a decline shows inline and keeps what you typed.','Paid and saved states say nothing else changed.']},
+ {id:'weekly-recap',cat:'b2c',name:'Weekly recap',line:'What changed, the best day and a goal for next week.',
+  sum:'A weekly recap in three short pages: what changed, the best day, and a goal for next week. It counts up the week, lets you point at any day, asks if it was useful, and turns a quiet week into one small next step instead of a wall of red.',
+  like:'Duolingo, Strava, Headspace',tags:['Habits','Insights'],react:[['WeeklyRecap.tsx','tsx'],['weekly-recap.css','css'],['Example.tsx','tsx']],
+  try:[['→','move between pages'],['','Point at a bar to see that day'],['','Pick a goal, then Set goal'],['','Turn on Quiet week']],
+  beh:['Three pages with a bar on top that fills as you go; arrow keys work too.','The week counts up when the recap opens.','Bars grow in, show their value on hover with no delay, and read out a day when picked.','More like this and Less like this are one tap and can be taken back.','The goal shows its reward and updates as you pick.','A quiet week drops the red and offers one small lesson instead.']},
+ {id:'data-export',cat:'b2c',name:'Data export request',line:'Pick what to include, wait, download before it expires.',
+  sum:'Request a copy of your data without guessing. Pick what to include and the format and see the size and wait update as you go. Then follow it while it is packed, download it before the link expires, and get a clear way forward when one part fails or the link runs out.',
+  like:'Google Takeout, Notion, Spotify',tags:['Privacy','Settings'],react:[['DataExport.tsx','tsx'],['data-export.css','css'],['Example.tsx','tsx']],
+  try:[['','Tick Uploaded files to see the size and wait change'],['','Request export and wait for it'],['','Turn on Fail projects, then Retry projects'],['','Skip 7 days on a ready export']],
+  beh:['The size and the expected wait update as you tick what to include.','Request stays off until something is picked.','While it is packed the steps show progress and when the link will expire.','The ready file shows its size, format and expiry date.','Delete asks once more in red, and calms down after three seconds.','A failed part keeps the rest downloadable and offers a retry; an expired link offers to start again.']},
+ {id:'plan-change',cat:'b2c',name:'Plan change review',line:'What you pay today, from the next bill, and what changes.',
+  sum:'Review a plan change before it happens. The card works out the proration so you see exactly what is charged today and from the next bill, lists what you gain or lose, says when it takes effect, and lets you take back a scheduled downgrade.',
+  like:'Spotify, ChatGPT, Canva',tags:['Billing','Plans'],react:[['PlanChange.tsx','tsx'],['plan-change.css','css'],['Example.tsx','tsx']],
+  try:[['','Drag Days left and watch the charge change'],['','Press Upgrade for $10.00'],['','Schedule a downgrade, then Cancel switch'],['','Pick Switch to yearly']],
+  beh:['An upgrade shows the proration line by line: the new plan for the days left, minus what is unused.','Amounts count to their new value when the days change.','A downgrade charges nothing today and lists what goes away and when.','Yearly compares against twelve monthly bills and shows the saving.','Confirmed changes say what changed and where the receipt went.','A scheduled downgrade or yearly switch can be taken back until it starts.']},
  {id:'agent-approval',cat:'ai',name:'Action approval',line:'What an agent is about to do, before it does it.',
   sum:'Stops an agent before a step that can’t be undone and shows exactly what will happen: the email it will send, the rows it will delete or the files it will read. Approve, allow it for the rest of the run, or deny with a note the agent reads.',
   like:'Claude, ChatGPT agent, Cursor',tags:['Agents','Safety'],react:[['ActionApproval.tsx','tsx'],['agent-approval.css','css'],['Example.tsx','tsx']],
@@ -1140,6 +1212,9 @@ function usage(){
 /* ---------- changelog: add one entry at the top for every component or major site change ---------- */
 /* kind: 'new' (components added), 'gone' (components removed), 'site' (a change to the website itself) */
 const LOG=[
+ {date:'2026-12-19',kinds:['new'],title:'Five more B2C components',
+  body:'Consumer subscription moments that most kits skip: a queue for AI generations that shows where the credits went, recovering a failed payment, a weekly recap, requesting a copy of your data and reviewing a plan change before it happens.',
+  comps:['generation-queue','payment-recovery','weekly-recap','data-export','plan-change']},
  {date:'2026-12-19',kinds:['site'],title:'A changelog for the site',
   body:'This page. It lists every component that went live or was taken out, and every larger change to the site, newest first.',
   points:['Filter to see only component changes or only site changes.','Each entry links straight to the components it mentions.']},

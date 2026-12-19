@@ -1,0 +1,179 @@
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import './weekly-recap.css';
+
+/* ---------------------------------------------------------------------------
+   Weekly recap
+   A recap in three short pages: what changed this week, the best day, and a
+   goal for next week. A quiet week (pass `quiet`) gets a kind version with
+   one small next step instead of red numbers.
+
+   <WeeklyRecap week={…} onSetGoal={…} />
+   Arrow keys move between pages. Point at a bar to see that day; click it
+   to read it. No dependencies besides React.
+--------------------------------------------------------------------------- */
+
+const I = {
+  trendUp: '<polyline points="232 56 136 152 96 112 24 184"/><polyline points="232 120 232 56 168 56"/>',
+  trendDown: '<polyline points="232 200 136 104 96 144 24 72"/><polyline points="232 136 232 200 168 200"/>',
+  sparkle: '<path d="M84.27,171.73l-55.09-20.3a7.92,7.92,0,0,1,0-14.86l55.09-20.3,20.3-55.09a7.92,7.92,0,0,1,14.86,0l20.3,55.09,55.09,20.3a7.92,7.92,0,0,1,0,14.86l-55.09,20.3-20.3,55.09a7.92,7.92,0,0,1-14.86,0Z"/><line x1="176" y1="16" x2="176" y2="64"/><line x1="200" y1="40" x2="152" y2="40"/>',
+  fire: '<path d="M128,24s72,52,72,124a72,72,0,0,1-144,0c0-25.6,12.8-49.6,30.4-66.4,0,0,8,22.4,25.6,30.4C120,88,128,56,128,24Z"/><path d="M128,220a28,28,0,0,1-28-28c0-20,28-40,28-40s28,20,28,40A28,28,0,0,1,128,220Z"/>',
+  gift: '<rect x="32" y="80" width="192" height="48" rx="8"/><path d="M208,128v72a8,8,0,0,1-8,8H56a8,8,0,0,1-8-8V128"/><line x1="128" y1="80" x2="128" y2="208"/><path d="M128,80S110.4,32,84,32a24,24,0,0,0,0,48Z"/><path d="M128,80s17.6-48,44-48a24,24,0,0,1,0,48Z"/>',
+  thumbsUp: '<path d="M32,104H80V208H32a8,8,0,0,1-8-8V112A8,8,0,0,1,32,104Z"/><path d="M80,104l40-80a32,32,0,0,1,32,32V80h64a16,16,0,0,1,15.87,18l-12,96A16,16,0,0,1,204,208H80"/>',
+  thumbsDown: '<path d="M32,48H80V152H32a8,8,0,0,1-8-8V56A8,8,0,0,1,32,48Z"/><path d="M80,152l40,80a32,32,0,0,0,32-32V176h64a16,16,0,0,0,15.87-18l-12-96A16,16,0,0,0,204,48H80"/>',
+  checkCircle: '<circle cx="128" cy="128" r="96"/><polyline points="88 136 112 160 168 104"/>',
+  notch: '<path d="M168,40a97,97,0,0,1,56,88,96,96,0,0,1-192,0A97,97,0,0,1,88,40"/>',
+} as const;
+const Icon = ({ n, cls = 'i' }: { n: keyof typeof I; cls?: string }) => (
+  <svg className={cls} viewBox="0 0 256 256" aria-hidden="true" dangerouslySetInnerHTML={{ __html: I[n] }} />
+);
+
+export type RecapWeek = {
+  /** e.g. "Dec 8 – 14" */
+  label: string;
+  /** minutes this week and last week */
+  minutes: number;
+  previous: number;
+  /** minutes for Monday … Sunday */
+  days: number[];
+  lessons: number[];
+  /** when they usually practised, e.g. "mostly in the evening" */
+  when: string;
+  /** [label, value, change since last week] */
+  stats: [string, string | number, number][];
+  /** goal options for next week: [minutes, reward credits] */
+  goals: [number, number][];
+  /** when the goal would start, e.g. "Monday, Dec 15" */
+  starts: string;
+  /** a quiet week gets the gentle version */
+  quiet?: boolean;
+  highlight: { title: string; sub: string };
+};
+export type WeeklyRecapProps = {
+  week: RecapWeek;
+  onSetGoal: (minutes: number) => Promise<void>;
+  onFeedback?: (useful: boolean | null) => void;
+  onClose?: () => void;
+  onStartLesson?: () => void;
+  onDone?: () => void;
+  accent?: string;
+  onAccent?: string;
+};
+
+const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const LABEL = ['Time practised', 'Best day', 'Next week'];
+const hm = (m: number) => { m = Math.round(m); const h = Math.floor(m / 60), r = m % 60; return h ? `${h}h${r ? ` ${r}m` : ''}` : `${r}m`; };
+const goalName = (m: number) => (m % 60 ? `${m} minutes` : m === 60 ? '1 hour' : `${m / 60} hours`);
+const goalShort = (m: number) => (m % 60 ? `${m}-minute` : `${m / 60}-hour`);
+
+function useGlide(dep: unknown) {
+  const ref = useRef<HTMLElement>(null), h = useRef(0);
+  useLayoutEffect(() => {
+    const el = ref.current; if (!el) return;
+    const h1 = el.getBoundingClientRect().height, h0 = h.current; h.current = h1;
+    if (!h0 || Math.abs(h1 - h0) < 1 || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+    el.animate([{ height: h0 + 'px', overflow: 'hidden' }, { height: h1 + 'px', overflow: 'hidden' }], { duration: 340, easing: 'cubic-bezier(.22,1,.36,1)' });
+  }, [dep]);
+  return ref;
+}
+/* the week counts up when the recap opens */
+function useCountUp(to: number) {
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    if (matchMedia('(prefers-reduced-motion:reduce)').matches) { setV(to); return; }
+    let id = 0; const t0 = performance.now();
+    const step = (t: number) => { const p = Math.min(1, (t - t0) / 700); setV(to * (1 - Math.pow(1 - p, 3))); if (p < 1) id = requestAnimationFrame(step); };
+    id = requestAnimationFrame(step); return () => cancelAnimationFrame(id);
+  }, [to]);
+  return v;
+}
+
+export function WeeklyRecap({ week, onSetGoal, onFeedback, onClose, onStartLesson, onDone, accent, onAccent }: WeeklyRecapProps) {
+  const vars = { ...(accent ? { '--accent': accent } : {}), ...(onAccent ? { '--on-accent': onAccent } : {}) } as CSSProperties;
+  const [page, setPage] = useState<number | 'set'>(0);
+  const [dir, setDir] = useState('nx');
+  const [day, setDay] = useState(-1);
+  const [fb, setFb] = useState<'' | 'up' | 'down'>('');
+  const [goal, setGoal] = useState(week.goals[Math.min(1, week.goals.length - 1)][0]);
+  const [busy, setBusy] = useState(false);
+  const shown = useCountUp(week.minutes);
+  const ref = useGlide(String(page) + day);
+  useEffect(() => { setPage(0); setDay(-1); setFb(''); setGoal(week.goals[Math.min(1, week.goals.length - 1)][0]); }, [week]);
+
+  const go = (p: number | 'set') => { if (p === page) return; setDir(p === 'set' || (typeof page === 'number' && p > page) ? 'nx' : 'pv'); setPage(p); setDay(-1); };
+  const key = (e: KeyboardEvent) => {
+    if (typeof page !== 'number' || (e.target as HTMLElement).closest('.seg')) return;
+    if (e.key === 'ArrowRight' && page < 2) { e.preventDefault(); go(page + 1); }
+    if (e.key === 'ArrowLeft' && page > 0) { e.preventDefault(); go(page - 1); }
+  };
+  const max = Math.max(...week.days, 1), best = week.days.indexOf(Math.max(...week.days)), i = day < 0 ? best : day;
+  const reward = week.goals.find(g => g[0] === goal)?.[1] ?? 0;
+  const delta = week.minutes - week.previous;
+
+  return (
+    <section ref={ref} className="uwr card" style={vars} aria-label="Your week" tabIndex={-1} onKeyDown={key}>
+      <div className="hd"><h2>Your week</h2>
+        <span key={String(page === 'set')} className="pop">{page === 'set' ? <span className="pill green"><i className="dt" />Goal set</span> : <span className="pill nd">{week.label}</span>}</span></div>
+      <div className="panel">
+        {page === 'set' ? (
+          <div className="nx">
+            <div className="sec rw"><span className="tile green"><Icon n="checkCircle" /></span><div className="gr"><span className="t">{goalName(goal)} next week</span><span className="s">Starts {week.starts} · {reward} credits if you reach it</span></div></div>
+            <div className="sec"><div className="lb"><b>Reminders</b></div><ul className="list"><li><span className="k">Weekdays</span><b>7:00 PM</b></li><li><span className="k">Weekend</span><b style={{ color: 'var(--t2)' }}>Off</b></li></ul></div>
+          </div>
+        ) : (
+          <>
+            <div className="pages">
+              <div className="pgr" role="tablist" aria-label="Pages">
+                {[0, 1, 2].map(n => <button key={n} role="tab" aria-selected={n === page} aria-label={LABEL[n]} className={n <= page ? 'on' : ''} onClick={() => go(n)} />)}
+              </div>
+              <div className="lb"><b>{LABEL[page]}</b><time>{page + 1} of 3</time></div>
+            </div>
+            <div className="slide"><div className={dir} key={page}>
+              {page === 0 && <>
+                <div className="tot" style={{ borderBottom: 'var(--hair) solid var(--div)' }}>
+                  <div className="amt num"><b>{hm(shown)}</b><span> focused</span></div>
+                  <span className="s">{delta >= 0 ? `Up ${hm(delta)} on last week` : `Down from ${hm(week.previous)}. Quiet weeks happen.`}</span>
+                </div>
+                <ul className="stats">{week.stats.map(([k, v, d]) => (
+                  <li key={k}><span className="k">{k}</span><span className={'dl' + (d < 0 ? ' dn' : '')}><Icon n={d < 0 ? 'trendDown' : 'trendUp'} />{d < 0 ? '−' + Math.abs(d) : '+' + d}</span><b className="num">{v}</b></li>
+                ))}</ul>
+                <div className="sec note"><span className={'tile ' + (week.quiet ? 'blue' : 'purple')}><Icon n={week.quiet ? 'fire' : 'sparkle'} /></span><div className="nt"><b>{week.highlight.title}</b><span className="s">{week.highlight.sub}</span></div></div>
+              </>}
+              {page === 1 && <>
+                <div className="ttl" aria-live="polite">
+                  <span className="t">{day < 0 ? `${DAYS[best]} was your ${week.quiet ? 'only' : 'best'} day` : DAYS[i]}</span>
+                  <span className="s">{week.days[i] ? `${hm(week.days[i])} across ${week.lessons[i]} ${week.lessons[i] === 1 ? 'lesson' : 'lessons'}${day < 0 ? `, ${week.when}` : ''}.` : 'A rest day. That’s allowed.'}</span>
+                </div>
+                <div className="chart">{week.days.map((m, n) => (
+                  <button key={n} className={'bar' + (n === best ? ' best' : '')} aria-pressed={n === day} aria-label={`${DAYS[n]}, ${m ? hm(m) : 'no practice'}`}
+                    style={{ '--h': `${Math.max(4, Math.round((m / max) * 88))}px`, '--n': n } as CSSProperties} onClick={() => setDay(d => (d === n ? -1 : n))}>
+                    <span className="tip">{m ? hm(m) : '—'}</span><i />{DAYS[n].slice(0, 3)}
+                  </button>
+                ))}</div>
+                <div className="fb"><span className="s">Was this useful?</span>
+                  {([['up', 'thumbsUp', 'More like this'], ['down', 'thumbsDown', 'Less like this']] as const).map(([k, ico, l]) => (
+                    <button key={k} className="chip" aria-pressed={fb === k} onClick={() => { const v = fb === k ? '' : k; setFb(v); onFeedback?.(v ? v === 'up' : null); }}><Icon n={ico} />{l}</button>
+                  ))}
+                </div>
+              </>}
+              {page === 2 && <>
+                <div className="sec"><span className="t" style={{ display: 'block' }}>Aim for {goalName(goal)}</span>
+                  <span className="s">{week.quiet ? 'Small and steady beats a big plan.' : 'A little more than this week. Pick what feels right.'}</span>
+                  <div className="seg" role="radiogroup" aria-label="Goal">{week.goals.map(([m]) => <button key={m} role="radio" aria-checked={m === goal} onClick={() => setGoal(m)}>{hm(m)}</button>)}</div>
+                </div>
+                <div className="sec note"><span className="tile purple"><Icon n="gift" /></span><div className="nt"><b>Reach {goalName(goal)}, get {reward} credits</b><span className="s">Added to your balance on Sunday night.</span></div></div>
+              </>}
+            </div></div>
+          </>
+        )}
+      </div>
+      <div className="ft">
+        {page === 0 && <><button className="btn secondary" onClick={onClose}>Close</button>
+          {week.quiet ? <button className="btn primary" onClick={onStartLesson}>Start lesson</button> : <button className="btn primary" onClick={() => go(1)}>Next</button>}</>}
+        {page === 1 && <><button className="btn secondary" onClick={() => go(0)}>Back</button><button className="btn primary" onClick={() => go(2)}>Next</button></>}
+        {page === 2 && <><button className="btn secondary" onClick={() => go(1)}>Back</button>
+          <button className="btn primary" aria-busy={busy || undefined} onClick={async () => { setBusy(true); await onSetGoal(goal); setBusy(false); go('set'); }}>{busy && <Icon n="notch" cls="i spin" />}Set {goalShort(goal)} goal</button></>}
+        {page === 'set' && <><button className="btn secondary" onClick={() => { setDir('pv'); setPage(2); }}>Change goal</button><button className="btn primary" onClick={onDone}>Done</button></>}
+      </div>
+    </section>
+  );
+}

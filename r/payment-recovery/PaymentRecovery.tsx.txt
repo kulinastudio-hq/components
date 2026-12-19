@@ -1,0 +1,206 @@
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
+import './payment-recovery.css';
+
+/* ---------------------------------------------------------------------------
+   Payment recovery
+   One billing card for the whole failed-payment timeline: card about to
+   expire, declined with the retry dates, updating the card in place, plan
+   paused, and recovered. Every state says what still works and until when.
+
+   <PaymentRecovery status="declined" … />
+   The card form formats as you type and only enables Pay when it is valid.
+   onPay should throw an Error with a plain message when the bank declines.
+   No dependencies besides React.
+--------------------------------------------------------------------------- */
+
+const I = {
+  card: '<rect x="24" y="56" width="208" height="144" rx="8"/><line x1="24" y1="96" x2="232" y2="96"/><line x1="168" y1="168" x2="200" y2="168"/><line x1="120" y1="168" x2="136" y2="168"/>',
+  xCircle: '<circle cx="128" cy="128" r="96"/><line x1="160" y1="96" x2="96" y2="160"/><line x1="160" y1="160" x2="96" y2="96"/>',
+  clock: '<circle cx="128" cy="128" r="96"/><polyline points="128 72 128 128 184 128"/>',
+  info: '<circle cx="128" cy="128" r="96"/><polyline points="120 124 128 124 128 172 136 172"/><circle class="f" cx="126" cy="86" r="12"/>',
+  lock: '<rect x="40" y="88" width="176" height="128" rx="8"/><path d="M88,88V56a40,40,0,0,1,80,0V88"/>',
+  pause: '<rect x="152" y="40" width="56" height="176" rx="8"/><rect x="48" y="40" width="56" height="176" rx="8"/>',
+  undo: '<polyline points="24 56 24 104 72 104"/><path d="M67.59,192A88,88,0,1,0,65.77,65.77L24,104"/>',
+  checkCircle: '<circle cx="128" cy="128" r="96"/><polyline points="88 136 112 160 168 104"/>',
+  x: '<line x1="200" y1="56" x2="56" y2="200"/><line x1="200" y1="200" x2="56" y2="56"/>',
+  notch: '<path d="M168,40a97,97,0,0,1,56,88,96,96,0,0,1-192,0A97,97,0,0,1,88,40"/>',
+  check: '<polyline points="40 144 96 200 224 72"/>',
+} as const;
+const Icon = ({ n, cls = 'i' }: { n: keyof typeof I; cls?: string }) => (
+  <svg className={cls} viewBox="0 0 256 256" aria-hidden="true" dangerouslySetInnerHTML={{ __html: I[n] }} />
+);
+
+export type SavedCard = { brand: string; last4: string; exp: string };
+export type NewCard = { number: string; exp: string; cvc: string; brand: string };
+export type PaymentRecoveryProps = {
+  status: 'expiring' | 'declined' | 'paused' | 'recovered';
+  card: SavedCard;
+  plan: string;
+  amount: number;
+  /** e.g. "Jan 4": next bill, or when the charge was declined */
+  billDate: string;
+  /** e.g. "Feb 4", shown once paid */
+  nextBill: string;
+  /** automatic retry dates, e.g. ["Jan 7", "Jan 11"] */
+  retries: string[];
+  /** when the plan pauses if nothing is paid */
+  pauseOn: string;
+  /** what pauses, shown on the paused state */
+  losses: string[];
+  /** your manual retries that were declined, newest last */
+  attempts?: string[];
+  /** set after the card was saved for a future bill rather than charged */
+  savedOnly?: boolean;
+  onRetry: () => Promise<void>;
+  onPay: (card: NewCard) => Promise<void>;
+  onRemind?: () => void;
+  onSwitchToFree?: () => void;
+  onViewReceipt?: () => void;
+  onDone?: () => void;
+  accent?: string;
+  onAccent?: string;
+};
+
+const money = (n: number) => '$' + n.toFixed(2);
+const digits = (s: string) => s.replace(/\D/g, '');
+const brandOf = (n: string) => (/^3[47]/.test(n) ? 'Amex' : /^4/.test(n) ? 'Visa' : /^(5[1-5]|2[2-7])/.test(n) ? 'Mastercard' : '');
+
+function useGlide(dep: unknown) {
+  const ref = useRef<HTMLElement>(null), h = useRef(0);
+  useLayoutEffect(() => {
+    const el = ref.current; if (!el) return;
+    const h1 = el.getBoundingClientRect().height, h0 = h.current; h.current = h1;
+    if (!h0 || Math.abs(h1 - h0) < 1 || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+    el.animate([{ height: h0 + 'px', overflow: 'hidden' }, { height: h1 + 'px', overflow: 'hidden' }], { duration: 340, easing: 'cubic-bezier(.22,1,.36,1)' });
+  }, [dep]);
+  return ref;
+}
+
+const Lead = ({ icon, tone = '', title, sub, value, valueSub }: { icon: keyof typeof I; tone?: string; title: string; sub: string; value?: string; valueSub?: string }) => (
+  <div className="sec rw"><span className={'tile ' + tone}><Icon n={icon} /></span><div className="gr"><span className="t">{title}</span><span className="s">{sub}</span></div>
+    {value && <div className="val"><span className="t num">{value}</span><span className="s">{valueSub}</span></div>}</div>
+);
+const Note = ({ icon, tone = '', title, sub }: { icon: keyof typeof I; tone?: string; title: string; sub: string }) => (
+  <div className="sec note"><span className={'tile ' + tone}><Icon n={icon} /></span><div className="nt"><b>{title}</b><span className="s">{sub}</span></div></div>
+);
+const Rows = ({ label, right, children }: { label: string; right?: string; children: ReactNode }) => (
+  <div className="sec"><div className="lb"><b>{label}</b>{right && <span>{right}</span>}</div><ul className="list">{children}</ul></div>
+);
+const KV = ({ k, v, cls = '' }: { k: string; v: string; cls?: string }) => <li><span className="k">{k}</span><b className={'num ' + cls}>{v}</b></li>;
+
+function CardForm({ onReady }: { onReady: (c: NewCard | null) => void }) {
+  const [num, setNum] = useState(''), [exp, setExp] = useState(''), [cvc, setCvc] = useState('');
+  const [bad, setBad] = useState<Record<string, boolean>>({});
+  const first = useRef<HTMLInputElement>(null);
+  useEffect(() => { first.current?.focus({ preventScroll: true }); }, []);
+  const n = digits(num), e = digits(exp), brand = brandOf(n), amex = brand === 'Amex';
+  const mm = +e.slice(0, 2), yy = +e.slice(2);
+  const ok = { num: n.length === (amex ? 15 : 16), exp: e.length === 4 && mm >= 1 && mm <= 12 && (2000 + yy) * 12 + mm >= 2026 * 12 + 12, cvc: digits(cvc).length === (amex ? 4 : 3) };
+  useEffect(() => { onReady(ok.num && ok.exp && ok.cvc ? { number: n, exp: `${e.slice(0, 2)}/${e.slice(2)}`, cvc: digits(cvc), brand } : null); }, [num, exp, cvc]); // eslint-disable-line react-hooks/exhaustive-deps
+  const blur = (k: keyof typeof ok, v: string) => setBad(b => ({ ...b, [k]: !!v && !ok[k] }));
+  return (
+    <div className="fields">
+      <div className="fld2">
+        <input ref={first} className="in" inputMode="numeric" autoComplete="cc-number" placeholder="Card number" aria-label="Card number" aria-invalid={bad.num || undefined}
+          value={num} onFocus={() => setBad(b => ({ ...b, num: false }))} onBlur={() => blur('num', num)}
+          onChange={ev => { const d = digits(ev.target.value).slice(0, brandOf(digits(ev.target.value)) === 'Amex' ? 15 : 16);
+            setNum(brandOf(d) === 'Amex' ? [d.slice(0, 4), d.slice(4, 10), d.slice(10)].filter(Boolean).join(' ') : d.replace(/(\d{4})(?=\d)/g, '$1 ')); }} />
+        <span className={'brand' + (brand ? ' on' : '')}>{brand || 'Card'}</span>
+      </div>
+      <div className="two">
+        <input className="in" inputMode="numeric" autoComplete="cc-exp" placeholder="MM / YY" aria-label="Expiry date" aria-invalid={bad.exp || undefined}
+          value={exp} onFocus={() => setBad(b => ({ ...b, exp: false }))} onBlur={() => blur('exp', exp)}
+          onChange={ev => { let d = digits(ev.target.value).slice(0, 4); if (d.length === 1 && +d > 1) d = '0' + d;
+            const back = (ev.nativeEvent as InputEvent).inputType === 'deleteContentBackward';
+            setExp(d.length > 2 || (d.length === 2 && !back) ? d.slice(0, 2) + ' / ' + d.slice(2) : d); }} />
+        <input className="in" inputMode="numeric" autoComplete="cc-csc" placeholder="CVC" aria-label="Security code" aria-invalid={bad.cvc || undefined}
+          value={cvc} onFocus={() => setBad(b => ({ ...b, cvc: false }))} onBlur={() => blur('cvc', cvc)} onChange={ev => setCvc(digits(ev.target.value).slice(0, 4))} />
+      </div>
+    </div>
+  );
+}
+
+export function PaymentRecovery(p: PaymentRecoveryProps) {
+  const { status, card, plan, amount, billDate, nextBill, retries, pauseOn, losses, attempts = [], savedOnly } = p;
+  const vars = { ...(p.accent ? { '--accent': p.accent } : {}), ...(p.onAccent ? { '--on-accent': p.onAccent } : {}) } as CSSProperties;
+  const [editing, setEditing] = useState(false);
+  const [ready, setReady] = useState<NewCard | null>(null);
+  const [busy, setBusy] = useState<'' | 'pay' | 'retry'>('');
+  const [error, setError] = useState('');
+  const [reminded, setReminded] = useState(false);
+  useEffect(() => { setEditing(false); setError(''); }, [status]);
+  const view = editing ? 'form' : status;
+  const ref = useGlide(view + attempts.length + error);
+  const P = money(amount), save = status === 'expiring';
+
+  const pill = {
+    expiring: <span className="pill amber"><i className="dt" />Card expires soon</span>,
+    declined: <span className="pill red"><i className="dt" />Payment failed</span>,
+    paused: <span className="pill red"><i className="dt" />{plan} paused</span>,
+    recovered: <span className="pill green"><i className="dt" />{savedOnly ? 'Card updated' : 'Paid'}</span>,
+  }[status];
+
+  const pay = async (e?: FormEvent) => {
+    e?.preventDefault(); if (!ready || busy) return;
+    setError(''); setBusy('pay');
+    try { await p.onPay(ready); } catch (err) { setError(err instanceof Error ? err.message : 'That card was declined. Try a different card.'); }
+    setBusy('');
+  };
+  const spin = (k: string) => busy === k && <Icon n="notch" cls="i spin" />;
+
+  return (
+    <section ref={ref} className="upr card" style={vars} aria-label="Billing">
+      <div className="hd"><h2>Billing</h2><span key={status} className="pop">{pill}</span></div>
+      <div className="panel" key={view}>
+        {view === 'expiring' && <div className="sw">
+          <Lead icon="card" title={`${card.brand} ending ${card.last4}`} sub={`Expires ${card.exp} · before your next bill`} value={P} valueSub={`due ${billDate}`} />
+          <Rows label="Next bill"><KV k={`${plan}, monthly`} v={P} /><KV k="Charged on" v={billDate} /><KV k="Card" v={`Expires ${card.exp}`} cls="warn" /></Rows>
+          <Note icon="info" tone="blue" title="Update it now and nothing changes" sub="Your plan and credits carry on as they are." />
+        </div>}
+        {view === 'declined' && <div className="sw">
+          <Lead icon="card" tone="red" title={`${card.brand} ending ${card.last4}`} sub={`Declined ${billDate} · not enough funds`} value={P} valueSub="due now" />
+          <Rows label="What happens next">
+            <li className="bad"><Icon n="xCircle" /><span className="k">Charge declined</span><time>{billDate}</time></li>
+            {attempts.map((t, i) => <li key={i} className="bad sw"><Icon n="xCircle" /><span className="k">You retried, declined again</span><time>{t}</time></li>)}
+            {retries.map((d, i) => <li key={d}><i className="ring" /><span className="k">{i === retries.length - 1 ? 'Last retry' : 'Automatic retry'}</span><time>{d}</time></li>)}
+            <li className="mut"><i className="ring" /><span className="k">{plan} pauses</span><time>{pauseOn}</time></li>
+          </Rows>
+          <Note icon="clock" tone="amber" title={`You still have ${plan} until ${pauseOn}`} sub="Pay before then and nothing changes." />
+        </div>}
+        {view === 'paused' && <div className="sw">
+          <Lead icon="pause" tone="red" title={`${plan} is paused`} sub="Retries failed · your work is safe" value={P} valueSub="due" />
+          <Rows label="Paused until you pay" right={`${losses.length} things`}>{losses.map(l => <li key={l} className="mut"><Icon n="x" /><span className="k">{l}</span></li>)}</Rows>
+          <Note icon="undo" tone="blue" title={`Pay and ${plan} comes back right away`} sub="Everything you made is still here." />
+        </div>}
+        {view === 'form' && <div className="sw">
+          <form className="sec" onSubmit={pay} noValidate>
+            <div className="lb"><b>Card details</b></div>
+            <CardForm onReady={setReady} />
+            <div className={'err' + (error ? ' on' : '')} role="alert"><span>{error}</span></div>
+            <button hidden />
+          </form>
+          <Rows label={save ? 'Next bill' : 'Due now'}><KV k={`${plan}, monthly`} v={P} />{save && <KV k="Charged on" v={billDate} />}</Rows>
+          {save ? <Note icon="lock" title="Nothing is charged today" sub={`Your ${billDate} bill goes on this card.`} />
+            : <Note icon="lock" title="Charged once now, then each month" sub="You can remove the card any time in Billing." />}
+        </div>}
+        {view === 'recovered' && <div className="sw">
+          <Lead icon="checkCircle" tone="green" title={savedOnly ? 'Card saved' : 'Payment received'} sub={`${card.brand} ending ${card.last4} · ${savedOnly ? 'expires ' + card.exp : 'today'}`} value={savedOnly ? undefined : P} valueSub="paid" />
+          <Rows label="Next bill"><KV k={`${plan}, monthly`} v={P} /><KV k="Charged on" v={savedOnly ? billDate : nextBill} /><KV k="Card" v={`${card.brand} ${card.last4}`} /></Rows>
+          <Note icon="checkCircle" tone="green" title="Nothing else changed" sub={`${plan}, your credits and settings carried on.`} />
+        </div>}
+      </div>
+      <div className="ft sw" key={'f' + view}>
+        {view === 'expiring' && <>{reminded ? <button className="btn ghost set" disabled><Icon n="check" />Reminder set</button>
+          : <button className="btn secondary" onClick={() => { setReminded(true); p.onRemind?.(); }}>Remind me later</button>}
+          <button className="btn primary" onClick={() => setEditing(true)}>Update card</button></>}
+        {view === 'declined' && <><button className="btn secondary" aria-busy={busy === 'retry' || undefined}
+          onClick={async () => { setBusy('retry'); await p.onRetry(); setBusy(''); }}>{spin('retry')}Retry this card</button>
+          <button className="btn primary" onClick={() => setEditing(true)}>Update card</button></>}
+        {view === 'paused' && <><button className="btn secondary" onClick={p.onSwitchToFree}>Switch to Free</button><button className="btn primary" onClick={() => setEditing(true)}>Pay {P}</button></>}
+        {view === 'form' && <><button className="btn secondary" onClick={() => { setEditing(false); setError(''); }}>Cancel</button>
+          <button className="btn primary" disabled={!ready} aria-busy={busy === 'pay' || undefined} onClick={() => pay()}>{spin('pay')}{save ? 'Save card' : `Pay ${P}`}</button></>}
+        {view === 'recovered' && <>{!savedOnly && <button className="btn secondary" onClick={p.onViewReceipt}>View receipt</button>}<button className="btn primary" onClick={p.onDone}>Done</button></>}
+      </div>
+    </section>
+  );
+}

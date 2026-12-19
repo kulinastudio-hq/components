@@ -1,0 +1,38 @@
+import { useState } from 'react';
+import { WeeklyRecap, type RecapWeek } from './WeeklyRecap';
+
+/* Sample data. */
+const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
+const BUSY: RecapWeek = {
+  label: 'Dec 8 – 14', minutes: 400, previous: 330, days: [44, 36, 62, 110, 70, 28, 50], lessons: [2, 2, 3, 5, 3, 1, 2], when: 'mostly in the evening',
+  stats: [['Lessons finished', 18, 4], ['Words learned', 142, 30], ['Days practised', '6 of 7', 1]],
+  goals: [[360, 80], [420, 100], [480, 120]], starts: 'Monday, Dec 15',
+  highlight: { title: 'Your best week since October', sub: 'You practised on 6 of 7 days.' },
+};
+const QUIET: RecapWeek = {
+  ...BUSY, minutes: 25, previous: 400, days: [25, 0, 0, 0, 0, 0, 0], lessons: [2, 0, 0, 0, 0, 0, 0], when: 'in the morning', quiet: true,
+  stats: [['Lessons finished', 2, -16], ['Days practised', '1 of 7', -5]], goals: [[30, 40], [60, 50], [120, 60]],
+  highlight: { title: 'Pick up where you left off', sub: 'Unit 4, lesson 3 is waiting. About 5 minutes.' },
+};
+
+export default function Example() {
+  const [quiet, setQuiet] = useState(false);
+  const [last, setLast] = useState('');
+  return (
+    <div style={{ display: 'grid', justifyItems: 'center', gap: 16, padding: 24 }}>
+      <div className="uwr" style={{ display: 'flex', gap: 6 }}>
+        <button className="chipb" aria-pressed={quiet} onClick={() => setQuiet(q => !q)}>Quiet week</button>
+      </div>
+      <WeeklyRecap
+        week={quiet ? QUIET : BUSY}
+        // accent="#cbbcff"  ← re-theme the primary colour
+        onSetGoal={async m => { await wait(700); setLast(`Goal set: ${m} minutes next week.`); }}
+        onFeedback={v => setLast(v === null ? '' : v ? 'Thanks. We’ll show more like this.' : 'Got it. We’ll show less of this.')}
+        onClose={() => setLast('Closed. The recap stays in Activity until Sunday.')}
+        onStartLesson={() => setLast('Start lesson: open Unit 4, lesson 3 here.')}
+        onDone={() => setLast('Done. See you next Sunday.')}
+      />
+      <p style={{ color: '#85888D', fontSize: 12, margin: 0, minHeight: 20 }}>{last}</p>
+    </div>
+  );
+}

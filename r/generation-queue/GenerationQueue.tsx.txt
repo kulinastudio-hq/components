@@ -1,0 +1,173 @@
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import './generation-queue.css';
+
+/* ---------------------------------------------------------------------------
+   Generation queue
+   A queue for AI generations that is honest about credits. Each job shows its
+   place in line and how far along it is. Credits are held while a job waits,
+   spent when it finishes and handed back when it fails or is cancelled.
+
+   <GenerationQueue jobs={…} available={…} />
+   The card picks its state from the jobs: running, needs credits, partly
+   failed, done, cancelled or empty. No dependencies besides React.
+--------------------------------------------------------------------------- */
+
+const I = {
+  check: '<polyline points="40 144 96 200 224 72"/>',
+  checkCircle: '<circle cx="128" cy="128" r="96"/><polyline points="88 136 112 160 168 104"/>',
+  clock: '<circle cx="128" cy="128" r="96"/><polyline points="128 72 128 128 184 128"/>',
+  notch: '<path d="M168,40a97,97,0,0,1,56,88,96,96,0,0,1-192,0A97,97,0,0,1,88,40"/>',
+  x: '<line x1="200" y1="56" x2="56" y2="200"/><line x1="200" y1="200" x2="56" y2="56"/>',
+  xCircle: '<circle cx="128" cy="128" r="96"/><line x1="160" y1="96" x2="96" y2="160"/><line x1="160" y1="160" x2="96" y2="96"/>',
+  warning: '<path d="M142.41,40.22l87.46,151.87C236,202.79,228.08,216,215.46,216H40.54C27.92,216,20,202.79,26.13,192.09L113.59,40.22C119.89,29.26,136.11,29.26,142.41,40.22Z"/><line x1="128" y1="136" x2="128" y2="104"/><circle class="f" cx="128" cy="176" r="12"/>',
+  lightning: '<polygon points="160 16 144 96 208 120 96 240 112 160 48 136 160 16"/>',
+  undo: '<polyline points="24 56 24 104 72 104"/><path d="M67.59,192A88,88,0,1,0,65.77,65.77L24,104"/>',
+  image: '<rect x="32" y="48" width="192" height="160" rx="8"/><circle cx="96" cy="100" r="14"/><path d="M32,168l56-56a8,8,0,0,1,11.31,0L176,188.69"/><path d="M144,156l20-20a8,8,0,0,1,11.31,0L224,184"/>',
+} as const;
+const Icon = ({ n, cls = 'i' }: { n: keyof typeof I; cls?: string }) => (
+  <svg className={cls} viewBox="0 0 256 256" aria-hidden="true" dangerouslySetInnerHTML={{ __html: I[n] }} />
+);
+
+export type GenJob = {
+  id: string;
+  name: string;
+  /** shown under the name, e.g. "Image · 1024 × 1024" */
+  detail: string;
+  /** credits this job costs */
+  cost: number;
+  status: 'queued' | 'running' | 'done' | 'failed' | 'cancelled' | 'waiting';
+  /** 0–100 while running */
+  progress?: number;
+  /** CSS background for the finished result, e.g. url(...) or a gradient */
+  preview?: string;
+  /** why it failed, in plain words */
+  error?: string;
+};
+export type GenerationQueueProps = {
+  jobs: GenJob[];
+  /** credits the person can still spend, after holds */
+  available: number;
+  /** true while your top-up request runs */
+  busy?: boolean;
+  onCancel: (id: string) => void;
+  onCancelQueued: () => void;
+  onTopUp: () => void;
+  onRetry: () => void;
+  onView: () => void;
+  onClear: () => void;
+  onNew: () => void;
+  accent?: string;
+  onAccent?: string;
+};
+
+const ORD = ['Next', '2nd in line', '3rd in line', '4th in line', '5th in line', '6th in line', '7th in line'];
+const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const sum = (js: GenJob[]) => js.reduce((a, j) => a + j.cost, 0);
+
+/* the card glides to its new height instead of jumping */
+function useGlide(dep: unknown) {
+  const ref = useRef<HTMLElement>(null), h = useRef(0);
+  useLayoutEffect(() => {
+    const el = ref.current; if (!el) return;
+    const h1 = el.getBoundingClientRect().height, h0 = h.current; h.current = h1;
+    if (!h0 || Math.abs(h1 - h0) < 1 || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+    el.animate([{ height: h0 + 'px', overflow: 'hidden' }, { height: h1 + 'px', overflow: 'hidden' }], { duration: 340, easing: 'cubic-bezier(.22,1,.36,1)' });
+  }, [dep]);
+  return ref;
+}
+
+export function GenerationQueue({ jobs, available, busy, onCancel, onCancelQueued, onTopUp, onRetry, onView, onClear, onNew, accent, onAccent }: GenerationQueueProps) {
+  const vars = { ...(accent ? { '--accent': accent } : {}), ...(onAccent ? { '--on-accent': onAccent } : {}) } as CSSProperties;
+  const by = (s: GenJob['status']) => jobs.filter(j => j.status === s);
+  const waiting = by('waiting'), queued = by('queued'), done = by('done'), failed = by('failed'), cancelled = by('cancelled');
+  const held = sum([...queued, ...by('running')]);
+  const state = !jobs.length ? 'empty' : waiting.length ? 'waiting' : held ? 'running' : failed.length ? 'failed' : cancelled.length ? 'cancelled' : 'done';
+  const ref = useGlide(state + jobs.map(j => j.id + j.status).join());
+
+  /* only results that just finished pop in */
+  const seen = useRef(new Set<string>());
+  const [fresh, setFresh] = useState<string[]>([]);
+  useEffect(() => {
+    const now = done.map(j => j.id).filter(id => !seen.current.has(id));
+    if (seen.current.size) setFresh(now); done.forEach(j => seen.current.add(j.id));
+    if (!seen.current.size) jobs.forEach(j => j.status === 'done' && seen.current.add(j.id));
+  }, [done.length]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const pill: Record<string, ReactNode> = {
+    running: <span className="pill amber"><i className="dt" />Running</span>,
+    waiting: <span className="pill amber"><i className="dt" />Needs credits</span>,
+    failed: <span className="pill amber"><i className="dt" />{failed.length} failed</span>,
+    done: <span className="pill green"><i className="dt" />Done</span>,
+    cancelled: <span className="pill nd">{cancelled.length} cancelled</span>,
+    empty: <span className="pill nd">Nothing running</span>,
+  };
+  const side = state === 'running' ? `${held} credits on hold` : state === 'waiting' ? `${sum(waiting) - Math.max(0, available)} credits short` : `${sum(done)} credits used`;
+  const Note = ({ icon, tone, title, sub }: { icon: keyof typeof I; tone: string; title: string; sub: string }) => (
+    <div className="sec note"><span className={'tile ' + tone}><Icon n={icon} /></span><div className="nt"><b>{title}</b><span className="s">{sub}</span></div></div>
+  );
+  const left = queued.length + waiting.length;
+  const cancelBtn = left ? <button className="btn secondary" onClick={onCancelQueued}>Cancel {left} queued</button> : null;
+
+  const preview = (j: GenJob) => {
+    if (j.status === 'done') return <span className={'pv img' + (fresh.includes(j.id) ? ' pop' : '')} style={{ background: j.preview }} role="img" aria-label="Result" />;
+    if (j.status === 'running') return <span className="pv running"><Icon n="notch" cls="i spin" /></span>;
+    if (j.status === 'failed') return <span className="pv failed"><Icon n="xCircle" /></span>;
+    if (j.status === 'waiting') return <span className="pv waiting"><Icon n="clock" /></span>;
+    return <span className="pv"><Icon n={j.status === 'cancelled' ? 'x' : 'clock'} /></span>;
+  };
+  const status = (j: GenJob) => {
+    const x = <button className="x" aria-label={`Cancel ${j.name}`} onClick={() => onCancel(j.id)}><Icon n="x" /></button>;
+    switch (j.status) {
+      case 'done': return <span className="js done"><Icon n="check" />Done</span>;
+      case 'running': return <span className="js running num">{Math.round(j.progress ?? 0)}%</span>;
+      case 'failed': return <span className="js failed">Failed</span>;
+      case 'cancelled': return <span className="js">Cancelled</span>;
+      case 'waiting': return <span className="qx"><span className="js waiting">Needs credits</span>{x}</span>;
+      default: return <span className="qx"><span className="js">{ORD[queued.indexOf(j)] ?? 'Queued'}</span>{x}</span>;
+    }
+  };
+
+  return (
+    <section ref={ref} className="ugq card" style={vars} aria-label="Generations">
+      <div className="hd"><h2>Generations</h2><span key={state} className="pop">{pill[state]}</span></div>
+      {state === 'empty' ? (
+        <>
+          <div className="panel"><div className="empty sw"><span className="tile"><Icon n="image" /></span><div><b>Nothing generating</b><span className="s">New images show up here while they render.</span></div></div></div>
+          <div className="ft sw"><button className="btn primary" onClick={onNew}>New generation</button></div>
+        </>
+      ) : (
+        <>
+          <div className="panel">
+            <div className="sec">
+              <div className="lb"><b>{plural(jobs.length, 'job')}</b><span className="num">{side}</span></div>
+              <div className="segs" style={{ marginTop: 10 }}>
+                {jobs.map(j => <i key={j.id} className={j.status}>{j.status === 'running' && <b style={{ width: `${j.progress ?? 0}%` }} />}</i>)}
+              </div>
+              <ul className="jobs">
+                {jobs.map(j => (
+                  <li key={j.id} className={'job ' + j.status}>
+                    {preview(j)}
+                    <div className="gr"><b>{j.name}</b><span className="s">{j.detail} · {j.cost} credits</span></div>
+                    {status(j)}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            {state === 'running' && <Note icon="lightning" tone="blue" title={`${held} credits on hold`} sub="Held until each image finishes. Failed or cancelled jobs give them back." />}
+            {state === 'waiting' && <Note icon="warning" tone="amber" title={`${plural(waiting.length, 'job')} need ${sum(waiting)} credits`} sub={`You have ${Math.max(0, available)} left. Top up and they start right away.`} />}
+            {state === 'failed' && <Note icon="xCircle" tone="red" title={`${failed.map(j => j.name.split(',')[0]).join(', ')} failed, ${sum(failed)} credits returned`} sub={failed[0].error ?? 'Edit the prompt and try again.'} />}
+            {state === 'done' && <Note icon="checkCircle" tone="green" title={`${plural(done.length, 'image')} ready`} sub="They stay in your library until you delete them." />}
+            {state === 'cancelled' && <Note icon="undo" tone="blue" title={`${sum(cancelled)} credits back in your balance`} sub="Cancelled jobs never started, so nothing was charged." />}
+          </div>
+          <div className="ft sw" key={state}>
+            {state === 'running' && <>{cancelBtn}<button className="btn secondary" onClick={onView}>{done.length ? `View ${plural(done.length, 'result')}` : 'Open library'}</button></>}
+            {state === 'waiting' && <>{cancelBtn}<button className="btn primary" aria-busy={busy || undefined} onClick={onTopUp}>{busy && <Icon n="notch" cls="i spin" />}Top up credits</button></>}
+            {state === 'failed' && <><button className="btn secondary" onClick={onRetry}>Edit and retry</button><button className="btn primary" onClick={onView}>View {plural(done.length, 'result')}</button></>}
+            {state === 'done' && <><button className="btn secondary" onClick={onClear}>Clear list</button><button className="btn primary" onClick={onView}>View results</button></>}
+            {state === 'cancelled' && <><button className="btn secondary" onClick={onClear}>Clear list</button><button className="btn primary" onClick={onView}>View {plural(done.length, 'result')}</button></>}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}

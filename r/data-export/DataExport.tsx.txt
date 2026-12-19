@@ -1,0 +1,155 @@
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import './data-export.css';
+
+/* ---------------------------------------------------------------------------
+   Data export request
+   Request a copy of your data without guessing: pick what to include and the
+   format, follow it while it is packed, download it before the link expires,
+   and get a clear way forward when a part fails or the link runs out.
+
+   <DataExport status="choose" categories={…} />
+   Sizes are in MB. The card does the maths and the copy for each state.
+   No dependencies besides React.
+--------------------------------------------------------------------------- */
+
+const I = {
+  check: '<polyline points="40 144 96 200 224 72"/>',
+  checkCircle: '<circle cx="128" cy="128" r="96"/><polyline points="88 136 112 160 168 104"/>',
+  notch: '<path d="M168,40a97,97,0,0,1,56,88,96,96,0,0,1-192,0A97,97,0,0,1,88,40"/>',
+  envelope: '<rect x="32" y="48" width="192" height="160" rx="8"/><polyline points="224 56 128 144 32 56"/>',
+  clock: '<circle cx="128" cy="128" r="96"/><polyline points="128 72 128 128 184 128"/>',
+  file: '<path d="M200,224H56a8,8,0,0,1-8-8V40a8,8,0,0,1,8-8h96l56,56V216A8,8,0,0,1,200,224Z"/><polyline points="152 32 152 88 208 88"/>',
+  lock: '<rect x="40" y="88" width="176" height="128" rx="8"/><path d="M88,88V56a40,40,0,0,1,80,0V88"/>',
+  warning: '<path d="M142.41,40.22l87.46,151.87C236,202.79,228.08,216,215.46,216H40.54C27.92,216,20,202.79,26.13,192.09L113.59,40.22C119.89,29.26,136.11,29.26,142.41,40.22Z"/><line x1="128" y1="136" x2="128" y2="104"/><circle class="f" cx="128" cy="176" r="12"/>',
+  xCircle: '<circle cx="128" cy="128" r="96"/><line x1="160" y1="96" x2="96" y2="160"/><line x1="160" y1="160" x2="96" y2="96"/>',
+  shield: '<path d="M40,114.79V56a8,8,0,0,1,8-8H208a8,8,0,0,1,8,8v58.77c0,84.18-71.31,112.07-85.54,116.8a7.54,7.54,0,0,1-4.92,0C111.31,226.86,40,199,40,114.79Z"/><polyline points="88 136 112 160 168 104"/>',
+  download: '<line x1="128" y1="40" x2="128" y2="144"/><polyline points="80 96 128 144 176 96"/><path d="M216,144v64a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V144"/>',
+} as const;
+const Icon = ({ n, cls = 'i' }: { n: keyof typeof I; cls?: string }) => (
+  <svg className={cls} viewBox="0 0 256 256" aria-hidden="true" dangerouslySetInnerHTML={{ __html: I[n] }} />
+);
+
+export type ExportCategory = { id: string; name: string; /** MB */ size: number };
+export type ExportPart = ExportCategory & { ok: boolean };
+export type DataExportProps = {
+  status: 'choose' | 'preparing' | 'ready' | 'partial' | 'expired';
+  categories: ExportCategory[];
+  /** what is ticked when the card opens */
+  defaultSelected?: string[];
+  email: string;
+  /** the parts of the current export; ok is false while packing or after a failure */
+  parts?: ExportPart[];
+  /** 0–100 while preparing */
+  progress?: number;
+  file?: { name: string; format: string; made: string; expires: string };
+  /** why a part failed, in plain words */
+  failReason?: string;
+  onRequest: (ids: string[], format: 'JSON' | 'CSV') => Promise<void>;
+  onCancelRequest: () => void;
+  onDownload: (partsOnly?: boolean) => Promise<void>;
+  onDelete: () => void;
+  onRetry: () => void;
+  onRequestAgain: () => void;
+  onClose?: () => void;
+  accent?: string;
+  onAccent?: string;
+};
+
+const size = (mb: number) => (mb >= 1000 ? (mb / 1024).toFixed(1) + ' GB' : mb + ' MB');
+const total = (l: { size: number }[]) => l.reduce((a, c) => a + c.size, 0);
+
+function useGlide(dep: unknown) {
+  const ref = useRef<HTMLElement>(null), h = useRef(0);
+  useLayoutEffect(() => {
+    const el = ref.current; if (!el) return;
+    const h1 = el.getBoundingClientRect().height, h0 = h.current; h.current = h1;
+    if (!h0 || Math.abs(h1 - h0) < 1 || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+    el.animate([{ height: h0 + 'px', overflow: 'hidden' }, { height: h1 + 'px', overflow: 'hidden' }], { duration: 340, easing: 'cubic-bezier(.22,1,.36,1)' });
+  }, [dep]);
+  return ref;
+}
+const Note = ({ icon, tone = '', title, sub }: { icon: keyof typeof I; tone?: string; title: string; sub: string }) => (
+  <div className="sec note"><span className={'tile ' + tone}><Icon n={icon} /></span><div className="nt"><b>{title}</b><span className="s">{sub}</span></div></div>
+);
+
+export function DataExport(p: DataExportProps) {
+  const { status, categories, email, parts = [], progress = 0, file } = p;
+  const vars = { ...(p.accent ? { '--accent': p.accent } : {}), ...(p.onAccent ? { '--on-accent': p.onAccent } : {}) } as CSSProperties;
+  const [sel, setSel] = useState<string[]>(p.defaultSelected ?? categories.map(c => c.id));
+  const [format, setFormat] = useState<'JSON' | 'CSV'>('JSON');
+  const [busy, setBusy] = useState('');
+  const [confirmDel, setConfirmDel] = useState(false);
+  const [done, setDone] = useState(false);
+  const ref = useGlide(status + confirmDel);
+  useEffect(() => { setConfirmDel(false); setDone(false); }, [status]);
+  useEffect(() => { if (!confirmDel) return; const t = setTimeout(() => setConfirmDel(false), 3000); return () => clearTimeout(t); }, [confirmDel]);
+
+  const picked = categories.filter(c => sel.includes(c.id)), mb = total(picked);
+  const ok = parts.filter(c => c.ok), bad = parts.filter(c => !c.ok), T = total(ok);
+  const run = async (k: string, fn: () => Promise<void>) => { setBusy(k); await fn(); setBusy(''); };
+  const spin = (k: string) => busy === k && <Icon n="notch" cls="i spin" />;
+  const pill = {
+    choose: <span className="pill nd">{picked.length ? (mb >= 2000 ? 'About 6 hours' : 'About 2 hours') : 'Nothing picked'}</span>,
+    preparing: <span className="pill amber"><i className="dt" />Preparing</span>,
+    ready: <span className="pill green"><i className="dt" />Ready</span>,
+    partial: <span className="pill amber"><i className="dt" />{ok.length} of {parts.length} ready</span>,
+    expired: <span className="pill nd">Expired</span>,
+  }[status];
+
+  return (
+    <section ref={ref} className="udx card" style={vars} aria-label="Export your data">
+      <div className="hd"><h2>Export your data</h2><span key={status} className="pop">{pill}</span></div>
+      <div className="panel"><div className="sw" key={status}>
+        {status === 'choose' && <>
+          <div className="sec"><div className="lb"><b>Include</b><span className="num">{picked.length ? size(mb) : '—'}</span></div>
+            <ul className="opts" role="group" aria-label="Include">{categories.map(c => (
+              <li key={c.id}><button className="chk" role="checkbox" aria-checked={sel.includes(c.id)} onClick={() => setSel(s => (s.includes(c.id) ? s.filter(x => x !== c.id) : [...s, c.id]))}>
+                <span className="bx"><Icon n="check" /></span><span className="k">{c.name}</span><time>{size(c.size)}</time></button></li>
+            ))}</ul></div>
+          <div className="sec"><div className="lb"><b>Format</b><span>{format === 'JSON' ? 'Keeps everything, for apps' : 'Opens in a spreadsheet'}</span></div>
+            <div className="fmt"><div className="seg" role="radiogroup" aria-label="Format">{(['JSON', 'CSV'] as const).map(f => <button key={f} role="radio" aria-checked={f === format} onClick={() => setFormat(f)}>{f}</button>)}</div></div></div>
+          <Note icon="envelope" title={`We email ${email} when it’s ready`} sub="The download link works for 7 days." />
+        </>}
+        {status === 'preparing' && <>
+          <div className="sec"><div className="lb"><b>Progress</b></div><ul className="list">
+            <li className="ok"><Icon n="checkCircle" /><span className="k">Request received</span><time>{file?.made}</time></li>
+            <li className="warn"><Icon n="notch" cls="i spin" /><span className="k">Preparing {bad.length} {bad.length === 1 ? 'file' : 'files'}</span><time className="num">{Math.round(progress)}%</time></li>
+            <li style={{ display: 'block' }}><div className="prog2"><i style={{ '--p': `${progress}%` } as CSSProperties} /></div></li>
+            <li className="mut"><i className="ring" /><span className="k">Ready to download</span><time>—</time></li>
+            <li className="mut"><i className="ring" /><span className="k">Link expires</span><time>7 days later</time></li>
+          </ul></div>
+          <Note icon="clock" title="You can close this page" sub="We email you the moment it’s ready." />
+        </>}
+        {status === 'ready' && file && <>
+          <div className="sec rw"><span className="tile"><Icon n="file" /></span><div className="gr"><span className="t">{file.name}</span><span className="s num">{size(T)} · {file.format} · made {file.made}</span></div>
+            <div className="val"><span className="t">{file.expires}</span><span className="s">link expires</span></div></div>
+          <div className="sec"><div className="lb"><b>Inside</b></div><ul className="list">{ok.map(c => <li key={c.id}><span className="k">{c.name}</span><b className="num">{size(c.size)}</b></li>)}</ul></div>
+          <Note icon="lock" title="Only you can open this link" sub="You’ll be asked to sign in before it downloads." />
+        </>}
+        {status === 'partial' && <>
+          <div className="sec"><div className="lb"><b>Inside</b></div><ul className="list">{parts.map(c => (
+            <li key={c.id} className={c.ok ? 'ok' : 'bad'}><Icon n={c.ok ? 'checkCircle' : 'xCircle'} /><span className="k">{c.name}</span><b className={'num' + (c.ok ? '' : ' bad')}>{c.ok ? size(c.size) : 'Failed'}</b></li>
+          ))}</ul></div>
+          <Note icon="warning" tone="amber" title={`${bad.map(c => c.name).join(', ')} couldn’t be packed`} sub={p.failReason ?? 'Retry and we’ll split it into smaller parts.'} />
+        </>}
+        {status === 'expired' && file && <>
+          <div className="sec rw"><span className="tile"><Icon n="clock" /></span><div className="gr"><span className="t">Link expired {file.expires}</span><span className="s">The files were deleted from our servers</span></div></div>
+          <Note icon="shield" title="Exports are kept for 7 days" sub="So a copy of your data doesn’t sit around." />
+        </>}
+      </div></div>
+      <div className="ft sw" key={'f' + status}>
+        {status === 'choose' && <><button className="btn secondary" onClick={p.onClose}>Cancel</button>
+          <button className="btn primary" disabled={!picked.length} aria-busy={busy === 'req' || undefined} onClick={() => run('req', () => p.onRequest(sel, format))}>{spin('req')}Request export</button></>}
+        {status === 'preparing' && <><button className="btn secondary" onClick={p.onCancelRequest}>Cancel request</button><button className="btn secondary" onClick={p.onClose}>Done</button></>}
+        {status === 'ready' && <>
+          {confirmDel ? <button className="btn danger" onClick={p.onDelete}>Delete for good</button> : <button className="btn secondary" onClick={() => setConfirmDel(true)}>Delete export</button>}
+          {done ? <button className="btn ghost set" disabled><Icon n="check" />Downloaded</button>
+            : <button className="btn primary" aria-busy={busy === 'dl' || undefined} onClick={() => run('dl', async () => { await p.onDownload(); setDone(true); setTimeout(() => setDone(false), 2200); })}>{spin('dl')}Download {size(T)}</button>}
+        </>}
+        {status === 'partial' && <><button className="btn secondary" aria-busy={busy === 'dp' || undefined} onClick={() => run('dp', () => p.onDownload(true))}>{spin('dp')}Download {ok.length} {ok.length === 1 ? 'part' : 'parts'}</button>
+          <button className="btn primary" onClick={p.onRetry}>Retry {bad[0]?.name.toLowerCase()}</button></>}
+        {status === 'expired' && <><button className="btn secondary" onClick={p.onClose}>Close</button><button className="btn primary" onClick={p.onRequestAgain}>Request again</button></>}
+      </div>
+    </section>
+  );
+}

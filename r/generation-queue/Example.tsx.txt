@@ -1,0 +1,69 @@
+import { useEffect, useState } from 'react';
+import { GenerationQueue, type GenJob } from './GenerationQueue';
+
+/* Sample data. Nothing is generated or charged. */
+const COST = 30;
+const PROMPTS: [string, string, string][] = [
+  ['Lighthouse at dawn, film grain', '#F4858A', '#B896F3'], ['Amber bottle on marble', '#D89F3C', '#F4858A'],
+  ['Isometric cabin in snow', '#83ABF3', '#42B8ED'], ['Portrait, soft window light', '#B896F3', '#83ABF3'],
+];
+const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
+let uid = 0;
+const make = (credits: number) => {
+  let left = credits;
+  return PROMPTS.map(([name, a, b]): GenJob => {
+    const ok = left >= COST; if (ok) left -= COST;
+    return { id: String(++uid), name, detail: 'Image · 1024 × 1024', cost: COST, status: ok ? 'queued' : 'waiting', preview: `linear-gradient(135deg,${a},${b})` };
+  });
+};
+
+export default function Example() {
+  const [balance, setBalance] = useState(200);
+  const [jobs, setJobs] = useState<GenJob[]>(() => make(200));
+  const [busy, setBusy] = useState(false);
+  const [last, setLast] = useState('');
+  const held = jobs.filter(j => j.status === 'queued' || j.status === 'running').reduce((a, j) => a + j.cost, 0);
+  const set = (id: string, patch: Partial<GenJob>) => setJobs(js => js.map(j => (j.id === id ? { ...j, ...patch } : j)));
+
+  /* your server would push progress; here one job runs at a time */
+  useEffect(() => {
+    const t = setInterval(() => {
+      setJobs(js => {
+        const r = js.find(j => j.status === 'running');
+        if (!r) { const q = js.find(j => j.status === 'queued'); return q ? js.map(j => (j === q ? { ...j, status: 'running', progress: 0 } : j)) : js; }
+        const p = Math.min(100, (r.progress ?? 0) + 3 + Math.random() * 5);
+        if (p >= 100) { setBalance(b => b - r.cost); setLast(`${r.name} is ready.`); }
+        return js.map(j => (j === r ? { ...j, progress: p, status: p >= 100 ? 'done' : 'running' } : j));
+      });
+    }, 140);
+    return () => clearInterval(t);
+  }, []);
+
+  return (
+    <div style={{ display: 'grid', justifyItems: 'center', gap: 16, padding: 24 }}>
+      <div className="ugq" style={{ display: 'flex', gap: 6 }}>
+        <button className="chipb" onClick={() => { setBalance(200); setJobs(make(200)); }}>Restart</button>
+        <button className="chipb" onClick={() => { setBalance(80); setJobs(make(80)); }}>Restart with 80 credits</button>
+      </div>
+      <GenerationQueue
+        jobs={jobs}
+        available={balance - held}
+        busy={busy}
+        // accent="#cbbcff"  ← re-theme the primary colour
+        onCancel={id => { set(id, { status: 'cancelled' }); setLast('Cancelled. Nothing was charged.'); }}
+        onCancelQueued={() => setJobs(js => js.map(j => (j.status === 'queued' || j.status === 'waiting' ? { ...j, status: 'cancelled' } : j)))}
+        onTopUp={async () => {
+          setBusy(true); await wait(800); setBusy(false); // your payment step goes here
+          setBalance(b => b + 500);
+          setJobs(js => js.map(j => (j.status === 'waiting' ? { ...j, status: 'queued' } : j)));
+          setLast('Added 500 credits. The waiting jobs are in line again.');
+        }}
+        onRetry={() => setJobs(js => js.map(j => (j.status === 'failed' ? { ...j, status: 'queued', progress: 0 } : j)))}
+        onView={() => setLast('View results: open the library here.')}
+        onClear={() => setJobs([])}
+        onNew={() => setJobs(make(balance))}
+      />
+      <p style={{ color: '#85888D', fontSize: 12, margin: 0, minHeight: 20 }}>{last}</p>
+    </div>
+  );
+}

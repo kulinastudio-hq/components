@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plan change review prototype</title>
+<meta name="claude:search" content="A working prototype of a plan change review card for a consumer subscription app. Before an upgrade, downgrade or switch to yearly, it shows what is charged today with the proration worked out, what is charged from the next bill, what you gain or lose, and when it takes effect, then confirms the change and lets you undo a scheduled one. Similar to plan change screens in Spotify, ChatGPT and Canva.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--accent:#fff;--on-accent:#111;--accent-h:color-mix(in oklab,var(--accent) 90%,#000);--page:#08090A;--canvas:#0D0E10;--surface:#161719;--raised:#212326;--hover:#2A2C30;--active:#33363A;--line:rgb(255 255 255/.1);--div:rgb(255 255 255/.07);--hair:1px;--mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,monospace;--ring:rgb(255 255 255/.09);--ring2:rgb(255 255 255/.16);--t1:#F4F5F7;--t2:#94979C;--t3:#85888D;--t4:#5E6065;--strong:#C4C6CA;--red:#F4858A;--redbg:#3B1C1D;--redbg2:#4A2325;--green:#44C77E;--greenbg:#152C1E;--amber:#D89F3C;--amberbg:#302413;--blue:#83ABF3;--bluebg:#19263F;--purple:#B896F3;--purplebg:#2A203B;--out:cubic-bezier(.22,1,.36,1);--pop:cubic-bezier(.24,1.34,.38,1)}
+@media (min-resolution:2dppx){:root{--hair:.5px}}
+body{margin:0;background:var(--page);color:var(--t1);font:14px/20px Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none;overflow-x:clip}
+*{box-sizing:border-box;min-width:0}
+b,strong{font-weight:500}
+button,input{font:inherit;color:inherit;letter-spacing:inherit}
+button{-webkit-tap-highlight-color:transparent}
+.num{font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid rgb(255 255 255/.55);outline-offset:2px}
+svg.i{width:16px;height:16px;flex:none;display:block;fill:none;stroke:currentColor;stroke-width:16;stroke-linecap:round;stroke-linejoin:round}
+svg.i .f{fill:currentColor;stroke:none}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-property:opacity,background-color,color,box-shadow!important;transition-delay:0s!important}}
+</style>
+<!--lib-embed--><script>{const h=location.hash,r=document.documentElement,set=(a,o)=>{r.style.setProperty('--accent',a);r.style.setProperty('--on-accent',o)};if(h.startsWith('#embed')){r.classList.add('embed');const m=h.match(/#embed-([0-9a-f]{6})-([0-9a-f]{6})/i);if(m)set('#'+m[1],'#'+m[2]);addEventListener('message',e=>{if(e.source===parent&&e.data&&e.data.libAccent)set(...e.data.libAccent)})}}</script><style>.embed main>header{display:none}.embed main{padding:24px 20px 40px!important}</style><!--/lib-embed-->
+</head>
+<body>
+
+<style>
+main{max-width:860px;margin:0 auto;padding:48px 24px 120px}
+header h1{margin:0;font-size:32px;line-height:1.1;font-weight:500;letter-spacing:-.02em}
+header p{margin:10px 0 0;color:var(--t2);font-size:16px;line-height:24px;max-width:68ch}
+.try{display:flex;flex-wrap:wrap;gap:8px 18px;margin:16px 0 32px;color:var(--t2)}
+.try span{display:inline-flex;align-items:center;gap:6px}
+.kbd{display:inline-block;min-width:20px;height:18px;padding:0 5px;border-radius:6px;background:var(--active);font:500 12px/18px var(--mono);color:var(--t2);text-align:center;flex:none}
+@media (pointer:coarse){.try .k{display:none}}
+.demo{display:flex;flex-direction:column;align-items:center;gap:16px}
+.ctl{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.fld{width:100%;max-width:404px;height:40px;padding:0 16px;border:0;outline:0;border-radius:999px;background:var(--raised);color:var(--t1);font:12px var(--mono);transition:box-shadow .15s ease}
+.fld::placeholder{color:var(--t2)}
+.fld:focus{box-shadow:inset 0 0 0 1px var(--t2),0 0 0 3px rgb(255 255 255/.08)}
+@media (pointer:coarse){.fld{font-size:16px}}
+.log{min-height:20px;margin:0;color:var(--t3);font-size:12px;text-align:center}
+</style>
+<style>
+.card{width:100%;max-width:404px;display:flex;flex-direction:column;gap:14px;padding:20px 4px 4px;background:var(--canvas);border-radius:28px;box-shadow:inset 0 0 0 1px var(--ring)}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:22px;padding:0 16px}
+.hd h2{margin:0;font-size:16px;line-height:20px;font-weight:500;letter-spacing:-.011em}
+.meta{display:inline-flex;align-items:center;gap:6px;color:var(--t2);font-size:12px;line-height:16px;white-space:nowrap}
+.panel{background:var(--surface);border-radius:24px;padding:4px 16px}
+.sec{padding:14px 0;border-bottom:var(--hair) solid var(--div)}
+.sec:last-child{border-bottom:0}
+.rw{display:flex;align-items:center;gap:12px}
+.gr{flex:1;display:flex;flex-direction:column;gap:3px}
+.t{font-size:16px;line-height:20px;font-weight:500;letter-spacing:-.011em}
+.s{color:var(--t2);font-size:12px;line-height:16px}
+.lb{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;line-height:16px}
+.lb b{font-weight:500}
+.lb span{color:var(--t2);text-align:right}
+.nt b{display:block;font-size:14px;line-height:18px;font-weight:500}
+.pill{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px 0 7px;border-radius:999px;background:var(--raised);color:var(--t2);font-size:12px;font-weight:500;white-space:nowrap}
+.pill .i{width:12px;height:12px}
+.pill .dt{width:6px;height:6px;border-radius:50%;background:currentColor}
+.tile{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex:none;background:var(--raised);color:var(--t2)}
+.green{background:var(--greenbg);color:var(--green)}
+.amber{background:var(--amberbg);color:var(--amber)}
+.red{background:var(--redbg);color:var(--red)}
+.blue{background:var(--bluebg);color:var(--blue)}
+.coin{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:14px;line-height:1;font-weight:500;color:#111;background:var(--c,var(--strong));overflow:hidden;outline:1px solid var(--ring);outline-offset:-1px}
+.coin svg{display:block;width:100%;height:100%}
+.coin.sm{width:16px;height:16px;font-size:10px}
+.ft{display:flex;gap:8px;padding:2px 4px 4px}
+.btn{position:relative;flex:1;height:44px;padding:0 18px;border:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out,scale .1s ease-out}
+.btn:active{scale:.97}
+.primary{background:var(--accent);color:var(--on-accent)}
+.primary:hover{background:var(--accent-h)}
+.secondary{background:var(--raised);color:var(--t1)}
+.secondary:hover{background:var(--hover)}
+.ghost{background:none;color:var(--t2)}
+.ghost:hover{background:var(--raised);color:var(--t1)}
+.danger{background:var(--redbg);color:var(--red)}
+.danger:hover{background:var(--redbg2)}
+.btn:disabled{background:var(--raised);color:var(--t4);pointer-events:none}
+.chipb{position:relative;height:32px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
+.chipb::before{content:"";position:absolute;inset:-4px 0}
+.chipb:hover,.chipb[aria-pressed=true],.chipb[aria-expanded=true]{background:var(--hover);color:var(--t1)}
+.chipb .i{width:14px;height:14px}
+.spin{animation:w3-spin .9s linear infinite}
+@keyframes w3-spin{to{rotate:360deg}}
+.tl{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--raised);color:var(--t2)}
+.tl svg{width:20px;height:20px;display:block}
+.tl .i{width:16px;height:16px}
+.tl.purple{background:var(--purplebg);color:var(--purple)}
+.av{width:34px;height:34px;border-radius:50%;flex:none;object-fit:cover;outline:1px solid rgb(255 255 255/.1);outline-offset:-1px}
+.stack{display:inline-flex;align-items:center;gap:6px;font-weight:500}
+.stack span{display:inline-flex}
+.stack img{width:20px;height:20px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px var(--surface)}
+.stack img+img{margin-left:-6px}
+.lg{display:inline-grid;place-items:center;width:14px;height:14px;flex:none}
+.lg svg{width:14px;height:14px;display:block}
+.st{display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;font-weight:500;white-space:nowrap;flex:none;color:var(--t2)}
+.st .i{width:12px;height:12px}
+.st.ok{color:var(--green)}.st.warn{color:var(--amber)}.st.bad{color:var(--red)}
+.kv{display:flex;flex-direction:column;gap:10px;margin:10px 0 0;padding:0;list-style:none}
+.kv li{display:flex;align-items:center;gap:8px;font-size:14px;line-height:18px}
+.kv li>.i{color:var(--t2)}
+.kv .k{flex:1}
+.kv b{font-weight:500;text-align:right}
+.kv .m{font:400 14px/18px var(--mono)}
+.kv .bad{color:var(--red)}.kv .warn{color:var(--amber)}.kv .mut{color:var(--t2)}
+.lb .ok{color:var(--green)}.lb .warn{color:var(--amber)}.lb .bad{color:var(--red)}
+.lb .app{display:inline-flex;align-items:center;gap:6px}
+.note{display:flex;align-items:center;gap:12px}
+.nt{flex:1;display:flex;flex-direction:column;gap:2px}
+.purple{background:var(--purplebg);color:var(--purple)}
+.chk{display:flex;align-items:center;gap:8px;width:100%;padding:0;border:0;background:none;color:var(--t1);font-size:14px;line-height:18px;text-align:left;cursor:pointer}
+.chk .bx{position:relative;width:16px;height:16px;border-radius:5px;box-shadow:inset 0 0 0 1.5px var(--t4);display:grid;place-items:center;flex:none;transition:background-color .15s ease-out,box-shadow .15s ease-out}
+.chk .bx::before{content:"";position:absolute;inset:-8px}
+.chk .bx .i{width:12px;height:12px;color:var(--on-accent);opacity:0;scale:.6;transition:opacity .15s ease-out,scale .2s var(--out)}
+.chk:hover .bx{box-shadow:inset 0 0 0 1.5px var(--t2)}
+.chk[aria-checked=true] .bx{background:var(--accent);box-shadow:none}
+.chk[data-tone=green][aria-checked=true] .bx{background:var(--green)}
+.chk[data-tone=red][aria-checked=true] .bx{background:var(--red)}
+.chk[data-tone] .bx .i{color:#111}
+.chk[aria-checked=true] .bx .i{opacity:1;scale:1}
+.chk:disabled{cursor:default}
+.in{display:block;width:100%;height:40px;padding:0 14px;border:0;outline:0;border-radius:12px;background:var(--raised);color:var(--t1);font-size:14px;line-height:18px;transition:box-shadow .15s ease-out}
+.in::placeholder{color:var(--t2)}
+.in:focus{box-shadow:inset 0 0 0 1px var(--t2),0 0 0 3px rgb(255 255 255/.06)}
+textarea.in{height:auto;min-height:76px;padding:11px 14px;resize:none;font-family:inherit}
+@media (pointer:coarse){.in{font-size:16px}}
+.seg{display:flex;padding:3px;border-radius:999px;background:var(--canvas)}
+.seg button{position:relative;flex:1;height:30px;padding:0 10px;border:0;border-radius:999px;background:none;color:var(--t2);font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap;transition:background-color .15s ease-out,color .15s ease-out}
+.seg button:hover{color:var(--t1)}
+.seg button[aria-checked=true]{background:var(--raised);color:var(--t1)}
+.chip{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border:0;border-radius:999px;background:var(--raised);color:var(--t2);font-size:12px;line-height:16px;font-weight:500;white-space:nowrap}
+.chip .i{width:12px;height:12px}
+button.chip{cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
+button.chip:hover{background:var(--hover);color:var(--t1)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.pill.nd{padding:0 8px}
+.pill,.tile{transition:background-color .2s ease-out,color .2s ease-out}
+.val{display:flex;flex-direction:column;align-items:flex-end;gap:3px;text-align:right;flex:none}
+.tot{display:flex;flex-direction:column;gap:4px;padding:16px 0}
+.amt{font-size:28px;line-height:34px;font-weight:500;letter-spacing:-.02em}
+.amt span{color:var(--t2)}
+.list{display:flex;flex-direction:column;gap:10px;margin:10px 0 0;padding:0;list-style:none}
+.list li{display:flex;align-items:center;gap:8px;font-size:14px;line-height:18px}
+.list .k{flex:1}
+.list time{font:12px/16px var(--mono);color:var(--t2);white-space:nowrap}
+.list b{font-weight:500;text-align:right}
+.list .mut,.list .mut>.i{color:var(--t2)}
+.list .ok>.i,.list b.ok{color:var(--green)}.list .bad>.i,.list b.bad{color:var(--red)}.list .warn>.i,.list b.warn{color:var(--amber)}
+.ring{width:14px;height:14px;margin:1px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1.5px var(--t4)}
+.sw{animation:b2-in .28s var(--out) both}
+@keyframes b2-in{from{opacity:0;translate:0 4px}}
+.pop{animation:b2-pop .36s var(--pop) both}
+@keyframes b2-pop{from{opacity:0;scale:.6}}
+.btn[aria-busy=true]{pointer-events:none}
+.stage{width:100%;display:flex;flex-direction:column;align-items:center}
+.segs{display:flex;gap:3px}
+.segs i{flex:1;height:8px;border-radius:4px;background:var(--raised)}
+.rng{gap:8px}
+.rng input{width:96px;height:16px;margin:0;background:none;accent-color:var(--t1);cursor:pointer;-webkit-appearance:none;appearance:none}
+.rng input::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:var(--active)}
+.rng input::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-5px;border-radius:50%;background:var(--t1);border:0}
+.rng input::-moz-range-track{height:4px;border-radius:2px;background:var(--active)}
+.rng input::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--t1);border:0}
+.rng b{min-width:16px;color:var(--t1);font-weight:500}
+.list b.mut{color:var(--t2)}
+.list li.sum{padding-top:10px;border-top:var(--hair) solid var(--div)}
+</style>
+<main>
+<header>
+  <h1>Plan change review</h1>
+  <p>Review a plan change before it happens. The card works out the proration so you see exactly what is charged today and from the next bill, lists what you gain or lose, says when it takes effect, and lets you take back a scheduled downgrade. Everything below works.</p>
+  <div class="try">
+    <span>Drag Days left and watch today’s charge change</span>
+    <span>Press Upgrade for $10.00</span>
+    <span>Pick Downgrade to Free, schedule it, then Cancel switch</span>
+    <span>Pick Switch to yearly</span>
+  </div>
+</header>
+<div class="demo">
+  <div class="ctl"><button class="chipb" data-to="max">Upgrade to Max</button><button class="chipb" data-to="free">Downgrade to Free</button><button class="chipb" data-to="yearly">Switch to yearly</button><label class="chipb rng">Days left<input type="range" id="days" min="1" max="29" value="15" aria-label="Days left in this billing cycle"><b class="num" id="dv">15</b></label></div>
+  <div class="stage" id="stage"></div>
+  <p class="log" id="log" aria-live="polite"></p>
+</div>
+</main>
+
+<script>
+{
+const I={
+sparkle:'<path d="M84.27,171.73l-55.09-20.3a7.92,7.92,0,0,1,0-14.86l55.09-20.3,20.3-55.09a7.92,7.92,0,0,1,14.86,0l20.3,55.09,55.09,20.3a7.92,7.92,0,0,1,0,14.86l-55.09,20.3-20.3,55.09a7.92,7.92,0,0,1-14.86,0Z"/><line x1="176" y1="16" x2="176" y2="64"/><line x1="200" y1="40" x2="152" y2="40"/>',
+checkCircle:'<circle cx="128" cy="128" r="96"/><polyline points="88 136 112 160 168 104"/>',
+check:'<polyline points="40 144 96 200 224 72"/>',
+lightning:'<polygon points="160 16 144 96 208 120 96 240 112 160 48 136 160 16"/>',
+receipt:'<line x1="80" y1="104" x2="176" y2="104"/><line x1="80" y1="136" x2="176" y2="136"/><path d="M32,208V56a8,8,0,0,1,8-8H216a8,8,0,0,1,8,8V208l-32-16-32,16-32-16L96,208,64,192Z"/>',
+calendar:'<rect x="40" y="40" width="176" height="176" rx="8"/><line x1="176" y1="24" x2="176" y2="56"/><line x1="80" y1="24" x2="80" y2="56"/><line x1="40" y1="88" x2="216" y2="88"/>',
+x:'<line x1="200" y1="56" x2="56" y2="200"/><line x1="200" y1="200" x2="56" y2="56"/>',
+warning:'<path d="M142.41,40.22l87.46,151.87C236,202.79,228.08,216,215.46,216H40.54C27.92,216,20,202.79,26.13,192.09L113.59,40.22C119.89,29.26,136.11,29.26,142.41,40.22Z"/><line x1="128" y1="136" x2="128" y2="104"/><circle class="f" cx="128" cy="176" r="12"/>',
+undo:'<polyline points="24 56 24 104 72 104"/><path d="M67.59,192A88,88,0,1,0,65.77,65.77L24,104"/>',
+tag:'<path d="M42.34,138.34A8,8,0,0,1,40,132.69V40h92.69a8,8,0,0,1,5.65,2.34l99.32,99.32a8,8,0,0,1,0,11.31L153,237.66a8,8,0,0,1-11.31,0Z"/><circle class="f" cx="84" cy="84" r="12"/>',
+notch:'<path d="M168,40a97,97,0,0,1,56,88,96,96,0,0,1-192,0A97,97,0,0,1,88,40"/>'
+};
+const ic=(n,c='i')=>`<svg class="${c}" viewBox="0 0 256 256" aria-hidden="true">${I[n]}</svg>`;
+const $=s=>document.querySelector(s);
+const say=t=>{$('#log').textContent=t;};
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const money=n=>(n<0?'−$':'$')+Math.abs(n).toFixed(2);
+const pill=(t,tone,dot=true)=>`<span class="pill ${tone||''}${dot?'':' nd'}">${dot?'<i class="dt"></i>':''}${t}</span>`;
+/* the card glides to its new height instead of jumping */
+function glide(el,fn){
+  const h0=el.getBoundingClientRect().height;
+  el.getAnimations().forEach(a=>a.cancel());
+  fn();
+  if(calm)return;
+  const h1=el.getBoundingClientRect().height;
+  if(Math.abs(h1-h0)>1)el.animate([{height:h0+'px',overflow:'hidden'},{height:h1+'px',overflow:'hidden'}],{duration:340,easing:'cubic-bezier(.22,1,.36,1)'});
+}
+/* a button shows a spinner while its work runs, then hands back */
+async function busy(btn,ms=800){
+  const html=btn.innerHTML;btn.setAttribute('aria-busy','true');btn.innerHTML=ic('notch','i spin')+btn.textContent;
+  await wait(ms);btn.removeAttribute('aria-busy');btn.innerHTML=html;
+}
+/* numbers count to their new value instead of jumping */
+const raf=new Map();
+function roll(el,to,f){
+  const from=el.dataset.v===undefined?to:+el.dataset.v;el.dataset.v=to;
+  cancelAnimationFrame(raf.get(el));
+  if(calm||from===to){el.textContent=f(to);return;}
+  const t0=performance.now();
+  const step=t=>{const p=Math.min(1,(t-t0)/450),e=1-Math.pow(1-p,3);el.textContent=f(from+(to-from)*e);if(p<1)raf.set(el,requestAnimationFrame(step));};
+  raf.set(el,requestAnimationFrame(step));
+}
+const note=(icon,tone,title,sub)=>`<div class="sec note"><span class="tile ${tone}">${ic(icon)}</span><div class="nt"><b>${title}</b><span class="s">${sub}</span></div></div>`;
+const btn=(kind,act,label,extra='')=>`<button class="btn ${kind}" data-act="${act}"${extra}>${label}</button>`;
+/* ---------- sample data: swap for your own plans ---------- */
+const CUR={name:'Pro',price:20},MAX={name:'Max',price:40,credits:'12,000',extra:'8,000'},YEAR=192,CYCLE=30,RENEW='Jan 4',CARD='Visa 4417';
+const LOSE=['3,800 of your 4,000 monthly credits','Image and voice generation','Priority speed at peak hours'];
+let to='max',view='review',days=15,key='';
+const pro=()=>({charge:MAX.price*days/CYCLE,credit:CUR.price*days/CYCLE});
+const due=()=>{const p=pro();return Math.round(p.charge*100)/100-Math.round(p.credit*100)/100;};
+
+$('#stage').innerHTML=`<section class="card" id="card" aria-label="Change plan">
+  <div class="hd"><h2>Change plan</h2><span id="pill"></span></div>
+  <div class="panel" id="panel"></div>
+  <div class="ft" id="ft"></div>
+</section>`;
+
+const lead=(tile,tone,title,sub,v,vs,id='')=>`<div class="sec rw"><span class="tile ${tone}">${ic(tile)}</span><div class="gr"><span class="t">${title}</span><span class="s">${sub}</span></div>${v?`<div class="val"><span class="t num"${id?` id="${id}"`:''}>${v}</span><span class="s">${vs}</span></div>`:''}</div>`;
+const li=(k,v,c='',id='',cls='')=>`<li class="${cls}"><span class="k">${k}</span><b class="num ${c}"${id?` id="${id}"`:''}>${v}</b></li>`;
+const rows=(label,items,right='')=>`<div class="sec"><div class="lb"><b>${label}</b>${right?`<span>${right}</span>`:''}</div><ul class="list">${items.join('')}</ul></div>`;
+const step=(icon,cls,k,t)=>`<li class="${cls}">${icon}<span class="k">${k}</span><time>${t}</time></li>`;
+
+function views(){
+  const p=pro(),d=due(),dd=`${days} ${days===1?'day':'days'}`;
+  if(to==='max'&&view==='review')return{pill:pill('Pro to Max','blue',false),
+    body:lead('sparkle','purple','Max',`${MAX.credits} credits a month · ${money(MAX.price)}`,money(d),'due today','due')
+      +rows('Today’s charge',[li(`Max, <span id="dl1">${dd}</span> left`,money(p.charge),'','c1'),li(`Unused Pro, <span id="dl2">${dd}</span>`,money(-p.credit),'mut','c2'),li('Due today',money(d),'','c3','sum')])
+      +rows(`From ${RENEW}`,[li('Every month',money(MAX.price))])
+      +note('lightning','green','Extra credits arrive right away',`${MAX.extra} credits are added as soon as you upgrade.`),
+    ft:btn('secondary','keep','Keep Pro')+btn('primary','upgrade',`<span id="c4">Upgrade for ${money(d)}</span>`)};
+  if(view==='upgraded')return{pill:pill('Max active','green'),
+    body:lead('checkCircle','green','You’re on Max',`Charged ${money(d)} to ${CARD}`)
+      +rows('What changed',[`${MAX.extra} credits added`,'Video generation unlocked',`Next bill ${money(MAX.price)} on ${RENEW}`].map(k=>`<li class="ok">${ic('check')}<span class="k">${k}</span></li>`))
+      +note('receipt','','Receipt sent to alex@lumen.app','You can also find it in Billing.'),
+    ft:btn('secondary','receipt','View receipt')+btn('primary','done','Done')};
+  if(to==='free'&&view==='review')return{pill:pill('Pro to Free','',false),
+    body:lead('calendar','',`Free from ${RENEW}`,'Pro stays until then','$0.00','due today')
+      +rows(`You lose on ${RENEW}`,LOSE.map(k=>`<li class="mut">${ic('x')}<span class="k">${k}</span></li>`),`${LOSE.length} things`)
+      +note('warning','amber','Projects over 3 become read-only','You have 7. Pick 3 to keep editing.'),
+    ft:btn('secondary','keep','Keep Pro')+btn('primary','schedule',`Switch on ${RENEW}`)};
+  if(view==='scheduled')return{pill:pill(`Changes ${RENEW}`,'',false),
+    body:lead('calendar','',`Switching to Free on ${RENEW}`,'You keep Pro until then')
+      +rows('What happens next',[step(ic('checkCircle'),'ok','Switch scheduled','Dec 18'),step('<i class="ring"></i>','mut','Pro ends, Free starts',RENEW),step('<i class="ring"></i>','mut','No more charges','—')])
+      +note('undo','blue','Changed your mind?',`Cancel the switch any time before ${RENEW}.`),
+    ft:btn('secondary','unschedule','Cancel switch')+btn('primary','done','Done')};
+  if(to==='yearly'&&view==='review')return{pill:pill(`Save ${money(CUR.price*12-YEAR).replace('.00','')}`,'green'),
+    body:lead('tag','green','Pro, yearly',`${money(YEAR/12).replace('.00','')} a month, billed once`,money(YEAR),`due ${RENEW}`)
+      +rows('Compared to monthly',[li(`12 × ${money(CUR.price)}`,money(CUR.price*12),'mut'),li('Yearly',money(YEAR)),li('You save',money(CUR.price*12-YEAR),'ok','','sum')])
+      +note('calendar','','Starts at your next bill','Nothing is charged today.'),
+    ft:btn('secondary','keep','Stay monthly')+btn('primary','yearly','Switch to yearly')};
+  return{pill:pill(`Yearly from ${RENEW}`,'green'),
+    body:lead('checkCircle','green','Switched to yearly',`Starts ${RENEW} · ${money(YEAR)} on ${CARD}`)
+      +rows('What changed',[`You save ${money(CUR.price*12-YEAR)} a year`,'Same Pro features and credits',`Next bill ${money(YEAR)} on ${RENEW}`].map(k=>`<li class="ok">${ic('check')}<span class="k">${k}</span></li>`))
+      +note('undo','blue','Changed your mind?',`Switch back to monthly any time before ${RENEW}.`),
+    ft:btn('secondary','unyearly','Stay monthly')+btn('primary','done','Done')};
+}
+function draw(){
+  const k=to+view;
+  const v=views();
+  if(k===key){ // only the days changed: count the money to its new value
+    const p=pro(),d=due(),dd=`${days} ${days===1?'day':'days'}`;
+    for(const [id,val] of [['due',d],['c1',p.charge],['c2',-p.credit],['c3',d],['c4',d]]){const el=$('#'+id);if(el)roll(el,val,id==='c4'?v=>'Upgrade for '+money(v):money);}
+    for(const id of ['dl1','dl2'])if($('#'+id))$('#'+id).textContent=dd;
+    return;
+  }
+  key=k;
+  glide($('#card'),()=>{
+    $('#pill').innerHTML=v.pill;$('#panel').innerHTML=v.body;$('#ft').innerHTML=v.ft;
+    $('#panel').firstElementChild.classList.add('sw');$('#ft').classList.remove('sw');void $('#ft').offsetWidth;$('#ft').classList.add('sw');$('#pill').firstChild.classList.add('pop');
+  });
+  for(const id of ['due','c1','c2','c3','c4']){const el=$('#'+id);if(el)el.dataset.v=({due:due(),c1:pro().charge,c2:-pro().credit,c3:due(),c4:due()})[id];}
+  document.querySelectorAll('[data-to]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.to===to));
+}
+
+$('#card').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;
+  switch(b.dataset.act){
+    case 'keep':say('Nothing changed. You’re on Pro, monthly.');break;
+    case 'upgrade':await busy(b,900);view='upgraded';say(`Upgraded. Charged ${money(due())}.`);draw();break;
+    case 'schedule':await busy(b,700);view='scheduled';say(`Scheduled. Pro stays until ${RENEW}.`);draw();break;
+    case 'unschedule':await busy(b,600);view='review';say('Cancelled the switch. You’re staying on Pro.');draw();break;
+    case 'yearly':await busy(b,700);view='yearlyDone';say(`Switched. Yearly starts ${RENEW}.`);draw();break;
+    case 'unyearly':await busy(b,600);view='review';say('Back to monthly.');draw();break;
+    case 'receipt':say('View receipt: open the receipt here.');break;
+    case 'done':say('Back to Billing.');break;
+  }
+});
+document.querySelectorAll('[data-to]').forEach(b=>b.onclick=()=>{to=b.dataset.to;view='review';say('');draw();});
+$('#days').addEventListener('input',e=>{days=+e.target.value;$('#dv').textContent=days;if(to==='max'&&view==='review')draw();});
+draw();
+}
+</script>
+</body>
+</html>

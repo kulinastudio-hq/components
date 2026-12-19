@@ -1,0 +1,60 @@
+import { useEffect, useState } from 'react';
+import { DataExport, type ExportPart } from './DataExport';
+
+/* Sample data. Nothing is exported. */
+const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
+const CATS = [
+  { id: 'projects', name: 'Projects', size: 1229 }, { id: 'chats', name: 'Chats', size: 84 },
+  { id: 'account', name: 'Account and billing', size: 2 }, { id: 'uploads', name: 'Uploaded files', size: 3482 },
+];
+type Status = 'choose' | 'preparing' | 'ready' | 'partial' | 'expired';
+
+export default function Example() {
+  const [status, setStatus] = useState<Status>('choose');
+  const [parts, setParts] = useState<ExportPart[]>([]);
+  const [progress, setProgress] = useState(0);
+  const [failProjects, setFailProjects] = useState(false);
+  const [last, setLast] = useState('');
+
+  /* your server would report progress; here it fills in a few seconds */
+  useEffect(() => {
+    if (status !== 'preparing') return;
+    const t = setInterval(() => setProgress(p => {
+      const n = Math.min(100, p + 2 + Math.random() * 3);
+      if (n >= 100) {
+        clearInterval(t);
+        setParts(ps => { const next = ps.map(c => ({ ...c, ok: c.ok || !(failProjects && c.id === 'projects') })); setStatus(next.every(c => c.ok) ? 'ready' : 'partial'); return next; });
+      }
+      return n;
+    }), 160);
+    return () => clearInterval(t);
+  }, [status, failProjects]);
+
+  return (
+    <div style={{ display: 'grid', justifyItems: 'center', gap: 16, padding: 24 }}>
+      <div className="udx" style={{ display: 'flex', gap: 6 }}>
+        <button className="chipb" aria-pressed={failProjects} onClick={() => setFailProjects(f => !f)}>Fail projects</button>
+        <button className="chipb" onClick={() => setStatus(s => (s === 'ready' || s === 'partial' ? 'expired' : s))}>Skip 7 days</button>
+      </div>
+      <DataExport
+        status={status}
+        categories={CATS}
+        defaultSelected={['projects', 'chats', 'account']}
+        email="alex@lumen.app"
+        parts={parts}
+        progress={progress}
+        file={{ name: 'lumen-export.zip', format: 'JSON', made: 'Dec 18', expires: 'Dec 25' }}
+        failReason="One file was over 4 GB. Retry and we’ll split it into parts."
+        // accent="#cbbcff"  ← re-theme the primary colour
+        onRequest={async ids => { await wait(600); setParts(CATS.filter(c => ids.includes(c.id)).map(c => ({ ...c, ok: false }))); setProgress(0); setStatus('preparing'); }}
+        onCancelRequest={() => { setStatus('choose'); setLast('Cancelled. Nothing was exported.'); }}
+        onDownload={async () => { await wait(1000); setLast('Downloaded.'); }}
+        onDelete={() => { setStatus('choose'); setLast('Deleted. The link no longer works.'); }}
+        onRetry={() => { setFailProjects(false); setProgress(0); setStatus('preparing'); }}
+        onRequestAgain={() => setStatus('choose')}
+        onClose={() => setLast('Closed.')}
+      />
+      <p style={{ color: '#85888D', fontSize: 12, margin: 0, minHeight: 20 }}>{last}</p>
+    </div>
+  );
+}

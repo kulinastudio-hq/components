@@ -1,0 +1,46 @@
+import { useState } from 'react';
+import { PlanChange } from './PlanChange';
+
+/* Sample data. Nothing is charged. */
+const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
+type Change = 'upgrade' | 'downgrade' | 'yearly';
+
+export default function Example() {
+  const [change, setChange] = useState<Change>('upgrade');
+  const [confirmed, setConfirmed] = useState(false);
+  const [days, setDays] = useState(15);
+  const [last, setLast] = useState('');
+  const pick = (c: Change) => { setChange(c); setConfirmed(false); setLast(''); };
+
+  return (
+    <div style={{ display: 'grid', justifyItems: 'center', gap: 16, padding: 24 }}>
+      <div className="upc" style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+        <button className="chipb" aria-pressed={change === 'upgrade'} onClick={() => pick('upgrade')}>Upgrade to Max</button>
+        <button className="chipb" aria-pressed={change === 'downgrade'} onClick={() => pick('downgrade')}>Downgrade to Free</button>
+        <button className="chipb" aria-pressed={change === 'yearly'} onClick={() => pick('yearly')}>Switch to yearly</button>
+        <label className="chipb">Days left <input type="range" min={1} max={29} value={days} onChange={e => setDays(+e.target.value)} /> {days}</label>
+      </div>
+      <PlanChange
+        change={change}
+        current={{ name: 'Pro', price: 20 }}
+        target={change === 'downgrade' ? { name: 'Free', price: 0 } : { name: 'Max', price: 40, credits: '12,000' }}
+        daysLeft={days}
+        renews="Jan 4"
+        yearlyPrice={192}
+        extraCredits="8,000"
+        losses={['3,800 of your 4,000 monthly credits', 'Image and voice generation', 'Priority speed at peak hours']}
+        downgradeWarning={{ title: 'Projects over 3 become read-only', sub: 'You have 7. Pick 3 to keep editing.' }}
+        card="Visa 4417"
+        email="alex@lumen.app"
+        confirmed={confirmed}
+        // accent="#cbbcff"  ← re-theme the primary colour
+        onConfirm={async () => { await wait(800); setConfirmed(true); }} // your billing call goes here
+        onUndo={async () => { await wait(600); setConfirmed(false); setLast('Cancelled. Nothing changes.'); }}
+        onKeep={() => setLast('Nothing changed.')}
+        onViewReceipt={() => setLast('View receipt: open the receipt here.')}
+        onDone={() => setLast('Back to Billing.')}
+      />
+      <p style={{ color: '#85888D', fontSize: 12, margin: 0, minHeight: 20 }}>{last}</p>
+    </div>
+  );
+}
