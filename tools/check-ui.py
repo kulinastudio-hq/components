@@ -124,6 +124,9 @@ def check(f):
     if not f.endswith('.css') and f.startswith('c/'):
         for need,msg in [('text-wrap:balance','headings need text-wrap:balance'),('::selection','missing ::selection colour'),('tap-highlight','missing -webkit-tap-highlight-color'),(':focus-visible','missing :focus-visible ring')]:
             if need not in css: p.append(msg)
+    if f.startswith('c/') and ':root[data-theme=light]{' not in css: p.append('no light theme (:root[data-theme=light] block, see DESIGN.md)')
+    if f.endswith('.css') and f.startswith('r/') and '[data-theme=light]' not in css: p.append('no light theme (:where([data-theme=light]) block, see DESIGN.md)')
+    if re.search(r'rgb\(255 255 255/',css) and f!='index.html': p.append('white alpha hard-coded (use rgb(var(--fg)/a) so it flips in light mode)')
     if f.startswith('c/'):
         if len(re.findall(r'id="log"',t))>1: p.append('two elements with id="log" (say() writes into the first one)')
         if re.search(r"'log'\)|id=\"log\"[^>]*class=\"btn",t): p.append('a button uses the id "log", which say() writes into (rename the button)')

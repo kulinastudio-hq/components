@@ -1,13 +1,15 @@
 /* Notification inbox · plain CSS, scoped to .uni so it never touches the rest of your app.
    Change --accent (and --on-accent) to re-theme. */
-.uni{--accent:#fff;--on-accent:#111;--accent-h:color-mix(in oklab,var(--accent) 90%,#000);--page:#08090A;--canvas:#0D0E10;--surface:#161719;--raised:#212326;--hover:#2A2C30;--active:#33363A;--line:rgb(255 255 255/.1);--div:rgb(255 255 255/.07);--hair:1px;--mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,monospace;--ring:rgb(255 255 255/.09);--ring2:rgb(255 255 255/.16);--t1:#F4F5F7;--t2:#94979C;--t3:#85888D;--t4:#5E6065;--strong:#C4C6CA;--green:#44C77E;--greenbg:#152C1E;--blue:#83ABF3;--bluebg:#19263F;--out:cubic-bezier(.22,1,.36,1);--pop:cubic-bezier(.24,1.34,.38,1);--sheet:cubic-bezier(.32,.72,0,1);color-scheme:dark;color:var(--t1);font:14px/20px Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none}
+.uni{--accent:#fff;--on-accent:#111;--accent-h:color-mix(in oklab,var(--accent) 90%,#000);--page:#08090A;--canvas:#0D0E10;--surface:#161719;--raised:#212326;--hover:#2A2C30;--active:#33363A;--line:rgb(var(--fg)/.1);--div:rgb(var(--fg)/.07);--hair:1px;--mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,monospace;--ring:rgb(var(--fg)/.09);--ring2:rgb(var(--fg)/.16);--t1:#F4F5F7;--t2:#94979C;--t3:#85888D;--t4:#5E6065;--strong:#C4C6CA;--green:#44C77E;--greenbg:#152C1E;--blue:#83ABF3;--bluebg:#19263F;--fg:255 255 255;--sh:1;--sky:var(--sky);--skybg:var(--skybg);--hi:var(--hi);--out:cubic-bezier(.22,1,.36,1);--pop:cubic-bezier(.24,1.34,.38,1);--sheet:cubic-bezier(.32,.72,0,1);color-scheme:dark;color:var(--t1);font:14px/20px Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none}
 @media (min-resolution:2dppx){.uni{--hair:.5px}}
+/* light theme: add data-theme="light" to <html>, any ancestor, or this root */
+:where([data-theme=light]) .uni,.uni[data-theme=light]{color-scheme:light;--accent:#121316;--on-accent:#fff;--accent-h:color-mix(in oklab,var(--accent) 86%,#fff);--page:#F7F7F8;--canvas:#FFFFFF;--surface:#F4F4F5;--raised:#E8E8EB;--hover:#DFDFE3;--active:#D5D5DA;--line:rgb(16 17 20/.11);--div:rgb(16 17 20/.08);--ring:rgb(16 17 20/.09);--ring2:rgb(16 17 20/.16);--t1:#121316;--t2:#5B5E65;--t3:#63666D;--t4:#A0A3A9;--strong:#393B40;--red:#C42F38;--redbg:#FCEAEB;--redbg2:#F8D9DB;--green:#17784A;--greenbg:#E4F4EA;--amber:#94570A;--amberbg:#FBEFD9;--blue:#2257C7;--bluebg:#E7EEFC;--purple:#7044C8;--purplebg:#F0E9FC;--sky:#0A6E96;--skybg:#E1F2F9;--hi:#C9C9CF;--fg:16 17 20;--sh:.5}
 .uni,.uni *{box-sizing:border-box;min-width:0}
 .uni b,.uni strong{font-weight:500}
 .uni button,.uni input,.uni textarea{font:inherit;color:inherit;letter-spacing:inherit}
 .uni button{-webkit-tap-highlight-color:transparent}
 .uni .num{font-variant-numeric:tabular-nums}
-.uni :focus-visible{outline:2px solid rgb(255 255 255/.55);outline-offset:2px}
+.uni :focus-visible{outline:2px solid rgb(var(--fg)/.55);outline-offset:2px}
 .uni svg.i{width:16px;height:16px;fill:currentColor;flex:none;display:block}
 .uni .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .uni .kbd{display:inline-block;min-width:20px;height:18px;padding:0 5px;border-radius:6px;background:var(--active);font-size:10px;line-height:18px;color:var(--t2);text-align:center;font-weight:500;flex:none;font-family:var(--mono)}
@@ -28,7 +30,7 @@
 .uni .ib:disabled{opacity:.35;pointer-events:none}
 @media (prefers-reduced-motion:reduce){.uni *,.uni *::before,.uni *::after{animation:none!important;transition-property:opacity,background-color,color,box-shadow!important;transition-delay:0s!important}
 }
-.uni .top{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:12px;height:56px;padding:0 20px;background:rgb(8 9 10/.85);backdrop-filter:blur(12px);border-bottom:var(--hair) solid var(--div)}
+.uni .top{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:12px;height:56px;padding:0 20px;background:color-mix(in oklab,var(--page) 85%,transparent);backdrop-filter:blur(12px);border-bottom:var(--hair) solid var(--div)}
 .uni .top .brand{font-weight:500}
 .uni .top .sp{flex:1}
 .uni .bell{position:relative;width:32px;height:32px;border:0;border-radius:50%;background:none;color:var(--t2);display:grid;place-items:center;cursor:pointer;transition:background-color .15s ease,color .15s ease,scale .15s var(--out)}
@@ -45,8 +47,8 @@
 .uni .note{background:var(--surface);border-radius:24px;box-shadow:inset 0 0 0 1px var(--ring);padding:16px 18px;color:var(--t2);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .uni .note b{color:var(--t1);font-weight:500}
 .uni .note .sp{flex:1}
-.uni .scrim{position:fixed;inset:0;z-index:90;background:rgb(0 0 0/.5);opacity:0;pointer-events:none;transition:opacity .3s ease}
-.uni .inbox{position:fixed;z-index:100;top:0;left:0;width:460px;max-width:calc(100vw - 24px);max-height:calc(100dvh - 80px);display:flex;flex-direction:column;background:var(--canvas);border-radius:28px;padding:4px;box-shadow:inset 0 0 0 1px var(--ring),0 24px 48px -12px rgb(0 0 0/.65),0 4px 12px rgb(0 0 0/.35);opacity:0;scale:.97;translate:0 -4px;pointer-events:none;transition:opacity .12s ease,scale .12s var(--out),translate .12s var(--out)}
+.uni .scrim{position:fixed;inset:0;z-index:90;background:rgb(0 0 0/calc(.5*var(--sh)));opacity:0;pointer-events:none;transition:opacity .3s ease}
+.uni .inbox{position:fixed;z-index:100;top:0;left:0;width:460px;max-width:calc(100vw - 24px);max-height:calc(100dvh - 80px);display:flex;flex-direction:column;background:var(--canvas);border-radius:28px;padding:4px;box-shadow:inset 0 0 0 1px var(--ring),0 24px 48px -12px rgb(0 0 0/calc(.65*var(--sh))),0 4px 12px rgb(0 0 0/calc(.35*var(--sh)));opacity:0;scale:.97;translate:0 -4px;pointer-events:none;transition:opacity .12s ease,scale .12s var(--out),translate .12s var(--out)}
 .uni .inbox[data-open]{opacity:1;scale:1;translate:0 0;pointer-events:auto;transition-duration:.18s,.2s,.2s}
 .uni .inbox:focus{outline:none}
 .uni .grab{display:none}
@@ -73,7 +75,7 @@
 .uni .it{position:relative;display:flex;gap:12px;padding:12px;border-radius:16px;cursor:default;touch-action:pan-y;transition:background-color .12s ease,translate .2s var(--out),opacity .16s ease}
 .uni .it:focus-visible{background:var(--ring)}@media (hover:hover) and (pointer:fine){.uni .it:hover{background:var(--ring)}}
 .uni .it:focus-visible{outline:none;box-shadow:inset 0 0 0 1px var(--ring2)}
-.uni .it.new{background:rgb(131 171 243/.08)}
+.uni .it.new{background:color-mix(in oklab,var(--blue) 8%,transparent)}
 .uni .it.drag{transition:none}
 .uni .it.leave{translate:-12px 0;opacity:0}
 .uni .swipe{position:absolute;inset:0;border-radius:16px;background:var(--active);display:flex;align-items:center;justify-content:flex-end;gap:6px;padding-right:18px;color:var(--t1);font-weight:500;opacity:0;pointer-events:none}
@@ -110,7 +112,7 @@
 .uni .sk{display:flex;gap:12px;padding:12px}
 .uni .sk .a{width:32px;height:32px;border-radius:50%;background:var(--active);flex:none}
 .uni .sk .l{flex:1;display:flex;flex-direction:column;gap:8px;padding-top:2px}
-.uni .sk .l i{display:block;height:12px;border-radius:4px;background:linear-gradient(90deg,var(--active) 0%,#3D4045 50%,var(--active) 100%) 0 0/200% 100%;animation:uni-shim 1.2s linear infinite}
+.uni .sk .l i{display:block;height:12px;border-radius:4px;background:linear-gradient(90deg,var(--active) 0%,var(--hi) 50%,var(--active) 100%) 0 0/200% 100%;animation:uni-shim 1.2s linear infinite}
 @keyframes uni-shim{from{background-position:100% 0}to{background-position:-100% 0}}
 .uni .foot{position:relative;display:flex;align-items:center;justify-content:flex-end;gap:8px;height:48px;padding:0 8px 0 14px;flex:none}
 .uni .fs{position:absolute;inset:0;display:flex;align-items:center;gap:8px;padding:0 8px 0 14px;transition:opacity .16s ease,translate .2s var(--out)}
@@ -159,7 +161,7 @@
 
 /* touch: small controls keep their look but get a 44px tall hit area */
 @media (pointer:coarse){.uni .btn::before{content:"";position:absolute;inset:-6px -4px}.uni .bell::before{content:"";position:absolute;inset:-6px -4px}.uni .tab::before{content:"";position:absolute;inset:-8px -4px}}
-.uni ::selection{background:rgb(255 255 255/.2);color:var(--t1)}
+.uni ::selection{background:rgb(var(--fg)/.2);color:var(--t1)}
 
 /* any touch screen, tablets too: 16px so iOS does not zoom into the reply field */
 @media (pointer:coarse){.uni .rbox textarea{font-size:16px}}

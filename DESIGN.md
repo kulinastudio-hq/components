@@ -21,6 +21,23 @@ Use the variables, never raw hex, outside the `:root` block (`.u*` root class in
 | Status | `--green`, `--amber`, `--red`, `--blue`, `--purple`, each with a `*bg` tint | meaning only, never rank |
 | Accent | `--accent`, `--on-accent`, `--accent-h` | primary buttons, selection, progress. The site sets it through `#embed-RRGGBB-RRGGBB`. |
 
+## Light theme
+
+Dark is the default. Light turns on with `data-theme="light"` on `<html>` (HTML), or on `<html>`, any ancestor or the component root (React). Every file carries both, right after the dark tokens: `:root[data-theme=light]{…}` in `c/`, `:where([data-theme=light]) .uXX,.uXX[data-theme=light]{…}` in `r/`.
+
+| Role | Dark | Light |
+|---|---|---|
+| `--page` / `--canvas` / `--surface` | #08090A / #0D0E10 / #161719 | #F7F7F8 / #FFFFFF / #F4F4F5 |
+| `--raised` / `--hover` / `--active` | #212326 / #2A2C30 / #33363A | #E8E8EB / #DFDFE3 / #D5D5DA |
+| `--t1` / `--t2` / `--t3` / `--t4` | #F4F5F7 / #94979C / #85888D / #5E6065 | #121316 / #5B5E65 / #63666D / #A0A3A9 |
+| Status | pastels on dark tints | `--red` #C42F38, `--green` #17784A, `--amber` #94570A, `--blue` #2257C7, `--purple` #7044C8, `--sky` #0A6E96, each 4.5:1 or more on white, its tint and `--surface` |
+| Accent default | #fff on #111 | #121316 on #fff |
+
+- In light, a card is white with an edge and its panel is a step darker: elevation reads by edge, not by getting lighter.
+- Never hard-code white or black alphas. Use `rgb(var(--fg)/a)` for ink-coloured tints (white in dark, near-black in light) and `rgb(0 0 0/calc(a*var(--sh)))` for shadows and scrims (`--sh` is 1 in dark, .5 in light).
+- The site's accent swatches each have a pair: a pastel for dark (dark text on it) and a deep shade of the same hue for light (white text, 5:1 or more). Hover lightens in light and darkens in dark.
+- White logo tiles get `inset 0 0 0 1px var(--ring)` so they don't vanish on a white panel.
+
 ## Type
 
 - Inter at 400 and 500 only. Geist Mono only for addresses, hashes, keys, code and key chips.

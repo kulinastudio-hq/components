@@ -1,13 +1,15 @@
 /* Approval rules · plain CSS, scoped to .urule so it never touches the rest of your app.
    Change --accent (and --on-accent) to re-theme. */
-.urule{--accent:#fff;--on-accent:#111;--accent-h:color-mix(in oklab,var(--accent) 90%,#000);--page:#08090A;--canvas:#0D0E10;--surface:#161719;--raised:#212326;--hover:#2A2C30;--active:#33363A;--line:rgb(255 255 255/.1);--div:rgb(255 255 255/.07);--hair:1px;--mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,monospace;--ring:rgb(255 255 255/.09);--ring2:rgb(255 255 255/.16);--t1:#F4F5F7;--t2:#94979C;--t3:#85888D;--t4:#5E6065;--strong:#C4C6CA;--red:#F4858A;--redbg:#3B1C1D;--redbg2:#4A2325;--green:#44C77E;--greenbg:#152C1E;--amber:#D89F3C;--amberbg:#302413;--blue:#83ABF3;--bluebg:#19263F;--purple:#B896F3;--purplebg:#2A203B;--out:cubic-bezier(.22,1,.36,1);--pop:cubic-bezier(.24,1.34,.38,1);color-scheme:dark;color:var(--t1);font:14px/20px Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none}
+.urule{--accent:#fff;--on-accent:#111;--accent-h:color-mix(in oklab,var(--accent) 90%,#000);--page:#08090A;--canvas:#0D0E10;--surface:#161719;--raised:#212326;--hover:#2A2C30;--active:#33363A;--line:rgb(var(--fg)/.1);--div:rgb(var(--fg)/.07);--hair:1px;--mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,monospace;--ring:rgb(var(--fg)/.09);--ring2:rgb(var(--fg)/.16);--t1:#F4F5F7;--t2:#94979C;--t3:#85888D;--t4:#5E6065;--strong:#C4C6CA;--red:#F4858A;--redbg:#3B1C1D;--redbg2:#4A2325;--green:#44C77E;--greenbg:#152C1E;--amber:#D89F3C;--amberbg:#302413;--blue:#83ABF3;--bluebg:#19263F;--purple:#B896F3;--purplebg:#2A203B;--fg:255 255 255;--sh:1;--sky:var(--sky);--skybg:var(--skybg);--hi:var(--hi);--out:cubic-bezier(.22,1,.36,1);--pop:cubic-bezier(.24,1.34,.38,1);color-scheme:dark;color:var(--t1);font:14px/20px Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none}
 @media (min-resolution:2dppx){.urule{--hair:.5px}}
+/* light theme: add data-theme="light" to <html>, any ancestor, or this root */
+:where([data-theme=light]) .urule,.urule[data-theme=light]{color-scheme:light;--accent:#121316;--on-accent:#fff;--accent-h:color-mix(in oklab,var(--accent) 86%,#fff);--page:#F7F7F8;--canvas:#FFFFFF;--surface:#F4F4F5;--raised:#E8E8EB;--hover:#DFDFE3;--active:#D5D5DA;--line:rgb(16 17 20/.11);--div:rgb(16 17 20/.08);--ring:rgb(16 17 20/.09);--ring2:rgb(16 17 20/.16);--t1:#121316;--t2:#5B5E65;--t3:#63666D;--t4:#A0A3A9;--strong:#393B40;--red:#C42F38;--redbg:#FCEAEB;--redbg2:#F8D9DB;--green:#17784A;--greenbg:#E4F4EA;--amber:#94570A;--amberbg:#FBEFD9;--blue:#2257C7;--bluebg:#E7EEFC;--purple:#7044C8;--purplebg:#F0E9FC;--sky:#0A6E96;--skybg:#E1F2F9;--hi:#C9C9CF;--fg:16 17 20;--sh:.5}
 .urule,.urule *{box-sizing:border-box;min-width:0}
 .urule b,.urule strong{font-weight:500}
 .urule button,.urule input{font:inherit;color:inherit;letter-spacing:inherit}
 .urule button{-webkit-tap-highlight-color:transparent}
 .urule .num{font-variant-numeric:tabular-nums}
-.urule :focus-visible{outline:2px solid rgb(255 255 255/.55);outline-offset:2px}
+.urule :focus-visible{outline:2px solid rgb(var(--fg)/.55);outline-offset:2px}
 .urule svg.i{width:16px;height:16px;flex:none;display:block;fill:none;stroke:currentColor;stroke-width:16;stroke-linecap:round;stroke-linejoin:round}
 .urule svg.i .f{fill:currentColor;stroke:none}
 .urule [hidden]{display:none!important}
@@ -61,7 +63,7 @@
 .urule .tl svg{width:20px;height:20px;display:block}
 .urule .tl .i{width:16px;height:16px}
 .urule .tl.purple{background:var(--purplebg);color:var(--purple)}
-.urule .av{width:34px;height:34px;border-radius:50%;flex:none;object-fit:cover;outline:1px solid rgb(255 255 255/.1);outline-offset:-1px}
+.urule .av{width:34px;height:34px;border-radius:50%;flex:none;object-fit:cover;outline:1px solid rgb(var(--fg)/.1);outline-offset:-1px}
 .urule .stack{display:inline-flex;align-items:center;gap:6px;font-weight:500}
 .urule .stack span{display:inline-flex}
 .urule .stack img{width:20px;height:20px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px var(--surface)}
@@ -96,7 +98,7 @@
 .urule .chk:disabled{cursor:default}
 .urule .in{display:block;width:100%;height:40px;padding:0 14px;border:0;outline:0;border-radius:12px;background:var(--raised);color:var(--t1);font-size:14px;line-height:18px;transition:box-shadow .15s ease-out}
 .urule .in::placeholder{color:var(--t2)}
-.urule .in:focus{box-shadow:inset 0 0 0 1px var(--t2),0 0 0 3px rgb(255 255 255/.06)}
+.urule .in:focus{box-shadow:inset 0 0 0 1px var(--t2),0 0 0 3px rgb(var(--fg)/.06)}
 .urule textarea.in{height:auto;min-height:76px;padding:11px 14px;resize:none;font-family:inherit}
 @media (pointer:coarse){.urule .in{font-size:16px}}
 .urule .seg{display:flex;padding:3px;border-radius:999px;background:var(--canvas)}
@@ -123,14 +125,14 @@
 .urule .sign .i{width:16px;height:16px;flex:none;margin-top:1px}
 .urule .sign .i.red{background:none;color:var(--red)}.sign .i.amber{background:none;color:var(--amber)}
 .urule .strike{text-decoration:line-through;color:var(--t2)}
-.urule .avs{width:20px;height:20px;border-radius:50%;object-fit:cover;flex:none;outline:1px solid rgb(255 255 255/.1);outline-offset:-1px}
+.urule .avs{width:20px;height:20px;border-radius:50%;object-fit:cover;flex:none;outline:1px solid rgb(var(--fg)/.1);outline-offset:-1px}
 .urule .bar{position:relative;height:6px;border-radius:3px;background:var(--raised);overflow:hidden}
 .urule .bar i{position:absolute;inset:0 auto 0 0;border-radius:3px;background:var(--t1);transition:width .4s var(--out),background-color .2s ease-out}
 .urule .bar i.green{background:var(--green)}.bar i.amber{background:var(--amber)}
 .urule .big{font-size:24px;line-height:28px;font-weight:500;letter-spacing:-.02em;color:var(--t1)}
 .urule .opts{display:flex;flex-direction:column;gap:2px}
 .urule .opt{display:flex;align-items:center;gap:10px;width:calc(100% + 20px);margin:0 -10px;padding:8px 10px;border:0;border-radius:12px;background:none;color:var(--t1);font-size:14px;line-height:18px;text-align:left;cursor:pointer;transition:background-color .15s ease-out}
-@media (hover:hover) and (pointer:fine){.urule .opt:hover{background:rgb(255 255 255/.03)}}
+@media (hover:hover) and (pointer:fine){.urule .opt:hover{background:rgb(var(--fg)/.03)}}
 .urule .opt[aria-checked=true]{background:var(--raised)}
 .urule .opt .gr .s{font-size:12px;line-height:16px;color:var(--t2)}
 .urule .rd{position:relative;width:16px;height:16px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1.5px var(--t4);transition:background-color .15s ease-out,box-shadow .15s ease-out}
@@ -168,7 +170,7 @@
 @media (hover:hover) and (pointer:fine){.urule .addc:hover{color:var(--t1)}}
 .urule .addc .i{width:12px;height:12px}
 .urule .rule{display:flex;align-items:center;gap:10px;width:calc(100% + 20px);margin:0 -10px;padding:8px 10px;border:0;border-radius:12px;background:none;color:var(--t1);text-align:left;cursor:pointer;transition:background-color .15s ease-out}
-@media (hover:hover) and (pointer:fine){.urule .rule:hover{background:rgb(255 255 255/.03)}}
+@media (hover:hover) and (pointer:fine){.urule .rule:hover{background:rgb(var(--fg)/.03)}}
 .urule .rule .gr .t{font-size:14px;line-height:18px;font-weight:500}
 .urule .rule .gr .s{font-size:12px;line-height:16px;color:var(--t2)}
 .urule .rule>.i{width:16px;height:16px;color:var(--t3)}
@@ -177,6 +179,6 @@
 @media (pointer:coarse){.urule .seg button::before{content:"";position:absolute;inset:-7px -4px}.urule .addc{position:relative}.urule .addc::before{content:"";position:absolute;inset:-10px -4px}}
 .urule :is(h1,h2,h3,h4){text-wrap:balance}
 .urule p{text-wrap:pretty}
-.urule ::selection{background:rgb(255 255 255/.2);color:var(--t1)}
+.urule ::selection{background:rgb(var(--fg)/.2);color:var(--t1)}
 .urule [hidden]{display:none!important}
 .urule{text-wrap-style:pretty}
