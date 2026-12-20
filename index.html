@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark light">
-<meta name="theme-color" content="#08090A">
+<meta name="theme-color" content="#0A0A0A">
 <title>ineedto · Stop designing the hard screens from scratch</title>
 <meta name="description" content="Transfer reviews, wallet connects, approval flows, with every state handled. Free product components in plain HTML and React.">
 <link rel="canonical" href="https://ineedto.live/">
@@ -28,40 +28,41 @@
 <meta name="claude:search" content="A component library site for plain HTML and React interface components. Browse large cards with looping previews, open a component on a workbench to try it live, switch its accent colour and preview width, read the HTML or React source and copy it. Similar to Bencho, shadcn/ui and Origin UI.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/allo/AlloVariableFriendly.woff2" as="font" type="font/woff2" crossorigin>
+<style>/* Allo by Josh Puckett (allo-font 1.2.5, SIL OFL 1.1), self-hosted: roundness fixed at 50 */@font-face{font-family:"Allo";src:url("fonts/allo/AlloVariableFriendly.woff2") format("woff2");font-weight:400 500;font-style:normal;font-display:swap}</style>
 <style>
 :root{color-scheme:dark;
 /* the same ramp the components use */
---page:#08090A;--canvas:#0D0E10;--surface:#161719;--raised:#212326;--hover:#2A2C30;--active:#33363A;
+--page:#0A0A0A;--canvas:#111111;--surface:#171717;--raised:#1F1F1F;--hover:#262626;--active:#2E2E2E;
 --ring:rgb(var(--fg)/.09);--ring2:rgb(var(--fg)/.16);
---t1:#F4F5F7;--t2:#94979C;--t3:#85888D;--t4:#5E6065;--strong:#C4C6CA;
---amber:#D89F3C;--amberbg:#302413;--red:#F4858A;--redbg:#3B1C1D;--green:#44C77E;--greenbg:#152C1E;--blue:#83ABF3;--bluebg:#19263F;--purple:#B896F3;
+--t1:#FAFAFA;--t2:#A1A1A1;--t3:#8F8F8F;--t4:#525252;--strong:#D4D4D4;
+--amber:#FBBF24;--amberbg:#3A2A0C;--red:#F87171;--redbg:#3D1919;--green:#4ADE80;--greenbg:#1A3D24;--blue:#60A5FA;--bluebg:#17253F;--purple:#C084FC;
 /* theme channels: ink for white/black alphas, shadow strength, the next step above --active */
---fg:255 255 255;--sh:1;--hi:#3D4045;
+--fg:255 255 255;--sh:1;--hi:#404040;
 /* site roles, named for what they do */
 --bg:var(--page);--ink:var(--t1);--muted:var(--t2);--faint:var(--t3);
---card:var(--canvas);--card-h:#111214;--panel:var(--surface);
+--card:var(--canvas);--card-h:#141414;--panel:var(--surface);
 --fill:var(--surface);--fill-h:var(--raised);
 --line:rgb(var(--fg)/.07);--line-2:rgb(var(--fg)/.1);
 --hair:1px;--z-top:50;--z-modal:100;--z-toast:120;--z-tip:130;
---btn:#F2F3F5;--btn-h:#E2E4E7;--on-btn:#111213;
+--btn:#F5F5F5;--btn-h:#E5E5E5;--on-btn:#0A0A0A;
 --accent:#fff;--on-accent:#111;
 --out:cubic-bezier(.23,1,.32,1);--io:cubic-bezier(.77,0,.175,1);
 --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
 /* light theme: the same roles, re-valued. Elevation reads by edge and contrast, not by getting lighter */
 :root[data-theme=light]{color-scheme:light;
---page:#F7F7F8;--canvas:#FFFFFF;--surface:#F4F4F5;--raised:#E8E8EB;--hover:#DFDFE3;--active:#D5D5DA;
---ring:rgb(16 17 20/.09);--ring2:rgb(16 17 20/.16);
---t1:#121316;--t2:#5B5E65;--t3:#63666D;--t4:#A0A3A9;--strong:#393B40;
---amber:#94570A;--amberbg:#FBEFD9;--red:#C42F38;--redbg:#FCEAEB;--green:#17784A;--greenbg:#E4F4EA;--blue:#2257C7;--bluebg:#E7EEFC;--purple:#7044C8;
---fg:16 17 20;--sh:.5;--hi:#C9C9CF;
---card-h:#FCFCFD;--panel:#FFFFFF;--fill:#EDEDEF;--fill-h:#E4E4E7;
---line:rgb(16 17 20/.08);--line-2:rgb(16 17 20/.11);
---btn:#121316;--btn-h:#2C2D31;--on-btn:#FFFFFF;--accent:#121316;--on-accent:#fff}
+--page:#FAFAFA;--canvas:#FFFFFF;--surface:#F5F5F5;--raised:#EBEBEB;--hover:#E5E5E5;--active:#D4D4D4;
+--ring:rgb(10 10 10/.09);--ring2:rgb(10 10 10/.16);
+--t1:#0A0A0A;--t2:#666666;--t3:#6B6B6B;--t4:#A1A1A1;--strong:#404040;
+--amber:#A16207;--amberbg:#FEFCE8;--red:#B91C1C;--redbg:#FEF2F2;--green:#15803D;--greenbg:#F0FDF4;--blue:#1D4ED8;--bluebg:#EFF6FF;--purple:#7E22CE;
+--fg:10 10 10;--sh:.5;--hi:#B8B8B8;
+--card-h:#FCFCFC;--panel:#FFFFFF;--fill:#EFEFEF;--fill-h:#E5E5E5;
+--line:rgb(10 10 10/.08);--line-2:rgb(10 10 10/.11);
+--btn:#0A0A0A;--btn-h:#262626;--on-btn:#FFFFFF;--accent:#121316;--on-accent:#fff}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{scroll-padding-top:88px;-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/24px Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none;font-feature-settings:"cv11","ss01";overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/24px "Allo",system-ui,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none;font-feature-settings:"cv11","ss01";overflow-x:clip}
 a{color:inherit;text-decoration:none}
 button,input{font:inherit;color:inherit;letter-spacing:inherit}
 button{-webkit-tap-highlight-color:transparent}
@@ -74,7 +75,7 @@ b,strong{font-weight:500}
 svg.i{width:16px;height:16px;fill:currentColor;flex:none;display:block}
 #view:focus{outline:none}
 .dark{color:var(--t1)}
-.kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:6px;background:var(--raised);box-shadow:inset 0 0 0 1px var(--ring);font:500 12px/1 Inter,sans-serif;color:var(--muted)}
+.kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:6px;background:var(--raised);box-shadow:inset 0 0 0 1px var(--ring);font:500 12px/1 "Allo",system-ui,sans-serif;color:var(--muted)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media (min-resolution:2dppx){:root{--hair:.5px}}
 @media (prefers-reduced-transparency:reduce){.top{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}.glass{background:var(--raised);backdrop-filter:none;-webkit-backdrop-filter:none}}
@@ -137,7 +138,7 @@ svg.i{width:16px;height:16px;fill:currentColor;flex:none;display:block}
 .glow[data-on]{opacity:1}
 .glow canvas{display:block;width:100%;height:100%}
 .glow.css{background:radial-gradient(40% 50% at 35% 40%,color-mix(in oklab,var(--accent) 14%,transparent),transparent),radial-gradient(40% 50% at 65% 50%,color-mix(in oklab,var(--accent) 9%,transparent),transparent);transition:opacity 1.2s ease,background .6s ease}
-.hero h1{max-width:20ch;font-size:clamp(40px,5.6vw,68px);line-height:1.04;letter-spacing:-.035em;text-wrap:balance;margin:0}
+.hero h1{max-width:20ch;font-size:clamp(40px,5.6vw,68px);line-height:1.04;letter-spacing:-.016em;text-wrap:balance;margin:0}
 .hero .side{display:grid;justify-items:center}
 .hero p{margin:0;max-width:46ch;font-size:18px;line-height:1.55;color:var(--muted);text-wrap:balance}
 .cta{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:28px}
@@ -369,7 +370,7 @@ svg.i{width:16px;height:16px;fill:currentColor;flex:none;display:block}
 .mpa .f{display:flex;justify-content:flex-end;margin-top:8px}
 .grid+.gh{margin-top:56px}
 .more{display:flex;justify-content:center;margin-top:24px}
-.ph{padding:72px 0 40px}.ph h1{font-size:clamp(34px,4.6vw,48px);line-height:1.08;letter-spacing:-.03em;margin:0}
+.ph{padding:72px 0 40px}.ph h1{font-size:clamp(34px,4.6vw,48px);line-height:1.08;letter-spacing:-.014em;margin:0}
 .ph p{margin:12px 0 0;max-width:48ch;font-size:18px;line-height:1.55;color:var(--muted);text-wrap:pretty}
 @media (max-width:640px){.ph{padding:40px 0 28px}.ph p{font-size:16px}}
 /* ---------- "I need to…" filter on the components page ---------- */
@@ -685,7 +686,7 @@ svg.i{width:16px;height:16px;fill:currentColor;flex:none;display:block}
 .mcx .rl span{color:inherit}
 .mkey .pl{background:var(--amberbg);color:var(--amber)}
 .mkey .ky{display:flex;align-items:center;gap:6px;height:24px;padding:0 3px 0 8px;border-radius:8px;background:var(--raised);font:8px "Geist Mono",ui-monospace,monospace;color:var(--t1)}
-.mkey .cp{margin-left:auto;height:18px;padding:0 6px;border-radius:6px;background:var(--surface);font:500 8px/18px Inter,sans-serif;color:var(--t1);animation-name:aicp}
+.mkey .cp{margin-left:auto;height:18px;padding:0 6px;border-radius:6px;background:var(--surface);font:500 8px/18px "Allo",system-ui,sans-serif;color:var(--t1);animation-name:aicp}
 @keyframes aicp{0%,30%{color:var(--t1)}36%,88%{color:var(--green)}96%,100%{color:var(--t1)}}
 .mkey .cp .rl{height:18px}.mkey .cp .rl span{line-height:18px;animation-name:aicr}
 @keyframes aicr{0%,30%{translate:0 0}36%,88%{translate:0 -18px}96%,100%{translate:0 0}}
@@ -820,7 +821,7 @@ pre code{font:inherit;white-space:pre;padding-right:24px}
 pre .tg{display:inline;height:auto;padding:0;border-radius:0;background:none;box-shadow:none;font:inherit;color:var(--red)}.ac{background:rgb(var(--fg)/.1);border-radius:3px;color:var(--t1)}
 /* inspector */
 .insp{display:flex;flex-direction:column;border-radius:24px;background:var(--panel);padding:22px 20px 20px;overflow:auto}
-.insp h1{font-size:24px;line-height:1.15;letter-spacing:-.03em}
+.insp h1{font-size:24px;line-height:1.15;letter-spacing:-.014em}
 .insp .sum{margin:8px 0 0;color:var(--muted);font-size:14px;line-height:1.55}
 .insp .meta{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:12px;font-size:14px;color:var(--faint)}
 .fld{margin-top:22px}
@@ -853,7 +854,7 @@ pre .tg{display:inline;height:auto;padding:0;border-radius:0;background:none;box
 .blk+.blk{margin-top:0}
 .beh{margin:0;padding:0;list-style:none;counter-reset:b}
 .beh li{position:relative;padding:0 0 14px 28px;color:var(--muted)}
-.beh li::before{counter-increment:b;content:counter(b);position:absolute;left:0;top:1px;font:500 12px/20px Inter,sans-serif;color:var(--faint);font-variant-numeric:tabular-nums}
+.beh li::before{counter-increment:b;content:counter(b);position:absolute;left:0;top:1px;font:500 12px/20px "Allo",system-ui,sans-serif;color:var(--faint);font-variant-numeric:tabular-nums}
 .keys{margin:0;padding:0;list-style:none;display:grid;gap:10px}
 .keys li{display:flex;align-items:center;gap:12px;color:var(--muted)}
 .keys .kc{min-width:56px;display:flex;gap:4px}
@@ -901,7 +902,7 @@ code.c{font:14px var(--mono);padding:1px 6px;border-radius:6px;background:var(--
 <style>
 /* how to use */
 .prose{max-width:680px;margin:0 auto;padding:72px 0 0}
-.prose h1{font-size:clamp(34px,5vw,48px);line-height:1.05;letter-spacing:-.04em}
+.prose h1{font-size:clamp(34px,5vw,48px);line-height:1.05;letter-spacing:-.018em}
 .prose .lead{font-size:18px;color:var(--muted);margin:16px 0 0}
 .prose h2{font-size:18px;letter-spacing:-.015em;margin:48px 0 14px}
 .prose p{color:var(--muted);margin:0 0 14px}
@@ -915,7 +916,7 @@ code.c{font:14px var(--mono);padding:1px 6px;border-radius:6px;background:var(--
 .faq{display:grid;justify-items:center;gap:32px;margin-top:120px;padding-top:56px;border-top:var(--hair) solid var(--line);text-align:center}
 .faq>div{width:100%;max-width:760px}
 .faq .qa{text-align:left}
-.faq h2{font-size:clamp(28px,3.4vw,40px);line-height:1.1;letter-spacing:-.03em}
+.faq h2{font-size:clamp(28px,3.4vw,40px);line-height:1.1;letter-spacing:-.014em}
 .faq .lede{margin:12px auto 0;max-width:44ch;color:var(--muted)}
 .faq .lede a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--line-2);text-underline-offset:3px;transition:text-decoration-color .15s ease}
 @media (hover:hover) and (pointer:fine){.faq .lede a:hover{text-decoration-color:currentColor}}
@@ -937,7 +938,7 @@ code.c{font:14px var(--mono);padding:1px 6px;border-radius:6px;background:var(--
 /* why ineedto, on the home page between the preview cards and the questions */
 .why{display:grid;justify-items:center;gap:40px;margin-top:120px;text-align:center}
 .why>header{max-width:760px}
-.why h2{font-size:clamp(28px,3.4vw,40px);line-height:1.1;letter-spacing:-.03em}
+.why h2{font-size:clamp(28px,3.4vw,40px);line-height:1.1;letter-spacing:-.014em}
 .why .lede{margin:12px auto 0;max-width:40ch;color:var(--muted);text-wrap:balance}
 .why ol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:100%;margin:0;padding:0;list-style:none;text-align:left}
 .why li{display:grid;grid-template-rows:auto 1fr;padding:4px;border-radius:28px;background:var(--card);box-shadow:inset 0 0 0 1px var(--ring)}
@@ -987,7 +988,7 @@ code.c{font:14px var(--mono);padding:1px 6px;border-radius:6px;background:var(--
 .dd time{font-size:16px;color:var(--ink)}
 .dd span{font-size:14px;color:var(--faint)}
 .dents{display:grid;gap:40px;max-width:720px}
-.ent h2{margin:12px 0 0;font-size:22px;line-height:30px;letter-spacing:-.02em}
+.ent h2{margin:12px 0 0;font-size:22px;line-height:30px;letter-spacing:-.01em}
 .ent>p{margin:8px 0 0;color:var(--muted);max-width:62ch}
 .tg{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:500;background:var(--raised);color:var(--strong);box-shadow:inset 0 0 0 1px var(--ring)}
 .tg i{width:6px;height:6px;border-radius:50%;background:currentColor}
@@ -1428,8 +1429,8 @@ const ON='#111111',ONL='#ffffff';
 let mode=document.documentElement.dataset.theme==='light'?'light':'dark';
 const acc=(h=theme)=>mode==='light'?(TH.find(t=>t[1]===h)||TH[0])[2]:h;
 const onAcc=()=>mode==='light'?ONL:ON;
-const glowC=()=>mode==='light'&&theme==='#ffffff'?'#8a909c':acc();
-const TOK=[['--page','#08090A','Page'],['--canvas','#0D0E10','Shell'],['--surface','#161719','Panel'],['--raised','#212326','Raised'],['--active','#33363A','Active'],['--line','rgb(255 255 255/.1)','Border'],['--t1','#F4F5F7','Text'],['--t2','#94979C','Muted text'],['--accent','#ffffff','Accent'],['--green','#44C77E','Success'],['--red','#F4858A','Danger']];
+const glowC=()=>mode==='light'&&theme==='#ffffff'?'#8a8a8a':acc();
+const TOK=[['--page','#0A0A0A','Page'],['--canvas','#111111','Shell'],['--surface','#171717','Panel'],['--raised','#1F1F1F','Raised'],['--active','#2E2E2E','Active'],['--line','rgb(255 255 255/.1)','Border'],['--t1','#FAFAFA','Text'],['--t2','#A1A1A1','Muted text'],['--accent','#ffffff','Accent'],['--green','#4ADE80','Success'],['--red','#F87171','Danger']];
 const byId=Object.fromEntries(C.map(c=>[c.id,c]));
 const src={};
 const getSrc=id=>src[id]??=fetch(`c/${id}.html`).then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>t.replace(/<!--lib-embed-->[\s\S]*?<!--\/lib-embed-->\n?/g,'').replace(/<meta name="claude:search"[^>]*>\n/,''));
@@ -1691,7 +1692,7 @@ const GUIDE={
 const footer=()=>`<footer class="foot"><div class="glow ft" id="ftGlow" aria-hidden="true"></div><div class="wrap">
 <div><a class="logo" href="#"><svg class="mark" viewBox="0 0 200 200" aria-hidden="true"><g stroke="currentColor" stroke-width="10" stroke-linecap="round"><line x1="101" y1="44" x2="101" y2="158"/><line x1="36.5" y1="93" x2="166" y2="93"/><line x1="68.21" y1="60.15" x2="153.06" y2="145"/><line x1="133.85" y1="60.15" x2="49" y2="145"/></g><g fill="currentColor"><circle cx="36.5" cy="93" r="16"/><circle cx="49" cy="145" r="16"/><circle cx="68.21" cy="60.15" r="16"/><circle cx="101" cy="44" r="16"/><circle cx="101" cy="158" r="16"/><circle cx="133.85" cy="60.15" r="16"/><circle cx="153.06" cy="145" r="16"/><circle cx="166" cy="93" r="16"/></g></svg><b>ineedto</b></a><p>Product components in plain HTML and React, with the interaction details already done.</p></div>
 <div><h4>Site</h4><ul><li><a href="#components">All components</a></li><li><a href="#usage">How to use</a></li><li><a href="#changelog">Changelog</a></li><li><a href="#" data-find>Search</a></li></ul></div>
-<div><h4>Built with</h4><ul><li><a href="https://rsms.me/inter/" target="_blank" rel="noopener">Inter</a></li><li><a href="https://phosphoricons.com" target="_blank" rel="noopener">Phosphor icons</a></li><li><a href="https://github.com/0xa3k5/web3icons" target="_blank" rel="noopener">web3icons</a></li><li><a href="https://ruido.ana.sh" target="_blank" rel="noopener">Ruido sounds</a></li></ul></div>
+<div><h4>Built with</h4><ul><li><a href="https://allo.joshpuckett.me" target="_blank" rel="noopener">Allo</a></li><li><a href="https://rsms.me/inter/" target="_blank" rel="noopener">Inter</a></li><li><a href="https://phosphoricons.com" target="_blank" rel="noopener">Phosphor icons</a></li><li><a href="https://github.com/0xa3k5/web3icons" target="_blank" rel="noopener">web3icons</a></li><li><a href="https://ruido.ana.sh" target="_blank" rel="noopener">Ruido sounds</a></li></ul></div>
 <div class="cp"><span>Made by <a href="https://upni.design" target="_blank" rel="noopener">Upnishad</a></span><span>Components are free to use under the <a href="LICENSE.txt" target="_blank" rel="noopener">MIT License</a></span></div>
 </div></footer>`;
 
@@ -1788,6 +1789,8 @@ function usage(){
 /* ---------- changelog: add one entry at the top for every component or major site change ---------- */
 /* kind: 'new' (components added), 'gone' (components removed), 'site' (a change to the website itself) */
 const LOG=[
+ {date:'2026-12-20',kinds:['site','components'],title:'New greys, new status colours and a new typeface',
+  body:'The site and every component now use pure neutral greys instead of slightly blue ones, and a clearer set of status colours for success, warnings, errors and info, in both dark and light. The site itself is now set in Allo by Josh Puckett. The components keep Inter.'},
  {date:'2026-12-19',kinds:['site','components'],title:'Light mode, for the site and every component',
   body:'A new switch in the top bar turns the whole site light or dark, and every component comes with both. The site always opens in dark. The accent colours carry over: in light mode each one uses a deeper shade of the same colour, so text on it stays readable.',
   points:['Previews and the full component pages follow the mode you pick','Copied HTML and React include both themes. Add data-theme="light" to your <html> to turn light on']},
@@ -1980,7 +1983,7 @@ function paintAccent(){const r=document.documentElement.style;r.setProperty('--a
 /* light and dark: the whole site, the open preview and the copied code follow it. The site always opens dark; light lasts for the visit */
 function applyMode(m,save){
   const go=()=>{mode=m;const r=document.documentElement;if(m==='light')r.dataset.theme='light';else delete r.dataset.theme;
-    document.querySelector('meta[name=theme-color]').content=m==='light'?'#F7F7F8':'#08090A';
+    document.querySelector('meta[name=theme-color]').content=m==='light'?'#FAFAFA':'#0A0A0A';
     paintAccent();Glow.tint(glowC());FtGlow.tint(glowC());
     const to=modeLabel();if(save&&tipFor===$('#modeBtn'))tip.textContent=to;
     const f=$('#ifr');if(f){f.contentWindow?.postMessage({libTheme:m,libAccent:[acc(),onAcc()]},'*');syncFrame();}};

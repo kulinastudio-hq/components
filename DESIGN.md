@@ -8,10 +8,10 @@ Use the variables, never raw hex, outside the `:root` block (`.u*` root class in
 
 | Role | Token | Value |
 |---|---|---|
-| Page | `--page` | #08090A |
-| Card | `--canvas` | #0D0E10 |
-| Panel inside a card | `--surface` | #161719 |
-| Raised control, chip, secondary button | `--raised` | #212326 |
+| Page | `--page` | #0A0A0A |
+| Card | `--canvas` | #111111 |
+| Panel inside a card | `--surface` | #171717 |
+| Raised control, chip, secondary button | `--raised` | #1F1F1F |
 | Hover on raised | `--hover` | #2A2C30 |
 | Pressed or selected | `--active` | #33363A |
 | Card edge | `--ring` (inset 1px), `--ring2` on hover | white 9% / 16% |
@@ -21,21 +21,25 @@ Use the variables, never raw hex, outside the `:root` block (`.u*` root class in
 | Status | `--green`, `--amber`, `--red`, `--blue`, `--purple`, each with a `*bg` tint | meaning only, never rank |
 | Accent | `--accent`, `--on-accent`, `--accent-h` | primary buttons, selection, progress. The site sets it through `#embed-RRGGBB-RRGGBB`. |
 
+## Palette
+
+Greys and status colours follow Custory (usecustory.com): pure neutral greys with no tint and Tailwind status hues. The accent stays our own: Mono by default, with the pastel/deep swatch pairs.
+
 ## Light theme
 
 Dark is the default. Light turns on with `data-theme="light"` on `<html>` (HTML), or on `<html>`, any ancestor or the component root (React). Every file carries both, right after the dark tokens: `:root[data-theme=light]{…}` in `c/`, `:where([data-theme=light]) .uXX,.uXX[data-theme=light]{…}` in `r/`.
 
 | Role | Dark | Light |
 |---|---|---|
-| `--page` / `--canvas` / `--surface` | #08090A / #0D0E10 / #161719 | #F7F7F8 / #FFFFFF / #F4F4F5 |
-| `--raised` / `--hover` / `--active` | #212326 / #2A2C30 / #33363A | #E8E8EB / #DFDFE3 / #D5D5DA |
-| `--t1` / `--t2` / `--t3` / `--t4` | #F4F5F7 / #94979C / #85888D / #5E6065 | #121316 / #5B5E65 / #63666D / #A0A3A9 |
-| Status | pastels on dark tints | `--red` #C42F38, `--green` #17784A, `--amber` #94570A, `--blue` #2257C7, `--purple` #7044C8, `--sky` #0A6E96, each 4.5:1 or more on white, its tint and `--surface` |
-| Accent default | #fff on #111 | #121316 on #fff |
+| `--page` / `--canvas` / `--surface` | #0A0A0A / #111111 / #171717 | #FAFAFA / #FFFFFF / #F5F5F5 |
+| `--raised` / `--hover` / `--active` | #1F1F1F / #262626 / #2E2E2E | #EBEBEB / #E5E5E5 / #D4D4D4 |
+| `--t1` / `--t2` / `--t3` / `--t4` | #FAFAFA / #A1A1A1 / #8F8F8F / #525252 | #0A0A0A / #666666 / #6B6B6B / #A1A1A1 |
+| Status | Tailwind 300–400 hues on dark tints: `--red` #F87171, `--green` #4ADE80, `--amber` #FBBF24, `--blue` #60A5FA, `--purple` #C084FC, `--sky` #22D3EE | Tailwind 700 hues on their 50 tints: `--red` #B91C1C, `--green` #15803D, `--amber` #A16207, `--blue` #1D4ED8, `--purple` #7E22CE, `--sky` #0E7490, each 4.5:1 or more on white, its tint and `--surface` |
+| Accent default (Mono) | #fff on #111 | #121316 on #fff |
 
 - In light, a card is white with an edge and its panel is a step darker: elevation reads by edge, not by getting lighter.
 - Never hard-code white or black alphas. Use `rgb(var(--fg)/a)` for ink-coloured tints (white in dark, near-black in light) and `rgb(0 0 0/calc(a*var(--sh)))` for shadows and scrims (`--sh` is 1 in dark, .5 in light).
-- The site's accent swatches each have a pair: a pastel for dark (dark text on it) and a deep shade of the same hue for light (white text, 5:1 or more). Hover lightens in light and darkens in dark.
+- The site's accent swatches each have a pair: a light shade for dark (dark text on it) and a deep shade of the same hue for light (white text, 5:1 or more). Hover lightens in light and darkens in dark.
 - White logo tiles get `inset 0 0 0 1px var(--ring)` so they don't vanish on a white panel.
 
 ## Type
