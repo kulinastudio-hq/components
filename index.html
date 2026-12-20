@@ -1691,8 +1691,8 @@ const GUIDE={
 };
 const footer=()=>`<footer class="foot"><div class="glow ft" id="ftGlow" aria-hidden="true"></div><div class="wrap">
 <div><a class="logo" href="#"><svg class="mark" viewBox="0 0 200 200" aria-hidden="true"><g stroke="currentColor" stroke-width="10" stroke-linecap="round"><line x1="101" y1="44" x2="101" y2="158"/><line x1="36.5" y1="93" x2="166" y2="93"/><line x1="68.21" y1="60.15" x2="153.06" y2="145"/><line x1="133.85" y1="60.15" x2="49" y2="145"/></g><g fill="currentColor"><circle cx="36.5" cy="93" r="16"/><circle cx="49" cy="145" r="16"/><circle cx="68.21" cy="60.15" r="16"/><circle cx="101" cy="44" r="16"/><circle cx="101" cy="158" r="16"/><circle cx="133.85" cy="60.15" r="16"/><circle cx="153.06" cy="145" r="16"/><circle cx="166" cy="93" r="16"/></g></svg><b>ineedto</b></a><p>Product components in plain HTML and React, with the interaction details already done.</p></div>
-<div><h4>Site</h4><ul><li><a href="#components">All components</a></li><li><a href="#usage">How to use</a></li><li><a href="#changelog">Changelog</a></li><li><a href="#" data-find>Search</a></li></ul></div>
-<div><h4>Built with</h4><ul><li><a href="https://allo.joshpuckett.me" target="_blank" rel="noopener">Allo</a></li><li><a href="https://rsms.me/inter/" target="_blank" rel="noopener">Inter</a></li><li><a href="https://phosphoricons.com" target="_blank" rel="noopener">Phosphor icons</a></li><li><a href="https://github.com/0xa3k5/web3icons" target="_blank" rel="noopener">web3icons</a></li><li><a href="https://ruido.ana.sh" target="_blank" rel="noopener">Ruido sounds</a></li></ul></div>
+<div><h4>Site</h4><ul><li><a href="#components">All components</a></li><li><a href="#usage">How to use</a></li><li><a href="#" data-find>Search</a></li></ul></div>
+<div><h4>Built with</h4><ul><li><a href="https://allo.joshpuckett.me" target="_blank" rel="noopener">Allo</a></li><li><a href="https://phosphoricons.com" target="_blank" rel="noopener">Phosphor icons</a></li><li><a href="https://github.com/0xa3k5/web3icons" target="_blank" rel="noopener">web3icons</a></li><li><a href="https://ruido.ana.sh" target="_blank" rel="noopener">Ruido sounds</a></li></ul></div>
 <div class="cp"><span>Made by <a href="https://upni.design" target="_blank" rel="noopener">Upnishad</a></span><span>Components are free to use under the <a href="LICENSE.txt" target="_blank" rel="noopener">MIT License</a></span></div>
 </div></footer>`;
 
@@ -1786,91 +1786,6 @@ function usage(){
 </div></div>`;
 }
 
-/* ---------- changelog: add one entry at the top for every component or major site change ---------- */
-/* kind: 'new' (components added), 'gone' (components removed), 'site' (a change to the website itself) */
-const LOG=[
- {date:'2026-12-20',kinds:['site','components'],title:'New greys, new status colours and a new typeface',
-  body:'The site and every component now use pure neutral greys instead of slightly blue ones, and a clearer set of status colours for success, warnings, errors and info, in both dark and light. The site itself is now set in Allo by Josh Puckett. The components keep Inter.'},
- {date:'2026-12-19',kinds:['site','components'],title:'Light mode, for the site and every component',
-  body:'A new switch in the top bar turns the whole site light or dark, and every component comes with both. The site always opens in dark. The accent colours carry over: in light mode each one uses a deeper shade of the same colour, so text on it stays readable.',
-  points:['Previews and the full component pages follow the mode you pick','Copied HTML and React include both themes. Add data-theme="light" to your <html> to turn light on']},
- {date:'2026-12-19',kinds:['site'],title:'The logo in the top bar moves',
-  body:'The dots of the ineedto mark in the top bar now light up one after another, clockwise from the top, in a short wave every few seconds. If your device is set to reduce motion, it stays still.'},
- {date:'2026-12-19',kinds:['site'],title:'A logo, and a preview when you share the link',
-  body:'ineedto has its own mark now, in the top bar, the footer, the browser tab and on your home screen if you save the site. Links to ineedto.live shared on X, LinkedIn, Slack or WhatsApp now show a preview image with the headline and a transfer review card.'},
- {date:'2026-12-19',kinds:['site'],title:'New home page headline',
-  body:'The home page now opens with “Stop designing the hard screens from scratch”, followed by the kinds of screens inside: transfer reviews, wallet connects and approval flows, with every state handled.'},
- {date:'2026-12-19',kinds:['site'],title:'Install with one command, or ask your AI agent',
-  body:'Every React component can now be added to your project with one shadcn command, or with one sentence to Claude Code, Codex, Cursor or any agent that can read a link. Install sits on each component page, above Behaviour.',
-  points:['How to use explains the short @ineedto names, the agent skill and the shadcn MCP setup.','The ineedto skill teaches your agent which component fits which moment, and how to install it.']},
- {date:'2026-12-19',kinds:['site'],title:'Why ineedto, on the home page',
-  body:'A short section under the first four components says what sets the library apart: you start from what your user is doing, every component ships its loading, empty and error states, and the code is yours to copy under MIT.'},
- {date:'2026-12-19',kinds:['site','components'],title:'Real icons, logos and QR codes',
-  body:'Every icon is now the current Phosphor original, and app logos are the official brand marks, with Google Drive, Gmail, Calendar and WhatsApp in full colour. Wallets show as their app icons, Base shows its square mark, the Done for you preview shows real app logos, and the QR codes on Receive and Connect wallet are real codes you can scan.'},
- {date:'2026-12-19',kinds:['site'],title:'Smoother card previews',
-  body:'The looping previews on each card are calmer. Labels and numbers now fade from one value to the next instead of rolling, and status pills resize to fit their text. Cards no longer jump when a preview adds or removes a row, nearby cards start a beat apart instead of all at once, and the filter bar preview no longer wraps. Previous and Next at the bottom of each component now show the whole preview, centred and at its key moment, on phones too.'},
- {date:'2026-12-19',kinds:['site'],title:'A new name: ineedto',
-  body:'The library is now called ineedto and lives at ineedto.live, named after the “I need to…” sentence you finish to find the right component. Old links keep working.'},
- {date:'2026-12-19',kinds:['site'],title:'Cleaner top bar and component pages',
-  body:'The top bar is now just the wordmark and search. Every component page opens with a quick guide on when to use it, where it fits and when to skip it, and the rest of the page reads as one left-aligned column.',
-  points:['Previews are desktop only, since that is what the components are built for.','Previous and Next show a small preview of each component; ← and → move between them.','The home page light now drifts gently with the pointer, and a quieter one sits behind the footer.']},
- {date:'2026-12-19',kinds:['site'],title:'Quiet interface sounds',
-  body:'The site now answers clicks with soft, quiet sounds: a tap for buttons, a pick for choices, open and close for menus, and a brighter note when code is copied. The components themselves stay silent.',
-  points:['Sounds come from Ruido and are made live in the browser, with no audio files.']},
- {date:'2026-12-19',kinds:['site'],title:'A quieter home page and a new footer',
-  body:'A slow light now moves behind the home page headline and takes the colour of the accent you pick. The footer lists what the site is built with and how the components are licensed.',
-  points:['Components are released under the MIT License.']},
- {date:'2026-12-19',kinds:['site'],title:'A centred home page',
-  body:'The home page opens with a centred headline and a single, plainer Browse components button.'},
- {date:'2026-12-19',kinds:['site'],title:'Find components by what you need',
-  body:'The components page now starts with a sentence you finish yourself: “I need to…”. Pick the moment you’re designing for, like moving money or recovering from a problem, and only the components built for it stay.',
-  points:['Ten moments, each with a count and a few examples before you pick.','On phones the choices open in a sheet you can drag away.','Your choice stays while you open components and come back.']},
- {date:'2026-12-19',kinds:['new'],title:'Five consumer AI agent components',
-  body:'For agents that act for everyday people, not developers: a spending limit that says what the agent may buy right now, approving a cart it built, tracking errands it runs in the background, controlling what it remembers, and a log of everything it did with undo.',
-  comps:['agent-budget','agent-cart','agent-errands','agent-memory','agent-activity']},
- {date:'2026-12-19',kinds:['new'],title:'Five B2B fintech components',
-  body:'The finance-team work that kits rarely cover: checking a vendor’s new bank details before paying them, matching a bill to its order and delivery, reconciling bank lines, setting approval rules with a preview, and limits on company cards.',
-  comps:['vendor-bank-change','bill-match','bank-reconcile','approval-rules','card-controls']},
- {date:'2026-12-19',kinds:['new'],title:'Five more B2C components',
-  body:'Consumer subscription moments that most kits skip: a queue for AI generations that shows where the credits went, recovering a failed payment, a weekly recap, requesting a copy of your data and reviewing a plan change before it happens.',
-  comps:['generation-queue','payment-recovery','weekly-recap','data-export','plan-change']},
- {date:'2026-12-19',kinds:['site'],title:'A changelog for the site',
-  body:'This page. It lists every component that went live or was taken out, and every larger change to the site, newest first.',
-  points:['Filter to see only component changes or only site changes.','Each entry links straight to the components it mentions.']},
- {date:'2026-12-19',kinds:['new'],title:'Five AI agent components',
-  body:'For products where an agent acts on someone’s behalf: approving what it is about to do, following a run step by step, answering its questions before it starts, choosing what it can reach in other apps, and managing API keys.',
-  comps:['agent-approval','agent-run','agent-questions','connector-access','api-key']},
- {date:'2026-12-18',kinds:['new'],title:'Five more web3 components',
-  body:'Wallet moments the first set didn’t cover: reading a signature before signing it, revoking token approvals, connecting a wallet, receiving funds and comparing bridge routes. Token and network logos come from web3icons.',
-  comps:['signature-request','approvals','connect-wallet','receive','bridge']},
- {date:'2026-12-18',kinds:['new'],title:'Five more general components',
-  body:'Everyday product moments: deleting something safely, uploading a batch of files, reviewing edits before saving, restoring an earlier change and checking a CSV before importing it.',
-  comps:['delete-confirm','upload-queue','unsaved-changes','change-history','csv-import']},
- {date:'2026-12-18',kinds:['gone'],title:'Sidebar taken out',
-  body:'The Sidebar component left the library for now, along with its HTML and React files.',
-  gone:['Sidebar']},
- {date:'2026-12-18',kinds:['site','new'],title:'Components goes live',
-  body:'The library opened with 21 components, each one in HTML and React with no dependencies.',
-  points:['A home page with four components to start with, and a page with all of them.','A workbench for each component: try it live, pick an accent colour, check it at desktop, tablet and phone widths, then read or copy the HTML or React code.','Search from anywhere with ⌘K or /.','A How to use page and answers to common questions.'],
-  comps:['filter-bar','bulk-action-bar','date-range-picker','invite-people','notification-inbox','recipient-check','network-select','spend-approval','swap-review','tx-status','balance-breakdown','transactions-table','cashflow-forecast','transfer-review','payment-approval','credits-usage','cancel-flow','setup-checklist','referral-rewards','streak-goal'],
-  gone:['Sidebar']}
-];
-const KIND={new:'New components',gone:'Removed',components:'Components',site:'Website'};
-let lf='all';
-const lday=d=>new Date(d+'T12:00:00');
-function changelog(){
-  const list=LOG.filter(e=>lf==='all'||(lf==='comp'?e.kinds.some(k=>k!=='site'):e.kinds.includes('site')));
-  const days=[];for(const e of list){const d=days.at(-1);d&&d.date===e.date?d.items.push(e):days.push({date:e.date,items:[e]});}
-  const fD=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric'}),fW=new Intl.DateTimeFormat('en-GB',{weekday:'long'});
-  const first=fD.format(lday(LOG.at(-1).date));
-  const chip=id=>{const c=byId[id];return c?`<a class="chip" href="#${c.id}">${esc(c.name)}${ic('arrow')}</a>`:'';};
-  return `<div class="wrap">
-<section class="ph"><h1>Changelog</h1><p>Every component that went live or was taken out, and every larger change to the site, newest first.</p></section>
-<div class="clh">${seg('lt','Show',[['all','All'],['comp','Components'],['site','Website']],lf,'data-lf')}<span class="num">${LOG.length} updates since ${first}</span></div>
-${days.length?`<ol class="cld">${days.map(d=>`<li class="day"><div class="dd"><time datetime="${d.date}">${fD.format(lday(d.date))}</time><span>${fW.format(lday(d.date))}</span></div><div class="dents">${d.items.map(e=>`<article class="ent"><div class="tgs">${e.kinds.map(k=>`<span class="tg ${k}"><i></i>${KIND[k]}</span>`).join('')}</div><h2>${esc(e.title)}</h2><p>${esc(e.body)}</p>${e.points?`<ul class="pts">${e.points.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${(e.comps||e.gone)?`<div class="chips">${(e.comps||[]).map(chip).join('')}${(e.gone||[]).map(n=>`<span class="chip off" title="Removed">${esc(n)}</span>`).join('')}</div>`:''}</article>`).join('')}</div></li>`).join('')}</ol>`:`<div class="cle">Nothing here yet.</div>`}
-</div>`;
-}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-lf]');if(!b||b.dataset.lf===lf)return;lf=b.dataset.lf;const y=scrollY;$('#view').innerHTML=changelog()+footer();scrollTo({top:y});requestAnimationFrame(()=>{knobs();$('[data-lf][aria-checked=true]')?.focus({preventScroll:true});});});
 
 
 /* ---------- hero light: WebGL field, accent-tinted, follows the pointer a little ---------- */
@@ -1943,7 +1858,7 @@ document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');i
 function goBack(){if(fromList)history.back();else location.hash='components';}
 function route(){
   const h=location.hash.slice(1);const c=byId[h];
-  const r=c?h:(['usage','components','changelog'].includes(h)?h:'');
+  const r=c?h:(['usage','components'].includes(h)?h:'');
   if(r===cur){histNav=true;return;}
   const prev=cur;savePos();
   const isList=x=>x===''||x==='components';
@@ -1951,8 +1866,8 @@ function route(){
   cur=r;
   document.documentElement.style.overflow='';
   const v=$('#view');
-  v.innerHTML=(c?detail(c):r==='usage'?usage():r==='components'?all():r==='changelog'?changelog():home())+footer();
-  document.title=c?`${c.name} · ineedto`:r==='usage'?'How to use · ineedto':r==='components'?'All components · ineedto':r==='changelog'?'Changelog · ineedto':'ineedto · Stop designing the hard screens from scratch';
+  v.innerHTML=(c?detail(c):r==='usage'?usage():r==='components'?all():home())+footer();
+  document.title=c?`${c.name} · ineedto`:r==='usage'?'How to use · ineedto':r==='components'?'All components · ineedto':'ineedto · Stop designing the hard screens from scratch';
   if(c){rfile=0;pane(c);fillMeta(c);track('Open component',{component:c.id});}else io?.disconnect();
   if(isList(r))playCards();
   r===''?Glow.mount($('#glow')):Glow.stop();
@@ -2039,7 +1954,7 @@ let tt;function toast(m){const el=$('#toast');el.innerHTML='<i></i>'+esc(m);el.s
 
 /* ---------- search ---------- */
 const K=$('#k'),kq=$('#kq'),kl=$('#kl');let kItems=[],kOn=0,kBack=null;
-const PAGES=[{go:'components',name:'All components',sub:`${C.length} components`},{go:'',name:'Home',sub:'Start here'},{go:'usage',name:'How to use',sub:'HTML and React'},{go:'changelog',name:'Changelog',sub:'What changed and when'}];
+const PAGES=[{go:'components',name:'All components',sub:`${C.length} components`},{go:'',name:'Home',sub:'Start here'},{go:'usage',name:'How to use',sub:'HTML and React'}];
 function kRender(){
   const q=kq.value.trim().toLowerCase();
   const list=[...C.map(c=>({go:c.id,name:c.name,sub:c.line,c})),...PAGES];

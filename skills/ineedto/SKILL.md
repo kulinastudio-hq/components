@@ -34,7 +34,7 @@ Otherwise, install it yourself:
 - The full example for each component is the **React → Example.tsx** tab on its page.
 - Change the colour with the `accent` prop (or `--accent` and `--on-accent` in the CSS). Don't edit the other tokens.
 - Styles are scoped under one root class, so they won't touch the rest of the app. Don't move them into global CSS.
-- The components use Inter (Regular 400 and Medium 500) and Geist Mono. If the app doesn't load them, add them or accept the system fallback; never switch to other font weights.
+- The components use Allo (Regular 400 and Medium 500, loaded by the component CSS from jsDelivr) and Geist Mono. If the app blocks the CDN, self-host allo-font (npm i allo-font) or accept the system fallback; never switch to other font weights.
 - They are built for desktop widths.
 
 ## Keep the craft

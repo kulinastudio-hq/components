@@ -6,7 +6,8 @@
 <title>Card spend controls prototype</title>
 <meta name="claude:search" content="A working prototype of spend controls for a company card: a monthly spend meter, per-purchase and monthly limits, allowed categories and days, a preview of which of last month's purchases new limits would have declined, a near-limit warning, freezing with the subscriptions that will fail, and handling a declined purchase with allow once. Similar to card controls in Ramp, Brex, Mercury and Revolut Business.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>@font-face{font-family:"Allo";src:url("../fonts/allo/AlloVariableFriendly.woff2") format("woff2"),url("https://cdn.jsdelivr.net/npm/allo-font@1.2.5/fonts/webfonts/AlloVariableFriendly.woff2") format("woff2");font-weight:400 500;font-style:normal;font-display:swap}</style>
 <style>
 h1,h2,h3,h4{text-wrap:balance}
 p{text-wrap:pretty}
@@ -14,7 +15,7 @@ p{text-wrap:pretty}
 :root{color-scheme:dark;--accent:#fff;--on-accent:#111;--accent-h:color-mix(in oklab,var(--accent) 90%,#000);--page:#0A0A0A;--canvas:#111111;--surface:#171717;--raised:#1F1F1F;--hover:#262626;--active:#2E2E2E;--line:rgb(var(--fg)/.1);--div:rgb(var(--fg)/.07);--hair:1px;--mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,monospace;--ring:rgb(var(--fg)/.09);--ring2:rgb(var(--fg)/.16);--t1:#FAFAFA;--t2:#A1A1A1;--t3:#8F8F8F;--t4:#525252;--strong:#D4D4D4;--red:#F87171;--redbg:#3D1919;--redbg2:#4A1F1F;--green:#4ADE80;--greenbg:#1A3D24;--amber:#FBBF24;--amberbg:#3A2A0C;--blue:#60A5FA;--bluebg:#17253F;--purple:#C084FC;--purplebg:#2A1A3D;--fg:255 255 255;--sh:1;--sky:#22D3EE;--skybg:#0F2E33;--hi:#404040;--out:cubic-bezier(.22,1,.36,1);--pop:cubic-bezier(.24,1.34,.38,1)}
 @media (min-resolution:2dppx){:root{--hair:.5px}}
 :root[data-theme=light]{color-scheme:light;--accent:#121316;--on-accent:#fff;--accent-h:color-mix(in oklab,var(--accent) 86%,#fff);--page:#FAFAFA;--canvas:#FFFFFF;--surface:#F5F5F5;--raised:#EBEBEB;--hover:#E5E5E5;--active:#D4D4D4;--line:rgb(10 10 10/.11);--div:rgb(10 10 10/.08);--ring:rgb(10 10 10/.09);--ring2:rgb(10 10 10/.16);--t1:#0A0A0A;--t2:#666666;--t3:#6B6B6B;--t4:#A1A1A1;--strong:#404040;--red:#B91C1C;--redbg:#FEF2F2;--redbg2:#FEE2E2;--green:#15803D;--greenbg:#F0FDF4;--amber:#A16207;--amberbg:#FEFCE8;--blue:#1D4ED8;--bluebg:#EFF6FF;--purple:#7E22CE;--purplebg:#FAF5FF;--sky:#0E7490;--skybg:#ECFEFF;--hi:#B8B8B8;--fg:10 10 10;--sh:.5}
-body{margin:0;background:var(--page);color:var(--t1);font:14px/20px Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none;overflow-x:clip}
+body{margin:0;background:var(--page);color:var(--t1);font:14px/20px "Allo",system-ui,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none;overflow-x:clip}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{text-wrap-style:pretty}

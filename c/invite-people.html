@@ -6,7 +6,8 @@
 <title>Invite people prototype</title>
 <meta name="claude:search" content="A working prototype of an invite-people dialog: paste or type emails that turn into chips, see who is outside the company, already a member or not a valid address, fix each problem in one click, pick a role, share an invite link, and send with progress and a sent state. Similar to the invite flows in Linear, Notion and Slack.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>@font-face{font-family:"Allo";src:url("../fonts/allo/AlloVariableFriendly.woff2") format("woff2"),url("https://cdn.jsdelivr.net/npm/allo-font@1.2.5/fonts/webfonts/AlloVariableFriendly.woff2") format("woff2");font-weight:400 500;font-style:normal;font-display:swap}</style>
 <style>
 :root{color-scheme:dark;--accent:#fff;--on-accent:#111;--accent-h:color-mix(in oklab,var(--accent) 90%,#000);--page:#0A0A0A;--canvas:#111111;--surface:#171717;--raised:#1F1F1F;--hover:#262626;--active:#2E2E2E;--line:rgb(var(--fg)/.1);--div:rgb(var(--fg)/.07);--hair:1px;--mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,monospace;--ring:rgb(var(--fg)/.09);--ring2:rgb(var(--fg)/.16);--t1:#FAFAFA;--t2:#A1A1A1;--t3:#8F8F8F;--t4:#525252;--strong:#D4D4D4;--red:#F87171;--redbg:#3D1919;--green:#4ADE80;--greenbg:#1A3D24;--amber:#FBBF24;--amberbg:#3A2A0C;--fg:255 255 255;--sh:1;--sky:#22D3EE;--skybg:#0F2E33;--hi:#404040;--out:cubic-bezier(.22,1,.36,1);--pop:cubic-bezier(.24,1.34,.38,1);--sheet:cubic-bezier(.32,.72,0,1)}
 @media (min-resolution:2dppx){:root{--hair:.5px}}
@@ -18,7 +19,7 @@ b,strong{font-weight:500}
 h1,h2,h3,h4{text-wrap:balance}
 p{text-wrap:pretty}
 ::selection{background:rgb(var(--fg)/.2);color:var(--t1)}
-body{margin:0;background:var(--page);color:var(--t1);font:14px/20px Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none;overflow-x:clip}
+body{margin:0;background:var(--page);color:var(--t1);font:14px/20px "Allo",system-ui,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none;overflow-x:clip}
 button,input{font:inherit;color:inherit;letter-spacing:inherit}
 button{-webkit-tap-highlight-color:transparent}
 .num{font-variant-numeric:tabular-nums}

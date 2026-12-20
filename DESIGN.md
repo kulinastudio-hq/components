@@ -44,7 +44,7 @@ Dark is the default. Light turns on with `data-theme="light"` on `<html>` (HTML)
 
 ## Type
 
-- Inter at 400 and 500 only. Geist Mono only for addresses, hashes, keys, code and key chips.
+- Allo (allo-font 1.2.5, the Friendly cut, SIL OFL) at 400 and 500 only, on the site and in every component. Geist Mono only for addresses, hashes, keys, code and key chips.
 - Even sizes only: 10 (thumbnails), 12 meta, 14 body and controls, 16 titles and figures, 20+ display.
 - Headings `text-wrap: balance`, paragraphs `text-wrap: pretty`, tracking −.011em on 16px titles, −.02em and tighter on display sizes.
 - Numbers that change use `.num` (tabular figures).
@@ -99,6 +99,5 @@ Dark is the default. Light turns on with `data-theme="light"` on `<html>` (HTML)
 
 1. `c/<id>.html` (standalone page, base block, demo controls, `#embed` support) and `r/<id>/` (component, scoped CSS, `Example.tsx`), with matching behaviour.
 2. An entry in `C` and a thumbnail in `M` in `index.html`, with its internal `cat`, and its id added to every moment it fits in `NEED` (the "I need to…" filter on the components page; at least one, most fit two or three). Add a new moment only when a component fits none of them. Add its quick guide to `GUIDE` too: when to use it, where it fits, when to skip it, one short line each.
-3. A `LOG` entry at the top of the changelog for visitor-facing changes. Internal work (tooling, refactors, audits like this one) stays out of the public changelog.
-4. `python3 tools/build-registry.py` has been run, so the component installs with one command.
-5. `python3 tools/check-ui.py` prints `ok`.
+3. `python3 tools/build-registry.py` has been run, so the component installs with one command.
+4. `python3 tools/check-ui.py` prints `ok`.

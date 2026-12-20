@@ -139,7 +139,8 @@ def check(f):
             others=[g for g in glob.glob('r/*/*.css') if g!=f and re.search(r'^'+re.escape(root.group(1))+r'\{',open(g,encoding='utf-8').read(),re.M)]
             if others: p.append(f'root class {root.group(1)} is also used by {others[0]} (two components clash when installed together)')
     if f=='index.html':
-        kinds=set(re.findall(r"kinds:\[([^\]]*)\]",t));known=set(re.findall(r"(\w+):'",re.search(r'const KIND=\{([^}]*)\}',t).group(1)))
+        km=re.search(r'const KIND=\{([^}]*)\}',t)
+        kinds=set(re.findall(r"kinds:\[([^\]]*)\]",t)) if km else set();known=set(re.findall(r"(\w+):'",km.group(1))) if km else set()
         for k in kinds:
             for x in re.findall(r"'(\w+)'",k):
                 if x not in known: p.append(f'changelog kind "{x}" has no label in KIND (shows as "undefined")')
