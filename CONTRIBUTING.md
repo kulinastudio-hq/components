@@ -25,7 +25,7 @@ Thanks for wanting to help. ineedto is a small, design-led library, so the bar f
 ## A new component also needs
 
 - An entry in the `C` list in `index.html`, tagged with at least one moment in `NEED` (the "I need to…" filter) and a quick guide in `GUIDE`.
-- A changelog entry at the top of `LOG` in `index.html` (see the README).
+- Dark and light versions, both following DESIGN.md.
 - Original assets only: real icons from Phosphor or web3icons and official brand logos, never hand-drawn stand-ins.
 - No sounds inside the component.
 

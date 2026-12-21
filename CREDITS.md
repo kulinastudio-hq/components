@@ -9,10 +9,8 @@ ineedto's own code and designs are released under the [MIT License](LICENSE.txt)
 
 ## Typefaces
 
-- **[Inter](https://rsms.me/inter/)** by Rasmus Andersson, SIL Open Font License 1.1.
-- **[Geist Mono](https://vercel.com/font)** by Vercel, SIL Open Font License 1.1.
-
-The fonts are loaded from their public hosts, not bundled in this repo.
+- **[Allo](https://www.npmjs.com/package/allo-font)** (Friendly cut) by Josh Puckett, based on Inter by The Inter Project Authors, SIL Open Font License 1.1. The site bundles it in `fonts/allo/` with its license (`OFL.txt`); the components load it from jsDelivr.
+- **[Geist Mono](https://vercel.com/font)** by Vercel, SIL Open Font License 1.1, loaded from its public host.
 
 ## Sound
 
@@ -21,8 +19,6 @@ The fonts are loaded from their public hosts, not bundled in this repo.
 ## Sample photos
 
 The avatar photos in the component demos are small sample images embedded in the files. They are placeholders: replace them with your own users' photos.
-
-<!-- TODO before going public: add the source and license of the sample avatar photos. -->
 
 ## Brand names and logos
 
